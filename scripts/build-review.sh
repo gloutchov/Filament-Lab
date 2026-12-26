@@ -19,6 +19,7 @@ install -m 755 "$bin/FilamentLab" "$app/Contents/MacOS/FilamentLab"
 install -m 644 config/review.Info.plist "$app/Contents/Info.plist"
 install -m 644 Sources/FilamentLab/Resources/app.config.json "$app/Contents/Resources/app.config.json"
 install -m 644 LICENSE "$app/Contents/Resources/LICENSE"
+install -m 644 NOTICE "$app/Contents/Resources/NOTICE"
 version="$(cat VERSION)"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $version" "$app/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $version" "$app/Contents/Info.plist"
@@ -30,7 +31,13 @@ iconutil -c icns "$iconwork/FilamentLab.iconset" -o "$app/Contents/Resources/Fil
 
 codesign --force --sign - --entitlements config/review.entitlements "$app"
 codesign --verify --strict --verbose=2 "$app"
-filename="Filament-Lab-Review-$version-arm64.zip"
-ditto -c -k --norsrc --keepParent "$app" "$output/$filename"
-(cd "$output" && shasum -a 256 "$filename" > SHA256SUMS.txt && shasum -a 256 -c SHA256SUMS.txt)
+stem="Filament-Lab-Review-$version-arm64"
+ditto -c -k --norsrc --keepParent "$app" "$output/$stem.zip"
+diskroot="$output/disk"
+mkdir "$diskroot"
+ditto --norsrc --noextattr "$app" "$diskroot/$(basename "$app")"
+hdiutil create -quiet -fs HFS+ -format UDZO -volname "Filament Lab Review" \
+  -srcfolder "$diskroot" "$output/$stem.dmg"
+rm -r "$diskroot"
+(cd "$output" && shasum -a 256 "$stem.zip" "$stem.dmg" > SHA256SUMS.txt && shasum -a 256 -c SHA256SUMS.txt)
 printf '%s\n' "$output"

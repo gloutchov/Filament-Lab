@@ -48,3 +48,24 @@ enum ArchiveSchema: VersionedSchema {
         var photo: PrintPhoto { PrintPhoto(id: id, bytes: bytes, digest: digest) }
     }
 }
+
+enum EditorialArchiveSchema: VersionedSchema {
+    static var versionIdentifier: Schema.Version { .init(2, 0, 0) }
+    static var models: [any PersistentModel.Type] { ArchiveSchema.models + [ArticleRecord.self] }
+
+    @Model
+    final class ArticleRecord {
+        @Attribute(.unique) var attemptID: UUID
+        var payload: Data
+
+        init(attemptID: UUID, payload: Data) {
+            self.attemptID = attemptID
+            self.payload = payload
+        }
+    }
+}
+
+enum ArchiveMigration: SchemaMigrationPlan {
+    static var schemas: [any VersionedSchema.Type] { [ArchiveSchema.self, EditorialArchiveSchema.self] }
+    static var stages: [MigrationStage] { [.lightweight(fromVersion: ArchiveSchema.self, toVersion: EditorialArchiveSchema.self)] }
+}

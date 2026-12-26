@@ -2,17 +2,17 @@
 
 ## Italiano
 
-Filament Lab è un'app macOS gratuita e open source per archiviare stampe 3D. La Review di M1 registra modelli e tentativi con inserimento manuale, foto e allegati di stampa. Mostra metadati con provenienza e correzioni e include ricerca, filtri, archiviazione e backup offline.
+Filament Lab è un'app macOS gratuita e open source per archiviare stampe 3D. La Review di M2 aggiunge editor visuale, foto con didascalia, anteprima e PDF con scheda tecnica. Archivio, importazione, editor e backup funzionano offline. La generazione di bozze AI è facoltativa e parte dal testo locale.
 
 [Stato](#1-stato) · [Primo avvio](#2-primo-avvio) · [Sviluppo](#3-sviluppo)
 
 ### 1. Stato
 
-Versione di collaudo `0.1.0`, licenza [Apache-2.0](LICENSE). Prima Review per Apple Silicon, deployment target macOS 14. Lettura iniziale di STL binario, OBJ, GLB 2.0, G-code Cura/Marlin, 3MF Creality Print e JPEG. La comparazione dedicata, il rendering 3D e il flusso editoriale sono pianificati separatamente.
+Versione di collaudo `0.2.0`, licenza [Apache-2.0](LICENSE). Build Review per Apple Silicon, deployment target macOS 14. Lettura iniziale di STL binario, OBJ, GLB 2.0, G-code Cura/Marlin, 3MF Creality Print e JPEG. Blog, confronto dei tentativi e rendering 3D sono pianificati separatamente. Le attribuzioni dell’editor e dei client AI sono in [NOTICE](NOTICE).
 
 ### 2. Primo avvio
 
-Aprire **Filament Lab Review** e scegliere **Nuova stampa**. Inserire un modello o selezionarne uno esistente, aggiungere un tentativo con eventuali foto e file. Confermare i metadati degli allegati e salvare. I campi mancanti restano sconosciuti. Preferenze di lingua e tema si regolano da **Impostazioni**. Per installazione, filtri, archivio e ripristino consultare il [manuale italiano](ISTRUZIONI.md).
+Aprire **Filament Lab Review** e scegliere **Nuova stampa**. Inserire un modello o selezionarne uno esistente, aggiungere un tentativo con eventuali foto e file. Confermare i metadati degli allegati e salvare. Al salvataggio si apre l’articolo del tentativo. Per riaprirlo, usa **Articolo** nella scheda della stampa. Preferenze di lingua e tema si regolano da **Impostazioni**. Per installazione, uso dell’editor, provider compatibili e ripristino consultare il [manuale italiano](ISTRUZIONI.md).
 
 ### 3. Sviluppo
 
@@ -24,21 +24,21 @@ CLANG_MODULE_CACHE_PATH="$PWD/.build/clang-cache" swift test --build-system nati
 bash scripts/build-review.sh
 ```
 
-La Review è firmata ad hoc, senza notarizzazione, e genera ZIP e checksum SHA-256 per il collaudo locale. La configurazione è in [app.config.json](Sources/FilamentLab/Resources/app.config.json). Consultare il [piano](PLAN.md), la [mappa](MAP.md), il [modello di sicurezza](SECURITY_MODEL.md) e le [regole operative](AGENTS.md).
+La Review è firmata ad hoc, senza notarizzazione, e genera ZIP, DMG e checksum SHA-256 per il collaudo locale. La configurazione è in [app.config.json](Sources/FilamentLab/Resources/app.config.json). Consultare il [piano](PLAN.md), la [mappa](MAP.md), il [modello di sicurezza](SECURITY_MODEL.md) e le [regole operative](AGENTS.md).
 
 ## English
 
-Filament Lab is a free and open-source macOS app for archiving 3D prints. The M1 Review build records models and attempts with manual entry, photographs, and print attachments. It shows metadata sources and corrections and includes offline search, filters, archiving, and backups.
+Filament Lab is a free and open-source macOS app for archiving 3D prints. The M2 Review build adds a visual editor, captioned photos, and preview and PDF export with a technical sheet. Archive, import, editing, and backup work offline. AI drafting is optional and defaults to local text.
 
 [Status](#1-status) · [Getting started](#2-getting-started) · [Development](#3-development)
 
 ### 1. Status
 
-Review version `0.1.0`, under the [Apache-2.0 license](LICENSE). This first Review build targets Apple Silicon, with macOS 14 as its deployment target. Initial readers support binary STL, OBJ, GLB 2.0, Cura/Marlin G-code, Creality Print 3MF, and JPEG. Dedicated comparisons, 3D rendering, and the editorial workflow are planned separately.
+Review version `0.2.0`, under the [Apache-2.0 license](LICENSE). The Review build targets Apple Silicon, with macOS 14 as its deployment target. Initial readers support binary STL, OBJ, GLB 2.0, Cura/Marlin G-code, Creality Print 3MF, and JPEG. Blog publishing, print comparisons, and 3D rendering are planned separately. See [NOTICE](NOTICE) for editor and AI client attribution.
 
 ### 2. Getting started
 
-Open **Filament Lab Review** and choose **New print**. Create or select a model, add an attempt with optional photographs and files. Confirm the attachment metadata and save. Missing fields remain unknown. Change language and appearance in **Settings**. For installation, filters, archiving, and restore, see the [English user guide](INSTRUCTIONS.md).
+Open **Filament Lab Review** and choose **New print**. Create or select a model, add an attempt with optional photographs and files. Confirm the attachment metadata and save. Saving opens the article for the attempt. Use **Article** on the attempt row to reopen it. Change language and appearance in **Settings**. For installation, editing, compatible providers, and restore, see the [English user guide](INSTRUCTIONS.md).
 
 ### 3. Development
 
@@ -50,4 +50,4 @@ CLANG_MODULE_CACHE_PATH="$PWD/.build/clang-cache" swift test --build-system nati
 bash scripts/build-review.sh
 ```
 
-The Review build is ad hoc signed, without notarization, and produces a ZIP and SHA-256 checksum for local testing. See [app.config.json](Sources/FilamentLab/Resources/app.config.json) for configuration. See the [roadmap](PLAN.md), [repository map](MAP.md), [security model](SECURITY_MODEL.md), and [operating instructions](AGENTS.md).
+The Review build is ad hoc signed, without notarization, and produces ZIP and DMG packages and SHA-256 checksums for local testing. See [app.config.json](Sources/FilamentLab/Resources/app.config.json) for configuration. See the [roadmap](PLAN.md), [repository map](MAP.md), [security model](SECURITY_MODEL.md), and [operating instructions](AGENTS.md).

@@ -15,6 +15,8 @@ struct LibraryView: View {
     @State private var pendingRestore: RestorePreview?
     @State private var confirmingRestore = false
     @State private var editingModel: PrintModel?
+    @State private var editingArticle: ArticleEntry?
+    @State private var queuedArticle: ArticleEntry?
 
     private var groupedAttempts: [UUID: [PrintAttempt]] {
         Dictionary(grouping: library.attempts, by: \.modelID)
@@ -37,7 +39,10 @@ struct LibraryView: View {
             }
         }
         .frame(minWidth: 780, minHeight: 570)
-        .sheet(item: $sheet) { entry in
+        .sheet(item: $sheet, onDismiss: {
+            editingArticle = queuedArticle
+            queuedArticle = nil
+        }) { entry in
             if let store = library.store {
                 AttemptEditor(entry: entry, models: library.models.filter { !$0.archived }, text: text,
                               configuration: library.config, stage: store.importStaging) { model, attempt, photos, attachments in
@@ -45,7 +50,16 @@ struct LibraryView: View {
                     filter = ArchiveFilter()
                     if model.archived || attempt.archived { filter.scope = .all }
                     selectedID = model.id
+                    if entry.attempt == nil {
+                        let saved = library.attempts.first { $0.id == attempt.id } ?? attempt
+                        queuedArticle = ArticleEntry(model: model, attempt: saved)
+                    }
                 }
+            }
+        }
+        .sheet(item: $editingArticle) { entry in
+            if let store = library.store {
+                ArticleEditor(entry: entry, store: store, config: library.config, text: text)
             }
         }
         .sheet(item: $editingModel) { model in
@@ -124,6 +138,7 @@ struct LibraryView: View {
                                 library: library, text: text,
                                 add: { sheet = EntrySheet(modelID: model.id) },
                                 editModel: { editingModel = model },
+                                editArticle: { editingArticle = ArticleEntry(model: model, attempt: $0) },
                                 editAttempt: { attempt in
                         library.record {
                             let photos = try library.store?.photos(for: attempt.id) ?? []

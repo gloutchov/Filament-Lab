@@ -17,5 +17,34 @@
     "zipRatio": 200,
     "metadataBytes": 4194304,
     "secondsPerFile": 45
+  },
+  "story": {
+    "documentBytes": 1048576,
+    "noteBytes": 16384,
+    "noteCount": 128,
+    "defaultFontSize": 15,
+    "textInset": 16,
+    "printMargin": 48,
+    "paperWidth": 595.28,
+    "paperHeight": 841.89
+  },
+  "storyImages": {
+    "maxSide": 1200,
+    "maxPhotoBytes": 524288,
+    "maxPhotos": 6,
+    "jpegQuality": 0.82
+  },
+  "ai": {
+    "ollamaPort": 11434,
+    "lmStudioPort": 1234,
+    "unslothPort": 8888,
+    "colibriPort": 8000,
+    "strataPort": 8791,
+    "probeSeconds": 5,
+    "generationSeconds": 120,
+    "storyBytes": 16000,
+    "responseBytes": 262144,
+    "outputTokens": 2048,
+    "temperature": 0
   }
 }

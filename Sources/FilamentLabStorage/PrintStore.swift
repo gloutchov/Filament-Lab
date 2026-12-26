@@ -31,21 +31,21 @@ public final class PrintStore {
     private typealias PhotoRecord = ArchiveSchema.PhotoRecord
 
     private let root: URL
-    private let configuration: Configuration
+    let configuration: Configuration
     private let lock: ArchiveLock
     private let originals: OriginalArchive
     private let container: ModelContainer
-    private let context: ModelContext
+    let context: ModelContext
 
     public init(root: URL, configuration: Configuration) throws {
         self.root = root
         self.configuration = configuration
         self.lock = try ArchiveLock(root: root)
         self.originals = try OriginalArchive(root: root)
-        let schema = Schema(versionedSchema: ArchiveSchema.self)
+        let schema = Schema(versionedSchema: EditorialArchiveSchema.self)
         let database = ModelConfiguration(schema: schema, url: root.appendingPathComponent("archive.store"),
                                           cloudKitDatabase: .none)
-        self.container = try ModelContainer(for: schema, configurations: [database])
+        self.container = try ModelContainer(for: schema, migrationPlan: ArchiveMigration.self, configurations: [database])
         self.context = ModelContext(container)
         context.autosaveEnabled = false
         try reconcileOriginals(clearStaging: true)
@@ -74,6 +74,10 @@ public final class PrintStore {
         guard attempt.modelID == model.id else { throw ArchiveError.invalidEntry }
         guard photos.count <= configuration.photosPerAttempt else { throw ArchiveError.tooLarge }
         guard Set(photos.map(\.id)).count == photos.count else { throw ArchiveError.invalidPhoto }
+        if let article = try article(for: attempt.id),
+           !Set(article.photos.map(\.id)).isSubset(of: Set(photos.map(\.id))) {
+            throw ArticleError.photoInArticle
+        }
         let previous = try contents().attempts.first { $0.id == attempt.id }
         attempt.attachments = previous?.attachments
         if let attachments {
@@ -142,7 +146,7 @@ public final class PrintStore {
         let distinct = Dictionary(grouping: links, by: \.digest)
         let copies = try distinct.keys.sorted().compactMap { key in try distinct[key]?.first.map(originals.inspect) }
         let snapshot = ArchiveSnapshot(models: content.models, attempts: content.attempts, groups: groups,
-                                       originals: copies)
+                                       originals: copies, articles: try articles())
         return try BackupCodec.encode(snapshot, maxBytes: configuration.backupBytes)
     }
 
@@ -159,6 +163,7 @@ public final class PrintStore {
         do {
             try transaction {
                 try applySnapshot(snapshot)
+                try restoreArticles(snapshot.articles ?? [])
                 try checkBackupCapacity()
                 for original in snapshot.originals ?? [] where try originals.restore(original) {
                     promoted.insert(original.digest)
@@ -205,7 +210,7 @@ public final class PrintStore {
         }
     }
 
-    private func checkBackupCapacity() throws {
+    func checkBackupCapacity() throws {
         // Reserve headroom for plist structure, other archive fields and the checksum.
         let budget = configuration.backupBytes - 65_536
         var remaining = budget
@@ -222,6 +227,10 @@ public final class PrintStore {
         for row in try context.fetch(FetchDescriptor<AttemptRecord>()) {
             guard row.payload.count <= remaining - 128 else { throw ArchiveError.tooLarge }
             remaining -= row.payload.count + 128
+        }
+        for size in try articleSizes() {
+            guard size <= remaining - 128 else { throw ArchiveError.tooLarge }
+            remaining -= size + 128
         }
         let refs = try ArchiveSnapshot.references(contents().attempts, configuration: configuration)
         for size in refs.values {
@@ -271,7 +280,7 @@ public final class PrintStore {
         }
     }
 
-    private func transaction(_ changes: () throws -> Void) throws {
+    func transaction(_ changes: () throws -> Void) throws {
         do {
             try changes()
             try context.save()

@@ -9,6 +9,7 @@ struct ModelDetail: View {
     let text: InterfaceText
     let add: () -> Void
     let editModel: () -> Void
+    let editArticle: (PrintAttempt) -> Void
     let editAttempt: (PrintAttempt) -> Void
 
     var body: some View {
@@ -25,7 +26,7 @@ struct ModelDetail: View {
                     }
                     ForEach(attempts) { value in
                         AttemptRow(attempt: value, library: library, text: text,
-                                   edit: { editAttempt(value) })
+                                   edit: { editAttempt(value) }, article: { editArticle(value) })
                         Divider()
                     }
                 }
@@ -87,6 +88,7 @@ private struct AttemptRow: View {
     let library: LibraryState
     let text: InterfaceText
     let edit: () -> Void
+    let article: () -> Void
     @State private var expanded = false
     @State private var photos: [PrintPhoto] = []
 
@@ -134,6 +136,7 @@ private struct AttemptRow: View {
                 Text(text.outcome(attempt.outcome))
                     .font(.callout.weight(.medium))
                     .foregroundStyle(attempt.outcome == .failed ? Color.red : Color.secondary)
+                Button(text(.article), action: article)
                 Menu {
                     Button(text(.editAttemptAction), action: edit)
                     Button(attempt.archived ? text(.restoreAttempt) :

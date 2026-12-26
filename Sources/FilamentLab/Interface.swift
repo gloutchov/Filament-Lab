@@ -56,7 +56,8 @@ struct InterfaceText {
     }
 
     func error(_ error: Error) -> String {
-        switch error as? ArchiveError {
+        if let error = error as? ArticleError { return articleError(error) }
+        return switch error as? ArchiveError {
         case .invalidEntry: self(.invalidEntry)
         case .invalidPhoto: self(.invalidPhoto)
         case .invalidAttachment: self(.invalidAttachment)

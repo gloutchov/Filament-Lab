@@ -1,0 +1,14 @@
+Filament Lab
+
+The AppKit story editor, text layout and PDF rendering adapt code from
+Dream Atlas, tag v0.23.0, distributed under Apache License 2.0.
+https://github.com/gloutchov/Dream-Atlas/tree/v0.23.0
+
+Original source paths: Sources/DreamAtlasCore/StoryDocument.swift,
+Sources/DreamAtlasCore/StoryLimits.swift, and Sources/DreamAtlasDocument/Story*.swift.
+The adapted source files carry a notice and are distributed with LICENSE.
+
+The provider clients, transport and model catalog handling also adapt the
+Dream Atlas v0.23.0 modules Sources/DreamAtlasAI and local-model
+configuration in Sources/DreamAtlasCore. Application prompts, consent,
+photo derivatives and draft validation are specific to Filament Lab.
