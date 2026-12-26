@@ -36,7 +36,7 @@ Metti il cursore nel testo, apri **Foto**, seleziona una foto del tentativo, agg
 
 ## 5. AI per bozza e correzione
 
-Apri **Impostazioni** dal menu dell'app. In **Generali** scegli lingua e tema. Le schede **AI locale** e **AI cloud** hanno interruttori indipendenti e partono disattivate. Conservano provider, modello e **Parole minime per articolo** separatamente. Il minimo iniziale è 100. Il conteggio riguarda il corpo redatto dall'AI.
+Apri **Impostazioni** dal menu dell'app. In **Generali** scegli lingua e tema. Le schede **AI locale** e **AI cloud** hanno interruttori indipendenti e partono disattivate. Conservano provider, modello e **Parole minime per articolo** separatamente. Il minimo iniziale è 100. Puoi digitare il numero e confermarlo con Invio oppure usare le frecce accanto al campo. Il conteggio riguarda il corpo redatto dall'AI.
 
 In **AI locale** scegli il servizio e la porta. Il modello deve già essere disponibile sul Mac. Per usare Ollama tieni disattivate le sue funzioni cloud. In **AI cloud** scegli il provider, salva la chiave API nel portachiavi e poi inserisci l'ID del modello o usa **Carica modelli…**. Il catalogo è una richiesta separata che usa la chiave, senza includere la bozza. Unsloth Studio richiede una chiave per la sola inferenza. OpenAI richiede un modello compatibile con le risposte strutturate della Responses API.
 

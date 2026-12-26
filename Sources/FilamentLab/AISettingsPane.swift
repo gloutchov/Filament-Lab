@@ -13,6 +13,8 @@ struct AISettingsPane: View {
     @State private var loading: Task<Void, Never>?
     @State private var loadID: UUID?
     @State private var confirmForget = false
+    @State private var wordEntry: String?
+    @FocusState private var editingLength: Bool
 
     private var provider: DraftProvider { preferences.provider(mode) }
     private var hasKey: Bool { preferences.hasKey(provider) }
@@ -47,7 +49,11 @@ struct AISettingsPane: View {
         .onChange(of: provider) { resetCatalog(); keyInput = ""; preferences.refreshKey(provider) }
         .onChange(of: port) { resetCatalog() }
         .onChange(of: enabled) { if !enabled { resetCatalog() } }
-        .onDisappear { resetCatalog(); keyInput = "" }
+        .onDisappear {
+            commitLength()
+            resetCatalog()
+            keyInput = ""
+        }
         .confirmationDialog(text(.forgetKey), isPresented: $confirmForget) {
             Button(text(.forgetKey), role: .destructive) { updateKey(remove: true) }
             Button(text(.cancel), role: .cancel) {}
@@ -58,7 +64,8 @@ struct AISettingsPane: View {
         LabeledContent(text(.apiKey)) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    SecureField(text(.apiKey), text: $keyInput)
+                    SecureField("", text: $keyInput)
+                        .textFieldStyle(.roundedBorder)
                         .accessibilityLabel(text(.apiKey))
                     Button(text(.saveKey)) { updateKey(remove: false) }.disabled(keyInput.isEmpty)
                 }
@@ -73,8 +80,9 @@ struct AISettingsPane: View {
     private var modelControls: some View {
         LabeledContent(text(.aiModel)) {
             VStack(alignment: .leading, spacing: 6) {
-                TextField(text(.aiModel), text: Binding(get: { preferences.model(provider) },
+                TextField("", text: Binding(get: { preferences.model(provider) },
                                                        set: { preferences.setModel($0, for: provider) }))
+                    .textFieldStyle(.roundedBorder)
                     .accessibilityLabel(text(.aiModel))
                 HStack {
                     if loading == nil {
@@ -98,15 +106,52 @@ struct AISettingsPane: View {
     }
 
     private var lengthControl: some View {
-        let words = Binding(get: { preferences.words(mode) }, set: { preferences.setWords($0, for: mode) })
-        return LabeledContent(text(.postLength)) {
-            HStack {
-                TextField(text(.postLength), value: words, format: .number.grouping(.never))
-                    .accessibilityLabel(text(.postLength))
-                    .frame(width: 70)
-                Stepper(text(.postLength), value: words, in: preferences.wordRange).labelsHidden()
+        let label = text(.postLength)
+        let entry = Binding(
+            get: { wordEntry ?? String(preferences.words(mode)) },
+            set: { input in
+                wordEntry = input
+                if let value = parseWords(input), preferences.wordRange.contains(value) {
+                    preferences.setWords(value, for: mode)
+                }
             }
+        )
+        let stepper = Binding(
+            get: { preferences.words(mode) },
+            set: { value in
+                wordEntry = nil
+                preferences.setWords(value, for: mode)
+            }
+        )
+        return LabeledContent(label) {
+            HStack(alignment: .center, spacing: 6) {
+                TextField("", text: entry)
+                    .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 64)
+                    .accessibilityLabel(label)
+                    .focused($editingLength)
+                    .onSubmit(commitLength)
+                Stepper(value: stepper, in: preferences.wordRange) { EmptyView() }
+                    .labelsHidden()
+                    .fixedSize()
+                    .accessibilityLabel(label)
+            }
+            .fixedSize(horizontal: true, vertical: false)
         }
+        .onChange(of: editingLength) { _, editing in
+            if !editing { commitLength() }
+        }
+    }
+
+    private func parseWords(_ input: String) -> Int? {
+        Int(input.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    private func commitLength() {
+        guard let input = wordEntry else { return }
+        wordEntry = nil
+        if let value = parseWords(input) { preferences.setWords(value, for: mode) }
     }
 
     private func updateKey(remove: Bool) {

@@ -36,7 +36,7 @@ By default, **Preview** and **Export PDF…** include the article's title, text,
 
 ## 5. AI drafting and proofreading
 
-Open **Settings** from the app menu. Choose language and appearance in **General**. **Local AI** and **Cloud AI** have separate switches and start disabled. Each saves its own provider, model, and **Minimum words per article**. The initial minimum is 100. The word count applies to the body written by AI.
+Open **Settings** from the app menu. Choose language and appearance in **General**. **Local AI** and **Cloud AI** have separate switches and start disabled. Each saves its own provider, model, and **Minimum words per article**. The initial minimum is 100. Type the number and press Return, or use the arrows next to the field. The word count applies to the body written by AI.
 
 In **Local AI**, choose the service and port. The model must already be available on your Mac. To use Ollama, keep its cloud features disabled. In **Cloud AI**, select a provider, save your API key to Keychain, then enter the model ID or use **Load models…**. The catalog is a separate request that uses the key without draft content. Unsloth Studio requires an inference-only key. OpenAI requires a model that supports structured responses through the Responses API.
 
