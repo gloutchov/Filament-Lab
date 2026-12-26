@@ -1,0 +1,149 @@
+import Foundation
+
+package enum PrintMeasurement: String, CaseIterable, Identifiable, Codable, Sendable {
+    case layer, speed, nozzle, bed, infill, duration, grams, cost
+
+    package var id: Self { self }
+
+    package var property: WritableKeyPath<PrintAttempt, Double?> {
+        switch self {
+        case .layer: \.layerHeightMM
+        case .speed: \.speedMMPerSecond
+        case .nozzle: \.nozzleCelsius
+        case .bed: \.bedCelsius
+        case .infill: \.infillPercent
+        case .duration: \.durationMinutes
+        case .grams: \.filamentGrams
+        case .cost: \.cost
+        }
+    }
+
+    var range: ClosedRange<Double> {
+        switch self {
+        case .layer: 0.001...100
+        case .speed: 0...100_000
+        case .nozzle, .bed: 0...1_000
+        case .infill: 0...100
+        case .duration, .grams, .cost: 0...1_000_000
+        }
+    }
+}
+
+package enum PrintParameter: Hashable, Codable, Sendable {
+    case measurement(PrintMeasurement)
+    case supports
+
+    package enum Value: Hashable, Codable, Sendable {
+        case number(Double)
+        case flag(Bool)
+    }
+
+    package func value(in attempt: PrintAttempt) -> Value? {
+        switch self {
+        case let .measurement(measurement): attempt[keyPath: measurement.property].map(Value.number)
+        case .supports: attempt.supports.map(Value.flag)
+        }
+    }
+
+    func apply(_ value: Value, to attempt: inout PrintAttempt) {
+        switch (self, value) {
+        case let (.measurement(measurement), .number(number)): attempt[keyPath: measurement.property] = number
+        case let (.supports, .flag(flag)): attempt.supports = flag
+        default: break
+        }
+    }
+}
+
+package struct ImportedPrintSetting: Equatable, Sendable {
+    package struct Source: Codable, Equatable, Sendable {
+        package let attachmentID: UUID
+        package let format: OriginalFormat
+        package let kind: ObservationKind
+        package let scope: String
+        package let isCorrection: Bool
+        let observationID: String
+        package let value: PrintParameter.Value
+
+        var isValid: Bool {
+            (format == .gcode || format == .threeMF) && scope.utf8.count <= 1_024 &&
+                !scope.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) &&
+                !observationID.isEmpty && observationID.utf8.count <= 2_500
+        }
+    }
+
+    package let field: PrintParameter
+    package let value: PrintParameter.Value
+    package let source: Source
+
+    package static func candidates(from attachments: [PrintAttachment]) -> [Self] {
+        let unsafe: Set<ImportWarning> = [.truncated, .malformed, .unsupportedVariant, .damagedArchive,
+                                          .unknownFormat, .empty, .limitExceeded]
+        var groups: [PrintParameter: [Self]] = [:]
+        for attachment in attachments where attachment.role == .instructions || attachment.role == .project {
+            guard unsafe.isDisjoint(with: attachment.report.warnings) else { continue }
+            let readings = attachment.report.observations
+            let scopes = Set(readings.compactMap { observation -> String? in
+                guard observation.scope.hasPrefix("plate ") else { return nil }
+                return observation.scope.split(separator: " ").dropFirst().first.map(String.init)
+            })
+            let multiplePlates = scopes.count > 1 || readings.contains { $0.field == .plates && (Int($0.value) ?? 0) > 1 }
+            for observation in readings {
+                guard let candidate = candidate(observation, attachment: attachment, multiplePlates: multiplePlates) else { continue }
+                groups[candidate.field, default: []].append(candidate)
+            }
+        }
+        let order = PrintMeasurement.allCases.map(PrintParameter.measurement) + [.supports]
+        return order.compactMap { field in
+            guard let matches = groups[field], let first = matches.first,
+                  matches.allSatisfy({ $0.value == first.value }) else { return nil }
+            return first
+        }
+    }
+
+    private static func candidate(_ observation: MetadataObservation, attachment: PrintAttachment,
+                                  multiplePlates: Bool) -> Self? {
+        let correction = observation.correction?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let raw = correction.isEmpty ? observation.value.trimmingCharacters(in: .whitespacesAndNewlines) : correction
+        let scope = observation.scope
+        let kind = observation.kind
+        let unit = observation.unit
+        let field: PrintParameter
+        let value: PrintParameter.Value
+        if observation.field == .support {
+            guard kind == .profile else { return nil }
+            switch raw.lowercased() {
+            case "true", "1": value = .flag(true)
+            case "false", "0": value = .flag(false)
+            default: return nil
+            }
+            field = .supports
+        } else {
+            guard let input = Double(raw), input.isFinite else { return nil }
+            let measurement: PrintMeasurement
+            var number = input
+            switch observation.field {
+            case .nominalLayer where kind == .profile && unit == "mm": measurement = .layer
+            case .feedRate where kind == .profile && unit == "mm/s" && (scope.isEmpty || scope == "outer wall"):
+                measurement = .speed
+            case .nozzle where unit == "°C" && input > 0 && (kind == .profile || kind == .setpoint):
+                measurement = .nozzle
+            case .bed where unit == "°C" && input > 0 && (kind == .profile || kind == .setpoint):
+                measurement = .bed
+            case .infill where kind == .profile && unit == "%": measurement = .infill
+            case .duration where kind == .estimate && (unit == "s" || unit == "min") && !multiplePlates:
+                measurement = .duration
+                if unit == "s" { number /= 60 }
+            case .filamentWeight where kind == .estimate && unit == "g" && !multiplePlates &&
+                (scope.isEmpty || scope == "plate 1"): measurement = .grams
+            default: return nil
+            }
+            guard measurement.range.contains(number) else { return nil }
+            field = .measurement(measurement)
+            value = .number(number)
+        }
+        let source = Source(attachmentID: attachment.id, format: attachment.report.format,
+                            kind: kind, scope: scope, isCorrection: !correction.isEmpty,
+                            observationID: observation.id, value: value)
+        return Self(field: field, value: value, source: source)
+    }
+}

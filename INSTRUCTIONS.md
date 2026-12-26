@@ -14,9 +14,13 @@ Use **New print** to create or choose a model. Enter the model title, one print 
 
 From the model page you can add an attempt, edit a model or attempt, and archive entries from their action menus. Choose **Archived** to find and restore them. Search model and attempt text or filter by printer, material, and outcome. Change language and appearance in **Settings**.
 
+To delete a model, open **Model actions → Delete model…**. The confirmation shows the model and the number of print attempts affected, including archived ones. The archive removes those attempts and their photos, attachment links, and articles. Source files and existing backups remain available. Use **Archive model** to hide a model temporarily.
+
 ## 3. Import
 
-In **New print** or **Edit attempt**, choose **Import files…** in **Attachments**. Open an attachment to see its format, role, values, units, sources, and warnings. Confirm each attachment before saving. Extracted values stay in the attachment report. The **Manually entered settings** fields are filled in separately.
+In **New print** or **Edit attempt**, choose **Import files…** in **Attachments**. Open an attachment to see its format, role, values, units, sources, and warnings. Confirm each attachment before saving. Extracted values stay in the attachment report.
+
+In **New print**, compatible G-code and 3MF files prefill empty **Manually entered settings** fields when the value is unambiguous. If a field already has a different value, the confirmation shows the current and proposed values. Conflicting readings and multi-plate totals are left for manual entry. Prefilled values show where they came from. Estimates retain that label when seconds are converted to minutes.
 
 When values disagree for the same field and scope, check the sources and use **Manual correction** on the relevant observation. The original value and warning stay visible. Cura estimates remain estimates after confirmation. A 3MF project that has not been sliced can contain profiles with no time or consumption estimates.
 
@@ -28,7 +32,7 @@ When you save a new attempt, **Article** opens. Reopen it from the attempt row. 
 
 Put the cursor in the body, open **Photos**, select a photo from the attempt, add a caption, and choose a position. To relocate it, position the cursor and use **Move to cursor**. To remove a photo from the article, select it in the body and press Delete. Before removing a photo used in an article from the archive, remove it from the article and save. In the PDF, photos occupy their own lines with side positioning and captions.
 
-**Preview** shows the same document created by **Export PDF…**. The technical sheet at the end uses the current attempt and confirmed attachment observations. It distinguishes estimates, profiles, requested values, and corrections. To update it, edit the attempt and reopen the article. **Save** stores the draft. Closing with unsaved edits asks for confirmation.
+By default, **Preview** and **Export PDF…** include the article's title, text, photos, and captions. To add a technical sheet at the end, open **PDF content**, turn on **Include print data**, and select the rows. You can show empty fields and choose which ones to include with a dash. There is one row per field under **Manually entered settings**. Values copied from a file retain their source label. Choices apply while the editor is open. **Save** stores the article draft. Closing with unsaved edits asks for confirmation.
 
 ## 5. AI drafting and proofreading
 

@@ -9,6 +9,7 @@ struct ModelDetail: View {
     let text: InterfaceText
     let add: () -> Void
     let editModel: () -> Void
+    let deleteModel: () -> Void
     let editArticle: (PrintAttempt) -> Void
     let editAttempt: (PrintAttempt) -> Void
 
@@ -60,6 +61,8 @@ struct ModelDetail: View {
                                         text(.archiveModel)) {
                     library.archive(model, to: !model.archived)
                 }
+                Divider()
+                Button(text(.deleteModelAction), role: .destructive, action: deleteModel)
             } label: { Label(text(.modelActions), systemImage: "ellipsis.circle") }
             .menuStyle(.borderlessButton)
             .fixedSize()
@@ -101,11 +104,12 @@ private struct AttemptRow: View {
                 ForEach(Measurement.allCases) { key in
                     if let number = attempt[keyPath: key.property] {
                         let amount = number.formatted(.number.locale(text.language.locale))
-                        field(key.label, key == .cost ? [amount, attempt.currency].joined(separator: " ") : amount)
+                        let value = key == .cost ? [amount, attempt.currency].joined(separator: " ") : amount
+                        field(key.label, withSource(value, field: .measurement(key)))
                     }
                 }
                 if let support = attempt.supports {
-                    field(.supports, support ? text(.yes) : text(.no))
+                    field(.supports, withSource(support ? text(.yes) : text(.no), field: .supports))
                 }
                 if !attempt.notes.isEmpty { Text(attempt.notes).textSelection(.enabled) }
                 AttachmentDetails(attachments: attempt.attachments ?? [], text: text)
@@ -155,6 +159,11 @@ private struct AttemptRow: View {
             if expanded { loadPhotos() }
         }
         .padding(.vertical, 11)
+    }
+
+    private func withSource(_ value: String, field: PrintParameter) -> String {
+        guard let source = attempt.importedSettings?[field] else { return value }
+        return value + " (" + text.importedSetting(source) + ")"
     }
 
     private func loadPhotos() {

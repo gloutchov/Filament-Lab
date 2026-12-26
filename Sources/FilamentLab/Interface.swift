@@ -55,6 +55,18 @@ struct InterfaceText {
         }
     }
 
+    func modelDeletionMessage(_ title: String, attempts: Int) -> String {
+        let count = attempts.formatted(.number.locale(language.locale))
+        if language.usesItalian {
+            if attempts == 0 { return "«\(title)» verrà eliminato definitivamente dall’archivio." }
+            let scope = attempts == 1 ? "il suo tentativo" : "i suoi \(count) tentativi"
+            return "«\(title)» e \(scope) verranno eliminati definitivamente dall’archivio, insieme a foto, allegati e articoli associati."
+        }
+        if attempts == 0 { return "“\(title)” will be permanently deleted from the archive." }
+        let scope = attempts == 1 ? "its print attempt" : "its \(count) print attempts"
+        return "“\(title)” and \(scope) will be permanently deleted from the archive, along with their photos, attachments, and articles."
+    }
+
     func error(_ error: Error) -> String {
         if let error = error as? ArticleError { return articleError(error) }
         return switch error as? ArchiveError {
@@ -65,6 +77,7 @@ struct InterfaceText {
         case .invalidBackup: self(.invalidBackup)
         case .unsupportedBackup: self(.unsupportedBackup)
         case .locked: self(.archiveLocked)
+        case .modelDeletionChanged: self(.modelDeletionChanged)
         default: self(.accessOrSpaceFailure)
         }
     }

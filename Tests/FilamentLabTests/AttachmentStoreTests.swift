@@ -153,6 +153,62 @@ struct AttachmentStoreTests {
         #expect(try Data(contentsOf: url) == ImportFixtures.binarySTL())
     }
 
+    @Test func deletingModelRemovesDependentsAndKeepsSharedOriginals() throws {
+        let root = try ImportFixtures.temp()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = try PrintStore(root: root, configuration: config)
+        let shared = ImportFixtures.binarySTL()
+        let unique = ImportFixtures.glb()
+        let one = try ImportFixtures.prepared(shared, name: "shared.stl", root: root, staging: store.importStaging)
+        let two = try ImportFixtures.prepared(shared, name: "alias.stl", root: root, staging: store.importStaging)
+        let only = try ImportFixtures.prepared(unique, name: "unique.glb", root: root, staging: store.importStaging)
+
+        var model = PrintModel()
+        model.title = "Delete this model"
+        var hiddenAttempt = PrintAttempt(modelID: model.id)
+        hiddenAttempt.archived = true
+        let photo = try PrintPhoto(bytes: ImportFixtures.jpeg(), configuration: config)
+        try store.save(model: model, attempt: hiddenAttempt, photos: [photo],
+                       attachments: [confirmed(one), confirmed(only)])
+        var article = Article(attemptID: hiddenAttempt.id, title: "Delete this article")
+        article.story = StoryDocument(runs: [.image(photo.id)])
+        article.photos = [ArticlePhoto(id: photo.id)]
+        _ = try store.saveArticle(article, previousRevision: nil)
+
+        var survivor = PrintModel()
+        survivor.title = "Keep this model"
+        let survivingAttempt = PrintAttempt(modelID: survivor.id)
+        try store.save(model: survivor, attempt: survivingAttempt, photos: [], attachments: [confirmed(two)])
+
+        let oldConfirmation = try store.prepareModelDeletion(model.id)
+        #expect(oldConfirmation.attemptCount == 1)
+        #expect(try store.article(for: hiddenAttempt.id) != nil)
+        let another = PrintAttempt(modelID: model.id)
+        try store.save(model: model, attempt: another, photos: [])
+        #expect(throws: ArchiveError.modelDeletionChanged) { try store.deleteModel(oldConfirmation) }
+        #expect(try store.photos(for: hiddenAttempt.id).count == 1)
+
+        let confirmed = try store.prepareModelDeletion(model.id)
+        #expect(confirmed.attemptCount == 2)
+        try store.deleteModel(confirmed)
+        let contents = try store.contents()
+        #expect(contents.models.map(\.id) == [survivor.id])
+        #expect(contents.attempts.map(\.id) == [survivingAttempt.id])
+        #expect(try store.photos(for: hiddenAttempt.id).isEmpty)
+        #expect(try store.article(for: hiddenAttempt.id) == nil)
+        #expect(try store.prepareRestore(store.backup()).attachments == 1)
+        let originals = root.appendingPathComponent("originals")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: originals.path) == [one.attachment.digest])
+        #expect(try Data(contentsOf: root.appendingPathComponent("unique.glb")) == unique)
+        #expect(throws: ArchiveError.modelDeletionChanged) { try store.deleteModel(confirmed) }
+
+        let final = try store.prepareModelDeletion(survivor.id)
+        try store.deleteModel(final)
+        #expect(try store.contents().models.isEmpty)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: originals.path).isEmpty)
+        #expect(try Data(contentsOf: root.appendingPathComponent("shared.stl")) == shared)
+    }
+
     private func confirmed(_ original: PreparedOriginal) -> AttachmentDraft {
         var draft = AttachmentDraft(original)
         draft.attachment.confirmed = true

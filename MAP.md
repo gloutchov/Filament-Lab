@@ -8,12 +8,12 @@ Mappa della Review di M2.
 Filament-Lab/
 |-- Package.swift              # Target SwiftPM, Swift 6, macOS 14
 |-- Sources/
-|   |-- FilamentLabCore/       # Modelli, tentativi, filtri, configurazione validata
+|   |-- FilamentLabCore/       # Modelli, tentativi, precompilamento, proiezione PDF e configurazione
 |   |-- FilamentLabImport/     # Staging e lettori di formato con limiti
-|   |-- FilamentLabStorage/    # SwiftData, migrazione, originali, articoli e backup
+|   |-- FilamentLabStorage/    # SwiftData, migrazione, eliminazione, originali, articoli e backup
 |   |-- FilamentLabDocument/   # Editor AppKit, layout testo/foto, correzione e PDF
 |   |-- FilamentLabAI/         # Richieste testuali, client AI e cataloghi
-|   `-- FilamentLab/           # App SwiftUI, modali, impostazioni AI, localizzazione, Keychain e risorse
+|   `-- FilamentLab/           # App SwiftUI, modali, contenuto PDF, impostazioni AI, localizzazione, Keychain e risorse
 |-- Tests/FilamentLabTests/    # Test sintetici per dominio, storage, backup, PDF e contratti AI
 |-- config/                   # Info.plist ed entitlements per Review
 |-- scripts/                  # Disegno icona e packaging ZIP/DMG arm64
@@ -44,12 +44,12 @@ Repository map for the M2 Review build.
 Filament-Lab/
 |-- Package.swift              # SwiftPM targets, Swift 6, macOS 14
 |-- Sources/
-|   |-- FilamentLabCore/       # Models, attempts, filters, validated configuration
+|   |-- FilamentLabCore/       # Models, attempts, prefilling, PDF projection, and configuration
 |   |-- FilamentLabImport/     # Staging and bounded format readers
-|   |-- FilamentLabStorage/    # SwiftData, migration, originals, articles, and backup
+|   |-- FilamentLabStorage/    # SwiftData, migration, deletion, originals, articles, and backup
 |   |-- FilamentLabDocument/   # AppKit editor, text/photo layout, proofreading, and PDF
 |   |-- FilamentLabAI/         # Text requests, AI clients, and catalogs
-|   `-- FilamentLab/           # SwiftUI app, sheets, AI settings, localization, Keychain, resources
+|   `-- FilamentLab/           # SwiftUI app, sheets, PDF content, AI settings, localization, Keychain, resources
 |-- Tests/FilamentLabTests/    # Synthetic domain, storage, backup, PDF, and AI contract tests
 |-- config/                   # Review Info.plist and entitlements
 |-- scripts/                  # Icon renderer and arm64 ZIP/DMG packaging

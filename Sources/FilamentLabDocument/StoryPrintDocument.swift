@@ -5,13 +5,14 @@ import FilamentLabCore
 
 @MainActor
 package enum StoryPrintDocument {
-    package static func pdf(for draft: ArticleCanvasDraft, limits: StoryLimits, locale: Locale) throws -> Data {
+    package static func pdf(for draft: ArticleCanvasDraft, sheet: StorySheet? = nil, limits: StoryLimits,
+                            locale: Locale) throws -> Data {
         let size = CGSize(width: limits.paperWidth, height: limits.paperHeight)
         let margin = limits.printMargin
         let usableWidth = size.width - 2 * margin
         let usableHeight = size.height - 2 * margin
         let body = StoryPrintTextLayout(StoryPrintContent.mainText(
-            draft, limits: limits, locale: locale, width: usableWidth, imageHeight: usableHeight * 0.45
+            draft, sheet: sheet, limits: limits, width: usableWidth, imageHeight: usableHeight * 0.45
         ), width: usableWidth)
         let notes = Dictionary(draft.story.notes.enumerated().map { index, note in
             let number = index + 1

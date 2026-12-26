@@ -5,7 +5,8 @@ enum EditorialKey {
     case article, articleBody, unsaved, bold, italic, underline, fontSize, alignment, alignLeft, alignCenter, alignRight, justify
     case insertLink, linkHelp, apply, caption, placement, fullWidth, placeLeft, placeRight, insertAtCaret, moveToCaret
     case articleSources, sourceExcerpt, sourceLink, addSource, removeSource, clearSource
-    case technicalSheet, preview, exportPDF, pdfFailed, discardArticle, discard, invalidArticle, badLink, photoInArticle
+    case pdfContent, includePrintData, includeEmptyFields, selectPDFRows, clearPDFRows, noPrintData
+    case preview, exportPDF, pdfFailed, discardArticle, discard, invalidArticle, badLink, photoInArticle
     case changedArticle, draftWithAI, provider, aiModel, localPort, keyStored, noKey, saveKey, forgetKey, apiKey
     case loadCatalog, selectModel, includeSources, permitSources
     case reviewRequest, aiDestination, sendDraftRequest, chooseDraft, acceptDraft, noModelReturned
@@ -45,7 +46,12 @@ enum EditorialKey {
         case .addSource: ("Aggiungi fonte", "Add source")
         case .removeSource: ("Rimuovi", "Remove")
         case .clearSource: ("Nuova fonte", "New source")
-        case .technicalSheet: ("Scheda tecnica in coda", "Technical sheet at end")
+        case .pdfContent: ("Contenuto PDF", "PDF content")
+        case .includePrintData: ("Includi dati di stampa", "Include print data")
+        case .includeEmptyFields: ("Mostra campi vuoti", "Show empty fields")
+        case .selectPDFRows: ("Seleziona righe visibili", "Select visible rows")
+        case .clearPDFRows: ("Deseleziona tutto", "Clear selection")
+        case .noPrintData: ("Nessun dato di stampa da selezionare.", "No print data to select.")
         case .preview: ("Anteprima", "Preview")
         case .exportPDF: ("Esporta PDF…", "Export PDF…")
         case .pdfFailed: ("Impossibile creare o salvare il PDF.", "The PDF could not be created or saved.")
@@ -127,6 +133,12 @@ extension InterfaceText {
         case .left: self(.placeLeft)
         case .right: self(.placeRight)
         }
+    }
+
+    func pdfRowCount(_ count: Int) -> String {
+        let amount = count.formatted(.number.locale(language.locale))
+        if language.usesItalian { return amount + (count == 1 ? " riga tecnica" : " righe tecniche") }
+        return amount + (count == 1 ? " print data row" : " print data rows")
     }
 
     func aiError(_ error: Error) -> String {

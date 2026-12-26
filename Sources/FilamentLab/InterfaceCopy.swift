@@ -21,6 +21,10 @@ enum InterfaceKey {
     case tags, title, unknown, unknownDate, unknownPrinter
     case unknownSupports, unsupportedBackup, visibleModels, yes
 
+    case deleteModelAction, deleteModelTitle, deleteModel, modelDeleted, modelDeletionChanged
+
+    case overwritePrintParameters, keepPrintParameters, replacePrintParameters
+
     case attachments
     case addAttachment
     case removeAttachment
@@ -36,6 +40,14 @@ enum InterfaceKey {
 
     var copy: (italian: String, english: String) {
         switch self {
+        case .deleteModelAction: ("Elimina modello…", "Delete model…")
+        case .deleteModelTitle: ("Eliminare il modello?", "Delete this model?")
+        case .deleteModel: ("Elimina modello", "Delete model")
+        case .modelDeleted: ("Modello eliminato", "Model deleted")
+        case .modelDeletionChanged: ("Il modello o i tentativi sono cambiati. Riapri la conferma di eliminazione.", "The model or its attempts changed. Review the deletion again.")
+        case .overwritePrintParameters: ("Sovrascrivere i parametri già inseriti?", "Overwrite the entered settings?")
+        case .keepPrintParameters: ("Mantieni quelli inseriti", "Keep current settings")
+        case .replacePrintParameters: ("Sovrascrivi", "Overwrite")
         case .attachments: ("Allegati", "Attachments")
         case .addAttachment: ("Importa file…", "Import files…")
         case .removeAttachment: ("Rimuovi allegato", "Remove attachment")

@@ -2,7 +2,7 @@
 
 ## Italiano
 
-Filament Lab è un'app macOS gratuita e open source per archiviare stampe 3D. La Review di M2 aggiunge editor visuale, foto con didascalia, anteprima e PDF con scheda tecnica. Archivio, importazione, editor e backup funzionano offline. Bozze e correzioni AI sono facoltative. Configura i percorsi testuali separati nelle schede **AI locale** e **AI cloud** di Impostazioni.
+Filament Lab è un'app macOS gratuita e open source per archiviare stampe 3D. La Review di M2 aggiunge editor visuale, foto con didascalia, anteprima e PDF con parametri di stampa facoltativi. Archivio, importazione, editor e backup funzionano offline. Bozze e correzioni AI sono facoltative. Configura i percorsi testuali separati nelle schede **AI locale** e **AI cloud** di Impostazioni.
 
 [Stato](#1-stato) · [Primo avvio](#2-primo-avvio) · [Sviluppo](#3-sviluppo)
 
@@ -12,7 +12,7 @@ Versione di collaudo `0.2.0`, licenza [Apache-2.0](LICENSE). Build Review per Ap
 
 ### 2. Primo avvio
 
-Aprire **Filament Lab Review** e scegliere **Nuova stampa**. Inserire un modello o selezionarne uno esistente, aggiungere un tentativo con eventuali foto e file. Confermare i metadati degli allegati e salvare. Al salvataggio si apre l’articolo del tentativo. Per riaprirlo, usa **Articolo** nella scheda della stampa. Preferenze di lingua e tema si regolano da **Impostazioni**. Per installazione, uso dell’editor, provider compatibili e ripristino consultare il [manuale italiano](ISTRUZIONI.md).
+Aprire **Filament Lab Review** e scegliere **Nuova stampa**. Inserire un modello o selezionarne uno esistente, aggiungere un tentativo con eventuali foto e file. I G-code e 3MF compatibili possono precompilare i parametri. Confermare i metadati degli allegati e salvare. Al salvataggio si apre l’articolo del tentativo. Per riaprirlo, usa **Articolo** nella scheda della stampa. Preferenze di lingua e tema si regolano da **Impostazioni**. Per installazione, uso dell’editor, provider compatibili e ripristino consultare il [manuale italiano](ISTRUZIONI.md).
 
 ### 3. Sviluppo
 
@@ -28,7 +28,7 @@ La Review è firmata ad hoc, senza notarizzazione, e genera ZIP, DMG e checksum 
 
 ## English
 
-Filament Lab is a free and open-source macOS app for archiving 3D prints. The M2 Review build adds a visual editor, captioned photos, and preview and PDF export with a technical sheet. Archive, import, editing, and backup work offline. AI drafting and proofreading are optional. Configure the text-only routes separately under **Local AI** and **Cloud AI** in Settings.
+Filament Lab is a free and open-source macOS app for archiving 3D prints. The M2 Review build adds a visual editor, captioned photos, and preview and PDF export with optional print settings. Archive, import, editing, and backup work offline. AI drafting and proofreading are optional. Configure the text-only routes separately under **Local AI** and **Cloud AI** in Settings.
 
 [Status](#1-status) · [Getting started](#2-getting-started) · [Development](#3-development)
 
@@ -38,7 +38,7 @@ Review version `0.2.0`, under the [Apache-2.0 license](LICENSE). The Review buil
 
 ### 2. Getting started
 
-Open **Filament Lab Review** and choose **New print**. Create or select a model, add an attempt with optional photographs and files. Confirm the attachment metadata and save. Saving opens the article for the attempt. Use **Article** on the attempt row to reopen it. Change language and appearance in **Settings**. For installation, editing, compatible providers, and restore, see the [English user guide](INSTRUCTIONS.md).
+Open **Filament Lab Review** and choose **New print**. Create or select a model, add an attempt with optional photographs and files. Compatible G-code and 3MF files can prefill print settings. Confirm the attachment metadata and save. Saving opens the article for the attempt. Use **Article** on the attempt row to reopen it. Change language and appearance in **Settings**. For installation, editing, compatible providers, and restore, see the [English user guide](INSTRUCTIONS.md).
 
 ### 3. Development
 

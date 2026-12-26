@@ -23,7 +23,8 @@ struct AttemptEditor: View {
     @State private var selectedModel: UUID?
     @State private var draftModel = PrintModel()
     @State private var attempt: PrintAttempt
-    @State private var measurements: [Measurement: String]
+    @State private var parameters: PrintParameterDraft
+    @State private var confirmingOverwrite = false
     @State private var knownDate: Bool
     @State private var chosenDate: Date
     @State private var photos: [PrintPhoto]
@@ -48,11 +49,7 @@ struct AttemptEditor: View {
         _chosenDate = State(initialValue: draft.date ?? .now)
         _photos = State(initialValue: entry.photos)
         _importer = State(initialValue: AttachmentImportState(existing: draft.attachments ?? []))
-        _measurements = State(initialValue: Dictionary(uniqueKeysWithValues: Measurement.allCases.compactMap { key in
-            draft[keyPath: key.property].map {
-                (key, $0.formatted(.number.precision(.fractionLength(0...8)).locale(text.language.locale)))
-            }
-        }))
+        _parameters = State(initialValue: PrintParameterDraft(attempt: draft, locale: text.language.locale))
     }
 
     var body: some View {
@@ -94,6 +91,21 @@ struct AttemptEditor: View {
         .frame(minWidth: 560, idealWidth: 640, minHeight: 470, idealHeight: 650)
         .fileImporter(isPresented: $choosingPhotos, allowedContentTypes: [.jpeg, .png, .heic, .heif, .tiff],
                       allowsMultipleSelection: true, onCompletion: importPhotos)
+        .onChange(of: importer.drafts.map(\.attachment)) { before, after in
+            guard entry.attempt == nil else { return }
+            parameters.updateAttachments(before: before, after: after)
+            confirmingOverwrite = !parameters.overwrites.isEmpty
+        }
+        .alert(text(.overwritePrintParameters), isPresented: $confirmingOverwrite) {
+            Button(text(.keepPrintParameters), role: .cancel) { parameters.discardOverwrites() }
+            Button(text(.replacePrintParameters), role: .destructive) {
+                parameters.confirmOverwrites(attachments: importer.drafts.map(\.attachment))
+            }
+        } message: {
+            Text(parameters.overwrites.map { replacement in
+                text.printParameter(replacement.field) + "  " + display(replacement.current) + " → " + display(replacement.proposed)
+            }.joined(separator: "\n"))
+        }
         .onDisappear { photoTask?.cancel(); importer.cancel() }
         .environment(\.locale, text.language.locale)
     }
@@ -135,17 +147,37 @@ struct AttemptEditor: View {
     private var settingsSection: some View {
         Section(text(.manuallyEnteredSettings)) {
             ForEach(Measurement.allCases) { measurement in
+                let field = PrintParameter.measurement(measurement)
                 TextField(text(measurement.label), text: Binding(
-                    get: { measurements[measurement] ?? "" },
-                    set: { measurements[measurement] = $0 }
+                    get: { parameters.measurement(measurement) },
+                    set: { parameters.setMeasurement($0, for: measurement) }
                 ))
+                importedLabel(field)
             }
             TextField(text(.currency), text: $attempt.currency)
-            Picker(text(.supports), selection: $attempt.supports) {
+            Picker(text(.supports), selection: Binding(
+                get: { parameters.supports },
+                set: { parameters.setSupports($0) }
+            )) {
                 Text(text(.unknownSupports)).tag(nil as Bool?)
                 Text(text(.yes)).tag(Optional(true))
                 Text(text(.no)).tag(Optional(false))
             }
+            importedLabel(.supports)
+        }
+    }
+
+    @ViewBuilder private func importedLabel(_ field: PrintParameter) -> some View {
+        if let source = parameters.sources[field] {
+            Text(text.importedSetting(source)).font(.caption).foregroundStyle(.secondary)
+                .accessibilityLabel(text.printParameter(field) + " · " + text.importedSetting(source))
+        }
+    }
+
+    private func display(_ input: PrintParameterDraft.Input) -> String {
+        switch input {
+        case let .number(raw): raw
+        case let .support(value): value == true ? text(.yes) : text(.no)
         }
     }
 
@@ -177,16 +209,7 @@ struct AttemptEditor: View {
             var value = attempt
             value.modelID = model.id
             value.date = knownDate ? Calendar.current.startOfDay(for: chosenDate) : nil
-            let format = FloatingPointFormatStyle<Double>.number.locale(text.language.locale)
-            for key in Measurement.allCases {
-                let input = measurements[key, default: ""].trimmingCharacters(in: .whitespacesAndNewlines)
-                if input.isEmpty {
-                    value[keyPath: key.property] = nil
-                } else {
-                    guard let number = try? format.parseStrategy.parse(input) else { throw ArchiveError.invalidEntry }
-                    value[keyPath: key.property] = number
-                }
-            }
+            try parameters.save(into: &value)
             try save(model, value, photos, importer.drafts)
             dismiss()
         } catch { issue = error }

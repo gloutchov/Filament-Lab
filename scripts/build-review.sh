@@ -36,7 +36,8 @@ ditto -c -k --norsrc --keepParent "$app" "$output/$stem.zip"
 diskroot="$output/disk"
 mkdir "$diskroot"
 ditto --norsrc --noextattr "$app" "$diskroot/$(basename "$app")"
-hdiutil create -quiet -fs HFS+ -format UDZO -volname "Filament Lab Review" \
+codesign --verify --strict "$diskroot/$(basename "$app")"
+hdiutil create -quiet -fs APFS -format UDZO -volname "Filament Lab Review" \
   -srcfolder "$diskroot" "$output/$stem.dmg"
 rm -r "$diskroot"
 (cd "$output" && shasum -a 256 "$stem.zip" "$stem.dmg" > SHA256SUMS.txt && shasum -a 256 -c SHA256SUMS.txt)

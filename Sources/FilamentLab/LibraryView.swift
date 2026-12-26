@@ -14,6 +14,8 @@ struct LibraryView: View {
     @State private var validatingBackup = false
     @State private var pendingRestore: RestorePreview?
     @State private var confirmingRestore = false
+    @State private var pendingDeletion: ModelDeletion?
+    @State private var confirmingDeletion = false
     @State private var editingModel: PrintModel?
     @State private var editingArticle: ArticleEntry?
     @State private var queuedArticle: ArticleEntry?
@@ -97,6 +99,21 @@ struct LibraryView: View {
                    + " · \(preview.photos) " + text(.photoCountUnit)
                    + " · \(preview.attachments) " + text(.attachmentCountUnit))
         }
+        .alert(text(.deleteModelTitle), isPresented: $confirmingDeletion, presenting: pendingDeletion) { deletion in
+            Button(text(.cancel), role: .cancel) { pendingDeletion = nil }
+            Button(text(.deleteModel), role: .destructive) {
+                library.record {
+                    guard let store = library.store else { throw ArchiveError.unavailable }
+                    try store.deleteModel(deletion)
+                    try library.reload()
+                    if selectedID == deletion.model.id { selectedID = nil }
+                    library.activity = .deleted
+                }
+                pendingDeletion = nil
+            }
+        } message: { deletion in
+            Text(text.modelDeletionMessage(deletion.model.title, attempts: deletion.attemptCount))
+        }
         .alert(text(.operationFailed), isPresented: Binding(
             get: { library.issue != nil }, set: { if !$0 { library.issue = nil } }
         )) {
@@ -138,6 +155,7 @@ struct LibraryView: View {
                                 library: library, text: text,
                                 add: { sheet = EntrySheet(modelID: model.id) },
                                 editModel: { editingModel = model },
+                                deleteModel: { requestDeletion(model) },
                                 editArticle: { editingArticle = ArticleEntry(model: model, attempt: $0) },
                                 editAttempt: { attempt in
                         library.record {
@@ -213,8 +231,17 @@ struct LibraryView: View {
         case .saved: text(.changesSaved)
         case .exported: text(.backupExported)
         case .restored: text(.archiveRestored)
+        case .deleted: text(.modelDeleted)
         }
         return Label(label, systemImage: "checkmark.circle").font(.caption).foregroundStyle(.secondary)
+    }
+
+    private func requestDeletion(_ model: PrintModel) {
+        library.record {
+            guard let store = library.store else { throw ArchiveError.unavailable }
+            pendingDeletion = try store.prepareModelDeletion(model.id)
+            confirmingDeletion = true
+        }
     }
 
     private func exportBackup() {

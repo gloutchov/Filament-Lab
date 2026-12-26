@@ -2,6 +2,7 @@ import Foundation
 
 public enum ArchiveError: Error, Equatable, Sendable {
     case invalidEntry, invalidPhoto, invalidAttachment, tooLarge, invalidBackup, unsupportedBackup, unavailable, locked
+    case modelDeletionChanged
 }
 
 public enum PrintOutcome: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
@@ -59,6 +60,7 @@ public struct PrintAttempt: Codable, Identifiable, Equatable, Sendable {
     public var notes = ""
     public var archived = false
     public var attachments: [PrintAttachment]?
+    package var importedSettings: [PrintParameter: ImportedPrintSetting.Source]?
 
     public init(modelID: UUID) { self.modelID = modelID }
 
@@ -71,14 +73,10 @@ public struct PrintAttempt: Codable, Identifiable, Equatable, Sendable {
         result.notes = try Fields.text(notes, limit: 32_000)
         result.currency = try Fields.text(currency, limit: 12)
         guard date?.timeIntervalSinceReferenceDate.isFinite != false,
-              Fields.inRange(layerHeightMM, 0.001...100),
-              Fields.inRange(speedMMPerSecond, 0...100_000),
-              Fields.inRange(nozzleCelsius, 0...1000),
-              Fields.inRange(bedCelsius, 0...1000),
-              Fields.inRange(infillPercent, 0...100),
-              Fields.inRange(durationMinutes, 0...1_000_000),
-              Fields.inRange(filamentGrams, 0...1_000_000),
-              Fields.inRange(cost, 0...1_000_000) else { throw ArchiveError.invalidEntry }
+              PrintMeasurement.allCases.allSatisfy({ Fields.inRange(self[keyPath: $0.property], $0.range) }),
+              importedSettings?.values.allSatisfy(\.isValid) != false else { throw ArchiveError.invalidEntry }
+        let sources = importedSettings?.filter { $0.key.value(in: result) == $0.value.value }
+        result.importedSettings = sources?.isEmpty == false ? sources : nil
         return result
     }
 }

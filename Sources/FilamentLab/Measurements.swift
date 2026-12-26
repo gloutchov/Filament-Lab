@@ -1,24 +1,9 @@
 import Foundation
 import FilamentLabCore
 
-enum Measurement: CaseIterable, Identifiable {
-    case layer, speed, nozzle, bed, infill, duration, grams, cost
+typealias Measurement = PrintMeasurement
 
-    var id: Self { self }
-
-    var property: WritableKeyPath<PrintAttempt, Double?> {
-        switch self {
-        case .layer: \.layerHeightMM
-        case .speed: \.speedMMPerSecond
-        case .nozzle: \.nozzleCelsius
-        case .bed: \.bedCelsius
-        case .infill: \.infillPercent
-        case .duration: \.durationMinutes
-        case .grams: \.filamentGrams
-        case .cost: \.cost
-        }
-    }
-
+extension PrintMeasurement {
     var label: InterfaceKey {
         switch self {
         case .layer: .layerHeightMm

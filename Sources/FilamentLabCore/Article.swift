@@ -77,16 +77,12 @@ public struct StoryPhoto: Sendable, Identifiable {
 
 public struct ArticleCanvasDraft: Sendable {
     public let title: String
-    public let date: Date?
     public let story: StoryDocument
     public let images: [StoryPhoto]
-    public let sheet: StorySheet
 
-    public init(title: String, date: Date?, story: StoryDocument, images: [StoryPhoto], sheet: StorySheet) {
+    public init(title: String, story: StoryDocument, images: [StoryPhoto]) {
         self.title = title
-        self.date = date
         self.story = story
         self.images = images
-        self.sheet = sheet
     }
 }

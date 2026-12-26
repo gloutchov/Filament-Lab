@@ -10,6 +10,8 @@ La Review di M2 gestisce dati, foto, allegati e articoli in locale. L'AI è faco
 
 La Review ha un bundle ID e un container App Sandbox distinti. La radice dell'archivio è verificata come directory privata di proprietà dell'utente. Il lock impedisce due scrittori e SQLite/SwiftData usa uno store locale senza CloudKit. L'app controlla i file principali e i sidecar dello store, rifiuta i link e usa transazioni per salvataggi e ripristini. L'inserimento annullato resta nella bozza.
 
+L'eliminazione di un modello richiede una conferma per il modello e tutti i suoi tentativi, inclusi quelli archiviati. Modello, tentativi, foto e articoli associati sono eliminati dalla stessa transazione. Prima di procedere l'app ricontrolla il modello e l'insieme dei tentativi. La pulizia successiva interessa solo le copie gestite prive di riferimenti. Restano disponibili le copie condivise, gli originali esterni e i backup esistenti.
+
 ### 2. Foto e backup
 
 Il pannello macOS concede accesso solo ai file selezionati. Le letture rifiutano file non regolari e collegamenti simbolici finali e misurano i byte. Image I/O verifica formato, numero di immagini e dimensioni prima di creare una miniatura. I limiti iniziali sono 16 MiB e 60 megapixel per foto, 12 foto per tentativo e 320 MiB per file di backup. Il budget di archivio riserva spazio per metadati e serializzazione. La configurazione viene validata all'avvio e, se corrotta o mancante, l'interfaccia segnala l'uso dei valori predefiniti.
@@ -19,6 +21,8 @@ Il ripristino accetta una struttura versionata senza percorsi di estrazione, ver
 **Allegati.** Lo staging copia i byte selezionati a blocchi in una directory privata e calcola SHA-256. I lettori usano la copia. I file possono pesare fino a 256 MiB e il lotto fino a 1 GiB per 24 file, con un limite temporale per file. La possibilità di salvare è vincolata dal budget complessivo del backup. Per 3MF il lettore ZIP32 controlla le intestazioni, i percorsi, le dimensioni, il rapporto di espansione e il CRC. Le voci vengono decompresse in memoria a blocchi per la verifica, senza estrarle sul filesystem. Sono escluse voci cifrate, ZIP64, link e relazioni di modello esterne. I riferimenti a risorse esterne, i contenitori annidati e DTD o entità XML non vengono risolti. G-code e file sconosciuti sono trattati come dati inerti.
 
 Solo al salvataggio un originale viene promosso nella directory dell'archivio e collegato al tentativo. Byte identici condividono una copia fisica tra gli allegati. Il salvataggio fallito ritira le nuove copie. Riaprendo l'archivio, vengono rimossi gli staging residui e gli originali gestiti privi di riferimenti. Il backup v3 include originali, collegamenti e articoli. L'app accetta anche backup v1 e v2. La migrazione aggiunge gli articoli allo store. I link dell'editor e del PDF sono HTTP/HTTPS, senza credenziali incorporate. L'anteprima non carica risorse esterne.
+
+Il precompilamento in Nuova stampa usa valori univoci e unità riconosciute dei G-code e 3MF compatibili. La provenienza del valore copiato si conserva nell'archivio e nel backup. Una sostituzione di un dato già inserito richiede una conferma distinta. Anteprima ed export PDF includono per default il solo articolo. I parametri di stampa del modulo vengono aggiunti soltanto se attivati e selezionati.
 
 ### 3. Rete e verifiche
 
@@ -40,6 +44,8 @@ The M2 Review build stores archive records, photos, attachments, and articles lo
 
 The Review build has a separate bundle ID and App Sandbox container. The archive root must be a private directory owned by the user. A lock prevents multiple writers and SQLite/SwiftData uses a local store with CloudKit disabled. The app checks store files and sidecars, rejects links, and uses transactions for saves and restores. Cancelling manual entry discards the draft.
 
+Deleting a model requires confirmation for the model and all its attempts, including archived ones. The model, attempts, associated photos, and articles are deleted in one transaction. The app checks the model and attempt set again before proceeding. Cleanup removes only unreferenced managed copies. Shared copies, external originals, and existing backups remain available.
+
 ### 5. Photos and backups
 
 The macOS picker grants access to selected files. Reads reject non-regular files and final symlinks and count bytes. Image I/O checks format, image count, and dimensions before creating a thumbnail. Initial limits are 16 MiB and 60 megapixels per photo, 12 photos per attempt, and 320 MiB per backup file. The archive budget reserves space for metadata and serialization. Configuration is validated at launch. The app indicates when missing or corrupt configuration causes it to use defaults.
@@ -49,6 +55,8 @@ Restore accepts a versioned structure with no extraction paths, verifies hashes 
 **Attachments.** Staging copies selected bytes in chunks into a private directory and computes SHA-256. Readers inspect that copy. The limit is 256 MiB per file and 1 GiB per batch of 24 files, with a per-file time limit. Saving is also constrained by the aggregate backup budget. For 3MF the ZIP32 reader checks headers, paths, sizes, expansion ratios, and CRCs. Entries are decompressed in chunks for verification without extracting them to the filesystem. Encrypted entries, ZIP64, links, and external model relationships are rejected. External resource references, nested archives, and XML DTDs or entities are not resolved. G-code and unknown files are inert data.
 
 Saving promotes an original into the archive and links it to an attempt. Identical bytes share one physical copy across attachments. Failed saves withdraw newly promoted copies. On reopening, residual staging files and unreferenced managed originals are removed. Backup v3 includes originals, links, and articles. The app also accepts v1 and v2 backups. Store migration adds articles. Editor and PDF links use HTTP/HTTPS without embedded credentials. Preview does not load external resources.
+
+Prefilling in New print uses unambiguous values and known units from compatible G-code and 3MF files. The archive and backup retain the provenance of each copied value. Replacing an entered setting requires separate confirmation. Preview and PDF export default to article content. Print settings from the form are included only after they are enabled and selected.
 
 ### 6. Network and verification
 

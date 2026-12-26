@@ -5,19 +5,13 @@ import FilamentLabCore
 
 @MainActor
 enum StoryPrintContent {
-    static func mainText(_ draft: ArticleCanvasDraft, limits: StoryLimits, locale: Locale, width: CGFloat,
+    static func mainText(_ draft: ArticleCanvasDraft, sheet: StorySheet?, limits: StoryLimits, width: CGFloat,
                          imageHeight: CGFloat) -> NSAttributedString {
         let output = NSMutableAttributedString()
         var title = StoryStyle()
         title.bold = true
         title.fontSize = 25
-        var date = StoryStyle()
-        date.fontSize = 10
         output.append(paper(draft.title + "\n", style: title, limits: limits))
-        if let day = draft.date {
-            output.append(paper(day.formatted(.dateTime.year().month().day().locale(locale)) + "\n", style: date,
-                                limits: limits))
-        }
         output.append(paper("\n", limits: limits))
         let images = Dictionary(draft.images.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var number = 0
@@ -55,11 +49,12 @@ enum StoryPrintContent {
                 output.append(marker)
             }
         }
+        guard let sheet, !sheet.lines.isEmpty else { return output }
         var heading = StoryStyle()
         heading.bold = true
         heading.fontSize = 17
-        output.append(paper("\n\n" + draft.sheet.heading + "\n", style: heading, limits: limits))
-        for row in draft.sheet.lines {
+        output.append(paper("\n\n" + sheet.heading + "\n", style: heading, limits: limits))
+        for row in sheet.lines {
             output.append(paper(row.label + ": " + row.value + "\n", limits: limits))
         }
         return output

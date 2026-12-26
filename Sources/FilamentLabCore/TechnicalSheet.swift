@@ -1,85 +1,91 @@
 import Foundation
 
-public struct StorySheet: Equatable, Sendable {
-    public struct Line: Equatable, Sendable {
-        public let label: String
-        public let value: String
+package struct StorySheet: Equatable, Sendable {
+    package struct Line: Equatable, Sendable {
+        package let label: String
+        package let value: String
     }
 
-    public let heading: String
-    public let lines: [Line]
+    package let heading: String
+    package let lines: [Line]
+}
 
-    public static let empty = StorySheet(heading: "", lines: [])
+package struct PrintDataSelection: Equatable, Sendable {
+    package var enabled = false
+    package var includeEmpty = false
+    package var selected: Set<PrintParameter> = []
 
-    public static func make(from attempt: PrintAttempt, locale: Locale) -> StorySheet {
+    package init() {}
+}
+
+package struct PrintDataCatalog: Sendable {
+    package struct Row: Identifiable, Sendable {
+        package let id: PrintParameter
+        package let label: String
+        package let value: String
+        let isEmpty: Bool
+    }
+
+    private let heading: String
+    private let rows: [Row]
+
+    package func visibleRows(for selection: PrintDataSelection) -> [Row] {
+        rows.filter { selection.includeEmpty || !$0.isEmpty }
+    }
+
+    package func sheet(for selection: PrintDataSelection) -> StorySheet? {
+        guard selection.enabled else { return nil }
+        let lines = visibleRows(for: selection).compactMap { row -> StorySheet.Line? in
+            guard selection.selected.contains(row.id) else { return nil }
+            return StorySheet.Line(label: row.label, value: row.value)
+        }
+        guard !lines.isEmpty else { return nil }
+        return StorySheet(heading: heading, lines: lines)
+    }
+
+    package init(attempt: PrintAttempt, locale: Locale) {
         let italian = locale.language.languageCode?.identifier == "it"
         func text(_ it: String, _ en: String) -> String { italian ? it : en }
-        var lines: [Line] = []
-        func add(_ label: String, _ value: String) {
-            if !value.isEmpty { lines.append(Line(label: label, value: value)) }
-        }
-        func measured(_ label: String, _ value: Double?, _ unit: String = "") {
-            guard let value else { return }
-            let formatted = value.formatted(.number.precision(.fractionLength(0...6)).locale(locale))
-            add(label, [formatted, unit, text("· inserito", "· entered")].filter { !$0.isEmpty }.joined(separator: " "))
-        }
-        if let date = attempt.date {
-            add(text("Data", "Date"), date.formatted(.dateTime.year().month().day().locale(locale)))
-        }
-        add(text("Stampante", "Printer"), attempt.printer)
-        add(text("Materiale", "Material"), attempt.material)
-        add(text("Produttore filamento", "Filament maker"), attempt.filamentMaker)
-        add(text("Colore", "Color"), attempt.filamentColor)
-        let outcome = switch attempt.outcome {
-        case .unknown: ""
-        case .succeeded: text("Riuscito", "Succeeded")
-        case .partial: text("Parziale", "Partial")
-        case .failed: text("Fallito", "Failed")
-        case .interrupted: text("Interrotto", "Interrupted")
-        }
-        add(text("Esito", "Outcome"), outcome)
-        measured(text("Altezza layer", "Layer height"), attempt.layerHeightMM, "mm")
-        measured(text("Velocità", "Speed"), attempt.speedMMPerSecond, "mm/s")
-        measured(text("Ugello", "Nozzle"), attempt.nozzleCelsius, "°C")
-        measured(text("Piano", "Bed"), attempt.bedCelsius, "°C")
-        measured(text("Riempimento", "Infill"), attempt.infillPercent, "%")
-        measured(text("Durata", "Duration"), attempt.durationMinutes, "min")
-        measured(text("Quantità filamento", "Filament amount"), attempt.filamentGrams, "g")
-        measured(text("Costo", "Cost"), attempt.cost, attempt.currency)
-        if let supports = attempt.supports {
-            add(text("Supporti", "Supports"), supports ? text("Sì", "Yes") : text("No", "No"))
+        let fields: [(PrintMeasurement, String, String)] = [
+            (.layer, text("Altezza layer", "Layer height"), "mm"),
+            (.speed, text("Velocità", "Speed"), "mm/s"),
+            (.nozzle, text("Ugello", "Nozzle"), "°C"),
+            (.bed, text("Piano", "Bed"), "°C"),
+            (.infill, text("Riempimento", "Infill"), "%"),
+            (.duration, text("Durata", "Duration"), "min"),
+            (.grams, text("Quantità filamento", "Filament amount"), "g"),
+            (.cost, text("Costo", "Cost"), attempt.currency)
+        ]
+
+        func provenance(for field: PrintParameter) -> String {
+            guard let source = attempt.importedSettings?[field], source.value == field.value(in: attempt) else {
+                return text(" · inserito", " · entered")
+            }
+            let kind = switch source.kind {
+            case .declared: text("dichiarato", "declared")
+            case .counted: text("conteggio", "counted")
+            case .profile: text("profilo", "profile")
+            case .setpoint: text("richiesto", "requested")
+            case .estimate: text("stima", "estimate")
+            }
+            let format = source.format == .gcode ? "G-code" : "3MF"
+            var parts = [format, kind]
+            if !source.scope.isEmpty { parts.append(source.scope) }
+            if source.isCorrection { parts.append(text("corretto", "corrected")) }
+            return " (" + parts.joined(separator: ", ") + ")"
         }
 
-        let fields: [MetadataField: String] = [
-            .printer: text("Stampante", "Printer"), .duration: text("Durata", "Duration"),
-            .filamentLength: text("Lunghezza filamento", "Filament length"),
-            .filamentWeight: text("Massa filamento", "Filament mass"),
-            .nominalLayer: text("Altezza layer", "Layer height"), .layers: "Layer",
-            .nozzle: text("Ugello", "Nozzle"), .bed: text("Piano", "Bed"),
-            .feedRate: text("Velocità", "Feed rate"), .diameter: text("Diametro ugello", "Nozzle diameter"),
-            .filamentType: text("Tipo di filamento", "Filament type"), .infill: text("Riempimento", "Infill"),
-            .support: text("Supporti", "Supports")
-        ]
-        for (index, item) in (attempt.attachments ?? []).enumerated() where item.confirmed && item.role != .opaque {
-            for observation in item.report.observations {
-                guard let label = fields[observation.field] else { continue }
-                let kind = switch observation.kind {
-                case .declared: text("dichiarato", "declared")
-                case .counted: text("conteggio", "counted")
-                case .profile: text("profilo", "profile")
-                case .setpoint: text("richiesto", "requested")
-                case .estimate: text("stima", "estimate")
-                }
-                let source = text("allegato", "attachment") + " \(index + 1)"
-                var value = [observation.value, observation.unit ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
-                if let change = observation.correction {
-                    value += " · " + text("correzione", "correction") + " " + change
-                }
-                let scope = observation.scope
-                add(label, value + " (" + [kind, source, scope].filter { !$0.isEmpty }.joined(separator: ", ") + ")")
+        let measurements = fields.map { measurement, label, unit in
+            let field = PrintParameter.measurement(measurement)
+            let value = attempt[keyPath: measurement.property].map { number in
+                let digits = number.formatted(.number.precision(.fractionLength(0...6)).locale(locale))
+                return [digits, unit].filter { !$0.isEmpty }.joined(separator: " ") + provenance(for: field)
             }
+            return Row(id: field, label: label, value: value ?? "—", isEmpty: value == nil)
         }
-        if lines.isEmpty { add(text("Dati", "Data"), text("Nessun dato registrato.", "No data recorded.")) }
-        return StorySheet(heading: text("Scheda tecnica", "Technical sheet"), lines: lines)
+        let support = attempt.supports.map { ($0 ? text("Sì", "Yes") : text("No", "No")) + provenance(for: .supports) }
+        self.heading = text("Scheda tecnica", "Technical sheet")
+        self.rows = measurements + [Row(id: .supports, label: text("Supporti", "Supports"),
+                                        value: support ?? "—", isEmpty: support == nil)]
     }
 }

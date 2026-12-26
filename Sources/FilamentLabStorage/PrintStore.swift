@@ -8,6 +8,13 @@ public struct ArchiveContents: Sendable {
     public let attempts: [PrintAttempt]
 }
 
+public struct ModelDeletion: Equatable, Sendable {
+    public let model: PrintModel
+    let attemptIDs: Set<UUID>
+
+    public var attemptCount: Int { attemptIDs.count }
+}
+
 public struct RestorePreview: Sendable {
     public var models: Int { snapshot.models.count }
     public var attempts: Int { snapshot.attempts.count }
@@ -134,6 +141,31 @@ public final class PrintStore {
         else { throw ArchiveError.invalidEntry }
         changed.archived = archived
         try transaction { try put(changed.normalized()) }
+    }
+
+    public func prepareModelDeletion(_ id: UUID) throws -> ModelDeletion {
+        let contents = try contents()
+        guard let model = contents.models.first(where: { $0.id == id }) else { throw ArchiveError.modelDeletionChanged }
+        let attempts = contents.attempts.filter { $0.modelID == id }
+        return ModelDeletion(model: model, attemptIDs: Set(attempts.map(\.id)))
+    }
+
+    public func deleteModel(_ deletion: ModelDeletion) throws {
+        let id = deletion.model.id
+        guard try prepareModelDeletion(id) == deletion,
+              let model = try context.fetch(FetchDescriptor<ModelRecord>(predicate: #Predicate { $0.id == id })).first
+        else { throw ArchiveError.modelDeletionChanged }
+
+        try transaction {
+            for attempt in try context.fetch(FetchDescriptor<AttemptRecord>()) where deletion.attemptIDs.contains(attempt.id) {
+                try deleteArticle(for: attempt.id)
+                for photo in try photoRecords(for: attempt.id) { context.delete(photo) }
+                context.delete(attempt)
+            }
+            context.delete(model)
+        }
+        // Unlink managed copies only after committing the change. Startup retries this cleanup on failure.
+        try? reconcileOriginals()
     }
 
     public func backup() throws -> Data {

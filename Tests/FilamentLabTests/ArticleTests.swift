@@ -60,6 +60,8 @@ struct ArticleTests {
         let locale = Locale(identifier: "en_US")
         var attempt = PrintAttempt(modelID: UUID())
         attempt.nozzleCelsius = 213
+        attempt.printer = "Synthetic private printer"
+        attempt.date = Date(timeIntervalSince1970: 1_700_000_000)
         var style = StoryStyle()
         style.bold = true
         style.link = "https://example.org/source"
@@ -69,8 +71,7 @@ struct ArticleTests {
             .image(photo.id)
         ], imagePlacements: [photo.id: .right])
         let title = String(repeating: "Long synthetic title ", count: 18)
-        let draft = ArticleCanvasDraft(title: title, date: nil, story: story, images: [photo],
-                                       sheet: .make(from: attempt, locale: locale))
+        let draft = ArticleCanvasDraft(title: title, story: story, images: [photo])
         let rich = StoryPresentation.render(draft, limits: .defaults)
         let roundTrip = StoryPresentation.read(rich)
         #expect(roundTrip.story == story)
@@ -86,16 +87,30 @@ struct ArticleTests {
         let string = try #require(rendered.string)
         #expect(rendered.pageCount >= 2)
         #expect(string.contains("Synthetic caption"))
-        #expect(string.contains("Technical sheet"))
-        #expect(string.contains("213 °C"))
+        #expect(!string.contains("Technical sheet"))
+        #expect(!string.contains("213 °C"))
+        #expect(!string.contains("Synthetic private printer"))
+        #expect(!string.contains("2023"))
         #expect(string.contains("Synthetic link"))
         #expect(rendered.page(at: 0)?.annotations.contains { $0.url?.host == "example.org" } == true)
         attempt.nozzleCelsius = 215
-        let corrected = StorySheet.make(from: attempt, locale: locale)
-        #expect(corrected.lines.contains { $0.label == "Nozzle" && $0.value.contains("215 °C") })
+        let catalog = PrintDataCatalog(attempt: attempt, locale: locale)
+        var selection = PrintDataSelection()
+        selection.enabled = true
+        #expect(catalog.sheet(for: selection) == nil)
+        selection.selected = [.measurement(.nozzle)]
+        let selected = try #require(catalog.sheet(for: selection))
+        let explicit = try StoryPrintDocument.pdf(for: draft, sheet: selected, limits: .defaults, locale: locale)
+        let explicitText = try #require(PDFDocument(data: explicit)?.string)
+        #expect(explicitText.contains("Technical sheet") && explicitText.contains("215 °C"))
+        #expect(explicitText.contains("Synthetic caption") && explicitText.contains("Synthetic link"))
+        #expect(!explicitText.contains("Synthetic private printer"))
+        #expect(!explicitText.contains("2023"))
+        selection.enabled = false
+        #expect(catalog.sheet(for: selection) == nil)
     }
 
-    @Test func sheetUsesConfirmedReportsAndKeepsCorrectionsSeparate() throws {
+    @Test func sheetUsesOnlyFormParametersAndLabelsImportedEstimates() throws {
         let root = try ImportFixtures.temp()
         defer { try? FileManager.default.removeItem(at: root) }
         let store = try PrintStore(root: root, configuration: .defaults)
@@ -103,22 +118,53 @@ struct ArticleTests {
                                                   root: root, staging: store.importStaging)
         var draft = AttachmentDraft(fixture)
         draft.attachment.confirmed = true
-        let observation = try #require(draft.attachment.report.observations.firstIndex {
-            $0.field == .nozzle && $0.value == "195"
-        })
-        draft.attachment.report.observations[observation].correction = "198"
         var model = PrintModel()
         model.title = "Fixture"
         var attempt = PrintAttempt(modelID: model.id)
         attempt.nozzleCelsius = 205
+        var parameters = PrintParameterDraft(attempt: attempt, locale: Locale(identifier: "it_IT"))
+        parameters.updateAttachments(before: [], after: [draft.attachment])
+        try parameters.save(into: &attempt)
         try store.save(model: model, attempt: attempt, photos: [], attachments: [draft])
         let stored = try #require(store.contents().attempts.first)
-        let sheet = StorySheet.make(from: stored, locale: Locale(identifier: "it_IT"))
+        let catalog = PrintDataCatalog(attempt: stored, locale: Locale(identifier: "it_IT"))
+        var selection = PrintDataSelection()
+        selection.enabled = true
+        selection.selected = Set(catalog.visibleRows(for: selection).map(\.id))
+        let sheet = try #require(catalog.sheet(for: selection))
         let nozzles = sheet.lines.filter { $0.label == "Ugello" }
-        #expect(nozzles.contains { $0.value == "205 °C · inserito" })
-        #expect(nozzles.contains { $0.value.contains("195") && $0.value.contains("correzione 198") })
-        #expect(sheet.lines.contains { $0.label == "Durata" && $0.value.contains("stima") })
+        #expect(nozzles.map(\.value) == ["205 °C · inserito"])
+        #expect(sheet.lines.contains { $0.label == "Durata" && $0.value.contains("2 min") && $0.value.contains("stima") })
         #expect(sheet.lines.allSatisfy { !$0.value.contains("private-name") })
+        let backup = try store.prepareRestore(store.backup())
+        #expect(backup.attempts == 1)
+    }
+
+    @Test func printDataFiltersEmptyFieldsAndNeverIncludesOtherAttemptMetadata() throws {
+        var attempt = PrintAttempt(modelID: UUID())
+        attempt.nozzleCelsius = 205
+        attempt.printer = "Private name"
+        attempt.material = "PLA"
+        attempt.date = Date(timeIntervalSince1970: 1_700_000_000)
+        let reading = MetadataObservation(.nozzle, "195", unit: "°C", kind: .setpoint, source: "fixture")
+        var attachment = PrintAttachment(name: "synthetic.gcode", digest: String(repeating: "a", count: 64),
+                                         byteCount: 1, report: ImportReport(.gcode, reader: "Fixture", observations: [reading]))
+        attachment.confirmed = true
+        attempt.attachments = [attachment]
+        let catalog = PrintDataCatalog(attempt: attempt, locale: Locale(identifier: "en_US"))
+        var selection = PrintDataSelection()
+        selection.enabled = true
+        selection.selected = [.measurement(.nozzle), .supports]
+        #expect(catalog.visibleRows(for: selection).map(\.id) == [.measurement(.nozzle)])
+        #expect(catalog.sheet(for: selection)?.lines.map(\.value) == ["205 °C · entered"])
+        selection.includeEmpty = true
+        #expect(catalog.visibleRows(for: selection).count == 9)
+        let selected = try #require(catalog.sheet(for: selection))
+        #expect(selected.lines.map(\.label) == ["Nozzle", "Supports"])
+        #expect(selected.lines.map(\.value) == ["205 °C · entered", "—"])
+        selection.selected = [.supports]
+        selection.includeEmpty = false
+        #expect(catalog.sheet(for: selection) == nil)
     }
 
     @Test func proofreadingPreservesFormattingPhotosAndUnselectedText() throws {
@@ -134,7 +180,7 @@ struct ArticleTests {
             .image(photo.id),
             .text("\nSeconda frasi.", StoryStyle())
         ], imagePlacements: [photo.id: .right])
-        let draft = ArticleCanvasDraft(title: "Test", date: nil, story: story, images: [photo], sheet: .empty)
+        let draft = ArticleCanvasDraft(title: "Test", story: story, images: [photo])
         let controller = StoryTextController(limits: .defaults)
         let scroll = controller.makeView(draft: draft, editable: true, label: "Test")
         let view = try #require(scroll.documentView as? NSTextView)

@@ -44,6 +44,10 @@ extension PrintStore {
         for article in articles { try putArticle(article) }
     }
 
+    func deleteArticle(for attemptID: UUID) throws {
+        if let row = try record(for: attemptID) { context.delete(row) }
+    }
+
     private func record(for attemptID: UUID) throws -> Record? {
         try context.fetch(FetchDescriptor<Record>(predicate: #Predicate { $0.attemptID == attemptID })).first
     }

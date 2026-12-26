@@ -45,6 +45,8 @@ struct ArticleEditor: View {
     @State private var linkRange = NSRange()
     @State private var pdf: ArticlePDF?
     @State private var exporting = false
+    @State private var printData = PrintDataSelection()
+    @State private var showPDFOptions = false
 
     init(entry: ArticleEntry, store: PrintStore, config: Configuration, text: InterfaceText) {
         self.entry = entry
@@ -86,8 +88,15 @@ struct ArticleEditor: View {
                 } selected: { selection = $0 }
                 Divider()
                 HStack {
-                    Label(text(.technicalSheet), systemImage: "list.bullet.rectangle")
-                        .foregroundStyle(.secondary)
+                    Button { showPDFOptions.toggle() } label: {
+                        Label(text(.pdfContent), systemImage: "list.bullet.rectangle")
+                    }
+                    .popover(isPresented: $showPDFOptions, arrowEdge: .bottom) {
+                        PDFContentOptions(catalog: printCatalog, text: text, selection: $printData)
+                    }
+                    if printData.enabled, let sheet = printCatalog.sheet(for: printData) {
+                        Text(text.pdfRowCount(sheet.lines.count)).foregroundStyle(.secondary)
+                    }
                     Spacer()
                     Button(text(.preview)) { makePDF(preview: true) }
                     Button(text(.exportPDF)) { makePDF(preview: false) }
@@ -176,8 +185,11 @@ struct ArticleEditor: View {
 
     private var canvas: ArticleCanvasDraft {
         let images = draft.photos.compactMap { decorated($0.id, caption: $0.caption) }
-        return ArticleCanvasDraft(title: draft.title, date: entry.attempt.date, story: draft.story,
-                                  images: images, sheet: StorySheet.make(from: entry.attempt, locale: text.language.locale))
+        return ArticleCanvasDraft(title: draft.title, story: draft.story, images: images)
+    }
+
+    private var printCatalog: PrintDataCatalog {
+        PrintDataCatalog(attempt: entry.attempt, locale: text.language.locale)
     }
 
     private func decorated(_ id: UUID, caption: String) -> StoryPhoto? {
@@ -294,7 +306,8 @@ struct ArticleEditor: View {
     private func makePDF(preview: Bool) {
         do {
             try validate(draft)
-            pdf = ArticlePDF(bytes: try StoryPrintDocument.pdf(for: canvas, limits: config.editorial,
+            let sheet = printCatalog.sheet(for: printData)
+            pdf = ArticlePDF(bytes: try StoryPrintDocument.pdf(for: canvas, sheet: sheet, limits: config.editorial,
                                                                locale: text.language.locale))
             if preview { panel = .preview } else { exporting = true }
         } catch { issue = text.error(error) }

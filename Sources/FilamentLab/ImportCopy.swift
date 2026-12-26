@@ -64,6 +64,20 @@ extension InterfaceText {
         }
     }
 
+    func importedSetting(_ source: ImportedPrintSetting.Source) -> String {
+        var parts = [format(source.format), kind(source.kind)]
+        if !source.scope.isEmpty { parts.append(scopeName(source.scope)) }
+        if source.isCorrection { parts.append(self(.manualCorrection)) }
+        return parts.joined(separator: " · ")
+    }
+
+    func printParameter(_ field: PrintParameter) -> String {
+        switch field {
+        case let .measurement(measurement): self(measurement.label)
+        case .supports: self(.supports)
+        }
+    }
+
     func metadata(_ field: MetadataField) -> String {
         switch field {
         case .triangles: local("Triangoli", "Triangles")

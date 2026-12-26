@@ -17,7 +17,7 @@ final class LibraryState {
     private(set) var store: PrintStore?
 
     enum Activity {
-        case saved, exported, restored
+        case saved, exported, restored, deleted
     }
 
     init() {

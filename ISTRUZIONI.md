@@ -14,9 +14,13 @@ Con **Nuova stampa** crea un modello o scegline uno esistente. Inserisci il tito
 
 Dalla scheda del modello puoi aggiungere un tentativo, modificare un modello o un tentativo e archiviare le voci dal rispettivo menu azioni. Seleziona **Archiviati** per ritrovarle e ripristinarle. Cerca per parole nei dati del modello e del tentativo o filtra per stampante, materiale ed esito. Puoi cambiare lingua e tema in **Impostazioni**.
 
+Per cancellare un modello, apri **Azioni modello → Elimina modello…**. La conferma mostra il modello e il numero di tentativi coinvolti, compresi quelli archiviati. Vengono rimossi i tentativi e le loro foto, i collegamenti agli allegati e gli articoli. Gli originali dei file sorgenti e i backup precedenti restano disponibili. Per nascondere temporaneamente un modello, usa **Archivia modello**.
+
 ## 3. Importazione
 
-In **Nuova stampa** o **Modifica tentativo**, usa **Importa file…** nella sezione **Allegati**. Apri la scheda di ciascun file per vedere formato, ruolo, valori, unità, provenienza e avvisi. Conferma i dati di ciascun allegato prima di salvare. I valori estratti restano nella scheda dell'allegato. I campi del modulo **Parametri inseriti a mano** si compilano separatamente.
+In **Nuova stampa** o **Modifica tentativo**, usa **Importa file…** nella sezione **Allegati**. Apri la scheda di ciascun file per vedere formato, ruolo, valori, unità, provenienza e avvisi. Conferma i dati di ciascun allegato prima di salvare. I valori estratti restano nella scheda dell'allegato.
+
+In **Nuova stampa** i G-code e 3MF compatibili precompilano i campi vuoti di **Parametri inseriti a mano** quando esiste un valore univoco. Se un campo contiene già un valore diverso, la conferma mostra il valore attuale e quello proposto. I conflitti fra file e i totali su più piatti restano da compilare a mano. Le voci precompilate mostrano la provenienza. Le stime restano stime, anche quando i secondi vengono convertiti in minuti.
 
 Se ci sono valori diversi per lo stesso campo e ambito, verifica le fonti e usa **Correzione manuale** sulla voce pertinente. Il valore originale e l'avviso restano visibili. Le stime di Cura rimangono stime anche dopo la conferma. Un progetto 3MF non affettato può fornire profili senza durata o consumo.
 
@@ -28,7 +32,7 @@ Al salvataggio di un nuovo tentativo si apre **Articolo**. Puoi riaprirlo dalla 
 
 Metti il cursore nel testo, apri **Foto**, seleziona una foto del tentativo, aggiungi la didascalia e scegli la posizione. Per spostarla, posiziona il cursore e usa **Sposta al cursore**. Per rimuoverla dall'articolo, selezionala nel testo e premi Canc. Prima di rimuovere dall'archivio una foto usata in un articolo, rimuovila dall'articolo e salva. Il PDF impagina le foto su righe proprie, con posizione laterale e didascalia.
 
-**Anteprima** mostra lo stesso documento generato da **Esporta PDF…**. La scheda in coda usa i dati correnti del tentativo e le osservazioni confermate degli allegati. Mantiene distinti stime, profili, valori richiesti e correzioni. Per aggiornarla, modifica il tentativo e riapri l'articolo. **Salva** conserva la bozza. L’app chiede conferma quando chiudi con modifiche ancora da salvare.
+**Anteprima** e **Esporta PDF…** includono di default il titolo, il testo, le foto e le didascalie dell'articolo. Per aggiungere una scheda in coda, apri **Contenuto PDF**, attiva **Includi dati di stampa** e seleziona le righe. Puoi mostrare anche i campi vuoti e scegliere quali riportare con un trattino. È disponibile una sola riga per ciascun campo di **Parametri inseriti a mano**. I dati copiati da un file indicano la provenienza. Le scelte valgono finché l'editor rimane aperto. **Salva** conserva la bozza dell'articolo. L’app chiede conferma quando chiudi con modifiche ancora da salvare.
 
 ## 5. AI per bozza e correzione
 
