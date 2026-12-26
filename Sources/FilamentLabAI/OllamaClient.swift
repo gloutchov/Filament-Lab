@@ -21,16 +21,15 @@ struct OllamaClient: LocalAIModelClient {
         return Set(response.models.filter(\.isLocal).map(\.name).filter(LocalAIProvider.ollama.acceptsModelID)).sorted()
     }
 
-    func complete(model: String, instructions: String, input: String, images: [SafeDraftImage], schema: AIResponseSchema) async throws -> String {
+    func complete(model: String, instructions: String, input: String, schema: AIResponseSchema) async throws -> String {
         guard LocalAIProvider.ollama.acceptsModelID(model) else { throw LocalAIError.modelUnavailable }
         guard try await localModels().contains(model) else { throw LocalAIError.modelUnavailable }
         let info: ModelInfo = try await request(.ollamaShow, body: JSONEncoder().encode(ModelQuery(model: model)))
         guard info.isLocal, info.capabilities.contains("completion") else { throw LocalAIError.modelUnavailable }
-        guard images.isEmpty || info.capabilities.contains("vision") else { throw LocalAIError.visionUnavailable }
 
         let requestBody = ChatRequest(model: model, messages: [
-            .init(role: "system", content: instructions, images: nil),
-            .init(role: "user", content: input, images: images.isEmpty ? nil : images.map(\.base64))
+            .init(role: "system", content: instructions),
+            .init(role: "user", content: input)
         ], format: schema,
         options: .init(num_predict: limits.outputTokens, temperature: limits.generation.temperature,
                        num_ctx: limits.generation.contextTokens))
@@ -114,7 +113,7 @@ struct OllamaClient: LocalAIModelClient {
     }
 
     private struct ChatRequest: Encodable {
-        struct Message: Encodable { let role: String; let content: String; let images: [String]? }
+        struct Message: Encodable { let role: String; let content: String }
         struct Options: Encodable {
             let num_predict: Int
             let temperature: Double

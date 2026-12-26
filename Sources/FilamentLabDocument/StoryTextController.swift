@@ -18,6 +18,7 @@ package final class StoryTextController: NSObject, NSTextViewDelegate {
     private weak var view: StoryTextView?
     private var storage: NSTextStorage?
     private var renumbering = false
+    private var correctionRevision = UUID()
     package var changed: ((StoryDocument, [StoryPhoto]) -> Void)?
     package var selectionChanged: ((StorySelection) -> Void)?
 
@@ -30,6 +31,7 @@ package final class StoryTextController: NSObject, NSTextViewDelegate {
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
+        correctionRevision = UUID()
         let storage = NSTextStorage()
         self.storage = storage
         let layout = NSLayoutManager()
@@ -104,6 +106,29 @@ package final class StoryTextController: NSObject, NSTextViewDelegate {
         changeStyle(in: range, change)
     }
 
+    package func correction(selectedOnly: Bool) -> StoryCorrection? {
+        guard let view, view.isEditable, !view.hasMarkedText(), let storage = view.textStorage else { return nil }
+        guard !selectedOnly || view.selectedRanges.count == 1 else { return nil }
+        let selection = selectedOnly ? view.selectedRange() : NSRange(location: 0, length: storage.length)
+        guard let range = bounded(selection, in: storage) else { return nil }
+        return StoryCorrection(storage: storage, range: range, revision: correctionRevision)
+    }
+
+    package func applyCorrection(_ corrections: [String], to snapshot: StoryCorrection) throws {
+        guard snapshot.revision == correctionRevision, let storage = view?.textStorage,
+              bounded(snapshot.range, in: storage) != nil else { throw ArticleError.staleRevision }
+        if snapshot.fragments == corrections { return }
+        let replacement = try snapshot.replacement(in: storage, corrections: corrections)
+        let updated = NSMutableAttributedString(attributedString: storage)
+        updated.replaceCharacters(in: snapshot.range, with: replacement)
+        let result = StoryPresentation.read(updated)
+        try result.story.validate(photoIDs: Set(result.images.map(\.id)), limits: limits)
+        _ = try result.story.encoded(limits: limits)
+        guard replace(snapshot.range, with: replacement, caret: snapshot.range.location + replacement.length) else {
+            throw ArticleError.invalidStory
+        }
+    }
+
     package func setLink(_ input: String, in range: NSRange) throws {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         let url = StoryWebLink.url(text)
@@ -166,6 +191,7 @@ package final class StoryTextController: NSObject, NSTextViewDelegate {
 
     package func textDidChange(_ notification: Notification) {
         guard !renumbering, let storage = view?.textStorage else { return }
+        correctionRevision = UUID()
         renumberNotes(in: storage)
         view?.refreshImageLayout()
         let result = StoryPresentation.read(storage)

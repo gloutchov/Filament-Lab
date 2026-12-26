@@ -11,4 +11,4 @@ The adapted source files carry a notice and are distributed with LICENSE.
 The provider clients, transport and model catalog handling also adapt the
 Dream Atlas v0.23.0 modules Sources/DreamAtlasAI and local-model
 configuration in Sources/DreamAtlasCore. Application prompts, consent,
-photo derivatives and draft validation are specific to Filament Lab.
+text-only drafting and proofreading are specific to Filament Lab.

@@ -2,7 +2,7 @@
 
 A guide to the M2 Review build for archiving, importing, and writing about prints.
 
-[Installation](#1-installation) · [Archive](#2-archive) · [Import](#3-import) · [Article and PDF](#4-article-and-pdf) · [AI drafting](#5-ai-drafting) · [Backup and help](#6-backup-and-help)
+[Installation](#1-installation) · [Archive](#2-archive) · [Import](#3-import) · [Article and PDF](#4-article-and-pdf) · [AI drafting and proofreading](#5-ai-drafting-and-proofreading) · [Backup and help](#6-backup-and-help)
 
 ## 1. Installation
 
@@ -30,22 +30,21 @@ Put the cursor in the body, open **Photos**, select a photo from the attempt, ad
 
 **Preview** shows the same document created by **Export PDF…**. The technical sheet at the end uses the current attempt and confirmed attachment observations. It distinguishes estimates, profiles, requested values, and corrections. To update it, edit the attempt and reopen the article. **Save** stores the draft. Closing with unsaved edits asks for confirmation.
 
-## 5. AI drafting
+## 5. AI drafting and proofreading
 
-1. Open **AI draft…**. The default provider is Ollama in text mode. Choose a local port and a model already on your Mac, such as `gemma3:4b` if available. Ollama must have cloud features disabled.
-2. You can select photos while keeping the request text-only. The provider receives temporary IDs and captions. With **Send reduced copies of selected photos**, a vision-capable model also receives re-encoded JPEGs.
-3. For historical context, enter verified titles and excerpts under **Sources**. Select **Include source titles and excerpts** and separately confirm sending the excerpts during review. Check claims and sources in the draft.
-4. **Review request** shows the destination, model, text, and image copies that **Send and generate** will transmit. **Cancel** returns to configuration. **Load models…** makes a separate catalog request using only any configured credentials.
-5. **Replace draft in the editor** copies the suggestion into the editor. You can discard or edit it and choose when to save the article.
+Open **Settings** from the app menu. Choose language and appearance in **General**. **Local AI** and **Cloud AI** have separate switches and start disabled. Each saves its own provider, model, and **Minimum words per article**. The initial minimum is 100. The word count applies to the body written by AI.
 
-| Provider | Text | Photos |
-|---|---|---|
-| Ollama | Local models already present | Vision-capable models |
-| LM Studio, Unsloth Studio, Colibrì, Strata | Local models already loaded | Text and captions |
-| OpenAI, Gemini, Claude | Optional remote request | Compatible models |
-| Grok | Optional remote request | Text and captions |
+In **Local AI**, choose the service and port. The model must already be available on your Mac. To use Ollama, keep its cloud features disabled. In **Cloud AI**, select a provider, save your API key to Keychain, then enter the model ID or use **Load models…**. The catalog is a separate request that uses the key without draft content. Unsloth Studio requires an inference-only key. OpenAI requires a model that supports structured responses through the Responses API.
 
-For a remote provider, save your key to Keychain from the interface. Unsloth Studio requires an inference-only key. Configure the local service outside Filament Lab. **Load models…** shows compatible models listed by the service. If generation or vision fails, check your model and try with less text or fewer photos.
+- **AI draft…** uses the configured model. If both routes are ready, choose local or cloud. You can give context for the title, work, or character. **Sources** are optional and sending excerpts requires separate consent. Check the destination and text in **Review request**, then choose **Send and generate**. The suggestion shows its word count and flags responses under the minimum. Insert photos in the editor. If you replace a draft with photos already in it, they move to the end of the body and keep their horizontal position and captions.
+- **Proofread with AI**, next to the formatting controls, offers **Selected text only** and **Entire article body**. Check the text in **Review request** and confirm with **Send and proofread**. Review the differences before applying them. Proofreading preserves formatting, paragraphs, photos, notes, and links. Edit captions and links in the editor. For very long articles, select one passage at a time.
+
+Both actions send text only. You can discard any suggestion. Once applied, use **Save** to keep it with the attempt.
+
+| Route | Providers |
+|---|---|
+| Local | Ollama, LM Studio, Unsloth Studio, Colibrì, Strata |
+| Cloud | OpenAI, Gemini, Claude, Grok |
 
 ## 6. Backup and help
 

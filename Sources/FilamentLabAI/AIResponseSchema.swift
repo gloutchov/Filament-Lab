@@ -4,29 +4,20 @@ indirect enum AIResponseSchema: Encodable, Sendable {
     case string
     case choices([String])
     case array(AIResponseSchema)
-    case emptyArray
     case object([String: AIResponseSchema])
-    case oneOf([AIResponseSchema])
 
-    static func article(photoIDs: [String], sourceIDs: [String]) -> Self {
-        let paragraph = Self.object([
-            "kind": .choices(["paragraph"]),
-            "text": .string,
-            "photo": .choices([""]),
-            "sources": sourceIDs.isEmpty ? .emptyArray : .array(.choices(sourceIDs))
-        ])
-        let photo = Self.object([
-            "kind": .choices(["photo"]),
-            "text": .choices([""]),
-            "photo": .choices(photoIDs),
-            "sources": .emptyArray
-        ])
-        let blocks = photoIDs.isEmpty ? paragraph : .oneOf([paragraph, photo])
-        return .object(["title": .string, "blocks": .array(blocks)])
+    static func article(sourceIDs: [String]) -> Self {
+        var paragraph: [String: Self] = ["text": .string]
+        if !sourceIDs.isEmpty { paragraph["sources"] = .array(.choices(sourceIDs)) }
+        return .object(["title": .string, "paragraphs": .array(.object(paragraph))])
+    }
+
+    static func correction(ids: [String]) -> Self {
+        .object(["fragments": .array(.object(["id": .choices(ids), "text": .string]))])
     }
 
     private enum CodingKeys: String, CodingKey {
-        case type, items, properties, required, additionalProperties, maxItems, oneOf
+        case type, items, properties, required, additionalProperties
         case enumeration = "enum"
     }
 
@@ -38,15 +29,9 @@ indirect enum AIResponseSchema: Encodable, Sendable {
         case let .choices(values):
             try fields.encode("string", forKey: .type)
             try fields.encode(values, forKey: .enumeration)
-        case .emptyArray:
-            try fields.encode("array", forKey: .type)
-            try fields.encode(Self.string, forKey: .items)
-            try fields.encode(0, forKey: .maxItems)
         case let .array(items):
             try fields.encode("array", forKey: .type)
             try fields.encode(items, forKey: .items)
-        case let .oneOf(schemas):
-            try fields.encode(schemas, forKey: .oneOf)
         case let .object(properties):
             try fields.encode("object", forKey: .type)
             try fields.encode(properties, forKey: .properties)

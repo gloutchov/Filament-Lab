@@ -11,9 +11,9 @@ Filament-Lab/
 |   |-- FilamentLabCore/       # Modelli, tentativi, filtri, configurazione validata
 |   |-- FilamentLabImport/     # Staging e lettori di formato con limiti
 |   |-- FilamentLabStorage/    # SwiftData, migrazione, originali, articoli e backup
-|   |-- FilamentLabDocument/   # Editor AppKit, layout testo/foto e PDF
-|   |-- FilamentLabAI/         # Richieste, client AI, cataloghi e JPEG derivati
-|   `-- FilamentLab/           # App SwiftUI, modali, localizzazione, Keychain e risorse
+|   |-- FilamentLabDocument/   # Editor AppKit, layout testo/foto, correzione e PDF
+|   |-- FilamentLabAI/         # Richieste testuali, client AI e cataloghi
+|   `-- FilamentLab/           # App SwiftUI, modali, impostazioni AI, localizzazione, Keychain e risorse
 |-- Tests/FilamentLabTests/    # Test sintetici per dominio, storage, backup, PDF e contratti AI
 |-- config/                   # Info.plist ed entitlements per Review
 |-- scripts/                  # Disegno icona e packaging ZIP/DMG arm64
@@ -47,9 +47,9 @@ Filament-Lab/
 |   |-- FilamentLabCore/       # Models, attempts, filters, validated configuration
 |   |-- FilamentLabImport/     # Staging and bounded format readers
 |   |-- FilamentLabStorage/    # SwiftData, migration, originals, articles, and backup
-|   |-- FilamentLabDocument/   # AppKit editor, text/photo layout, and PDF
-|   |-- FilamentLabAI/         # Draft requests, AI clients, catalogs, and derived JPEGs
-|   `-- FilamentLab/           # SwiftUI app, sheets, localization, Keychain, resources
+|   |-- FilamentLabDocument/   # AppKit editor, text/photo layout, proofreading, and PDF
+|   |-- FilamentLabAI/         # Text requests, AI clients, and catalogs
+|   `-- FilamentLab/           # SwiftUI app, sheets, AI settings, localization, Keychain, resources
 |-- Tests/FilamentLabTests/    # Synthetic domain, storage, backup, PDF, and AI contract tests
 |-- config/                   # Review Info.plist and entitlements
 |-- scripts/                  # Icon renderer and arm64 ZIP/DMG packaging

@@ -1,37 +1,26 @@
 import Foundation
-import ImageIO
 import Testing
 import FilamentLabCore
 @testable import FilamentLabAI
 
 struct ArticleAITests {
-    @Test func textOnlyOmitsOriginalsAndPreservesSelectedPhotoID() async throws {
-        let photo = StoryPhoto(id: UUID(), data: Data("private-picture.png".utf8), caption: "Original caption")
-        let prepared = try makeRequest(.ollama, photos: [photo])
-        #expect(prepared.images.isEmpty)
-        #expect(prepared.input.contains("P1") && prepared.input.contains("Original caption"))
-        #expect(!prepared.input.contains("private-picture.png"))
+    @Test func ollamaDraftOmitsPhotosAndUsesConfiguredMinimum() async throws {
+        let prepared = try makeRequest(.ollama, words: 175)
+        #expect(prepared.instructions.contains("at least 175 words"))
+        #expect(prepared.input.contains("Ambiguous title"))
+        #expect(prepared.input.contains("a wall-mounted 3D print"))
         #expect(!prepared.input.contains("/Users/") && !prepared.input.contains("private-part.stl"))
         let recorder = Recorder()
         let service = DraftService(limits: .defaults, transport: .simulated { request in
             await recorder.add(request)
-            let path = request.url?.path
-            switch path {
-            case "/api/status": return reply(#"{"cloud":{"disabled":true}}"#)
-            case "/api/tags": return reply(#"{"models":[{"name":"synthetic"}]}"#)
-            case "/api/show": return reply(#"{"capabilities":["completion"]}"#)
-            case "/api/chat":
-                return try response(.ollama, result: #"{"title":"Test","blocks":[{"kind":"paragraph","text":"Synthetic text","photo":"","sources":[]},{"kind":"photo","text":"Unverified caption","photo":"P1","sources":[]}]}"#)
-            default: throw URLError(.badURL)
-            }
+            return try ollama(request, result: fixtureDraft)
         })
         let result = try await service.generate(prepared.approved(sourcesConfirmed: false), key: nil)
-        #expect(result.photos == [ArticlePhoto(id: photo.id, caption: "Original caption")])
+        guard case let .draft(draft) = result else { Issue.record("Expected draft"); return }
+        #expect(draft.minimumWords == 175 && draft.words == 2)
         let paths = await recorder.requests.compactMap { $0.url?.path }
         #expect(paths == ["/api/status", "/api/tags", "/api/show", "/api/status", "/api/chat"])
-        let body = try #require(await recorder.requests.last?.httpBody)
-        let wire = String(decoding: body, as: UTF8.self)
-        #expect(!wire.contains(#""images""#) && !wire.contains("private-picture.png"))
+        try expectTextOnly(await recorder.requests.last?.httpBody)
     }
 
     @Test(arguments: [DraftProvider.lmStudio, .unsloth, .colibri, .strata])
@@ -59,7 +48,8 @@ struct ArticleAITests {
         })
         let request = try makeRequest(provider)
         let suggested = try await service.generate(request.approved(sourcesConfirmed: false), key: "synthetic-key")
-        #expect(suggested.title == "Valid synthetic draft")
+        guard case let .draft(draft) = suggested else { Issue.record("Expected draft"); return }
+        #expect(draft.title == "Valid synthetic draft")
         let body = try #require(await recorder.requests.last?.httpBody)
         let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
         if provider == .lmStudio { #expect(json["response_format"] != nil) }
@@ -69,9 +59,7 @@ struct ArticleAITests {
 
     @Test(arguments: [DraftProvider.openAI, .grok, .gemini, .claude])
     func remoteContractsWithExplicitConsent(provider: DraftProvider) async throws {
-        let vision = provider != .grok
-        let photo = StoryPhoto(id: UUID(), data: try metadataPhoto(), caption: "Source caption")
-        let prepared = try makeRequest(provider, photos: [photo], sources: true, vision: vision)
+        let prepared = try makeRequest(provider, sources: true)
         let recorder = Recorder()
         let transport = DraftService(limits: .defaults, transport: .simulated { request in
             await recorder.add(request)
@@ -91,59 +79,60 @@ struct ArticleAITests {
         let wire = try #require(await recorder.requests.first)
         #expect(wire.url?.scheme == "https" && wire.url?.host == provider.destination)
         #expect(wire.httpMethod == "POST")
+        try expectTextOnly(wire.httpBody)
         let body = try #require(wire.httpBody)
         let bodyText = String(decoding: body, as: UTF8.self)
         #expect(!bodyText.contains("synthetic-key"))
-        #expect(!bodyText.contains("private-part.stl") && !bodyText.contains("private-metadata"))
-        if vision {
-            let derived = try #require(prepared.images.first)
-            let expected = derived.jpeg.base64EncodedString()
-            let json = try JSONSerialization.jsonObject(with: body)
-            #expect(sentImageData(json).contains(expected))
-            #expect(!sentImageData(json).contains(photo.data.base64EncodedString()))
-        } else {
-            #expect(prepared.images.isEmpty)
-            #expect(!bodyText.contains("image/jpeg"))
+        #expect(!bodyText.contains("private-part.stl"))
+        #expect(bodyText.contains("Private synthetic excerpt"))
+        if provider == .openAI {
+            let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            let text = try #require(json["text"] as? [String: Any])
+            let format = try #require(text["format"] as? [String: Any])
+            #expect(format["type"] as? String == "json_schema")
+            #expect(format["strict"] as? Bool == true)
+            #expect(json["store"] as? Bool == false)
         }
     }
 
-    @Test func localhostVisionUsesSameSanitizedDerivative() async throws {
-        let original = try metadataPhoto()
-        let prepared = try makeRequest(.ollama, photos: [StoryPhoto(id: UUID(), data: original)], vision: true)
-        let derived = try #require(prepared.images.first)
+    @Test func ignoresAmbiguityAsAReasonToReturnEditorialNotes() throws {
+        let prepared = try makeRequest(.openAI)
+        #expect(prepared.instructions.contains("If a name is ambiguous"))
+        #expect(prepared.instructions.contains("Continue with a complete article"))
+        #expect(!prepared.input.contains("Private synthetic excerpt"))
+        #expect(throws: DraftAIError.invalidDraft) {
+            try prepared.suggestion(from: #"{"title":"Titolo","paragraphs":[{"text":"Da verificare se il titolo si riferisce al libro, al film, o al gruppo di personaggi"}]}"#)
+        }
+    }
+
+    @Test(arguments: [DraftProvider.ollama, .openAI])
+    func correctionReturnsOnlyExactRequestedFragments(provider: DraftProvider) async throws {
+        let prepared = try PreparedEditorialRequest.correction(provider: provider, model: "synthetic", port: 11434,
+                                                                 fragments: ["La stampa sono pronta.", "È un test."],
+                                                                 limits: .defaults)
+        let result = #"{"fragments":[{"id":"T2","text":"È un test."},{"id":"T1","text":"La stampa è pronta."}]}"#
         let recorder = Recorder()
         let service = DraftService(limits: .defaults, transport: .simulated { request in
             await recorder.add(request)
-            switch request.url?.path {
-            case "/api/status": return reply(#"{"cloud":{"disabled":true}}"#)
-            case "/api/tags": return reply(#"{"models":[{"name":"synthetic"}]}"#)
-            case "/api/show": return reply(#"{"capabilities":["completion","vision"]}"#)
-            case "/api/chat": return try response(.ollama)
-            default: throw URLError(.badURL)
-            }
+            if provider == .ollama { return try ollama(request, result: result) }
+            return try response(provider, result: result)
         })
-        let suggestion = try await service.generate(prepared.approved(sourcesConfirmed: false), key: nil)
-        #expect(suggestion.photos.count == 1)
-        let body = try #require(await recorder.requests.last?.httpBody)
-        let fields = try JSONSerialization.jsonObject(with: body)
-        #expect(sentImageData(fields).contains(derived.jpeg.base64EncodedString()))
-        #expect(!sentImageData(fields).contains(original.base64EncodedString()))
-    }
-
-    @Test func imageReencodingRemovesMetadataAndAppliesOrientation() throws {
-        let original = try metadataPhoto()
-        let image = try SafeDraftImage.derive(id: "P1", original: original, limits: .defaults)
-        #expect(original != image.jpeg)
-        #expect(!String(decoding: image.jpeg, as: UTF8.self).contains("private-metadata"))
-        let source = try #require(CGImageSourceCreateWithData(image.jpeg as CFData, nil))
-        let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any])
-        #expect(properties[kCGImagePropertyPixelWidth as String] as? Int == 7)
-        #expect(properties[kCGImagePropertyPixelHeight as String] as? Int == 9)
-        for key in [kCGImagePropertyExifDictionary, kCGImagePropertyGPSDictionary, kCGImagePropertyIPTCDictionary] {
-            #expect(properties[key as String] == nil)
+        #expect(!prepared.hasSources)
+        #expect(!prepared.input.contains("Ambiguous title"))
+        let suggestion = try await service.generate(prepared.approved(sourcesConfirmed: false),
+                                                    key: provider.isRemote ? "synthetic-key" : nil)
+        guard case let .correction(text) = suggestion else { Issue.record("Expected correction"); return }
+        #expect(text == ["La stampa è pronta.", "È un test."])
+        try expectTextOnly(await recorder.requests.last?.httpBody)
+        #expect(throws: DraftAIError.invalidDraft) {
+            try prepared.suggestion(from: #"{"fragments":[{"id":"T1","text":"First"},{"id":"T1","text":"Duplicate"}]}"#)
         }
-        #expect(throws: DraftAIError.unsafeImage) {
-            try SafeDraftImage.derive(id: "P1", original: Data("bad image".utf8), limits: .defaults)
+        #expect(throws: DraftAIError.invalidDraft) {
+            try prepared.suggestion(from: #"{"fragments":[{"id":"T1","text":"First"},{"id":"T2","text":"New\nparagraph"}]}"#)
+        }
+        #expect(throws: DraftAIError.privateText) {
+            try PreparedEditorialRequest.correction(provider: provider, model: "synthetic", port: 11434,
+                                                     fragments: ["See /Users/fake/notes.md"], limits: .defaults)
         }
     }
 
@@ -176,10 +165,10 @@ struct ArticleAITests {
         let declined = DraftService(limits: .defaults, transport: .simulated { _ in (429, Data()) })
         await #expect(throws: RemoteAIError.rateLimited) { try await declined.generate(approval, key: "synthetic-key") }
         #expect(throws: DraftAIError.invalidDraft) {
-            try prepared.suggestion(from: #"{"title":"T","blocks":[{"kind":"paragraph","text":"Source claim","photo":"","sources":["S99"]}]}"#)
+            try prepared.suggestion(from: #"{"title":"T","paragraphs":[{"text":"Source claim","sources":["S99"]}]}"#)
         }
         #expect(throws: DraftAIError.invalidDraft) {
-            try prepared.suggestion(from: #"{"title":"T","blocks":[{"kind":"paragraph","text":"https://example.org","photo":"","sources":[]}]}"#)
+            try prepared.suggestion(from: #"{"title":"T","paragraphs":[{"text":"https://example.org"}]}"#)
         }
     }
 }
@@ -201,50 +190,49 @@ private actor Recorder {
     }
 }
 
-private func makeRequest(_ provider: DraftProvider, photos: [StoryPhoto] = [], sources: Bool = false,
-                         vision: Bool = false) throws -> PreparedDraft {
+private func makeRequest(_ provider: DraftProvider, sources: Bool = false,
+                         words: Int = 100) throws -> PreparedEditorialRequest {
     var model = PrintModel()
-    model.title = "Synthetic test"
+    model.title = "Ambiguous title"
     model.notes = "Draft notes at /Users/fixture/private-part.stl"
     let attempt = PrintAttempt(modelID: model.id)
     var article = Article(attemptID: attempt.id, title: model.title)
-    if sources {
-        var source = ArticleSource()
-        source.title = "Test source"
-        source.excerpt = "Private synthetic excerpt"
-        article.sources = [source]
-    }
-    return try PreparedDraft.prepare(provider: provider, model: "synthetic", port: 11434,
-                                     subject: model, attempt: attempt, article: article,
-                                     selectedPhotos: photos, includeSources: sources, vision: vision,
-                                     locale: Locale(identifier: "en_US"), limits: .defaults, imageLimits: .defaults)
+    let id = UUID()
+    article.story = StoryDocument(runs: [.text("Existing article", StoryStyle()), .image(id)])
+    article.photos = [ArticlePhoto(id: id, caption: "private-photo-caption")]
+    var source = ArticleSource()
+    source.title = "Test source"
+    source.excerpt = "Private synthetic excerpt"
+    article.sources = [source]
+    return try .draft(provider: provider, model: "synthetic", port: 11434, subject: model,
+                      attempt: attempt, article: article, context: "a wall-mounted 3D print",
+                      includeSources: sources, locale: Locale(identifier: "en_US"),
+                      minimumWords: words, limits: .defaults, length: .defaults)
 }
 
-private func metadataPhoto() throws -> Data {
-    let source = try ImportFixtures.jpeg()
-    func segment(_ type: UInt8, _ body: String) -> Data {
-        let bytes = Data(body.utf8)
-        return Data([0xff, type, 0, UInt8(bytes.count + 2)]) + bytes
+private func expectTextOnly(_ body: Data?) throws {
+    let wire = String(decoding: try #require(body), as: UTF8.self)
+    for token in ["private-photo-caption", "input_image", "image/jpeg", "inline_data", #""images""#, #""photo""#] {
+        #expect(!wire.contains(token))
     }
-    let exif = segment(0xe1, "Exif\0\0private-metadata-exif")
-    let xmp = segment(0xe1, "http://ns.adobe.com/xap/1.0/\0private-metadata-xmp")
-    let iptc = segment(0xed, "Photoshop 3.0\0private-metadata-iptc")
-    return Data(source.prefix(2)) + xmp + iptc + Data(source.dropFirst(2).dropLast(2)) + exif + Data(source.suffix(2))
 }
 
-private func sentImageData(_ value: Any) -> [String] {
-    if let object = value as? [String: Any] { return object.values.flatMap(sentImageData) }
-    if let array = value as? [Any] { return array.flatMap(sentImageData) }
-    if let string = value as? String {
-        return [string.replacingOccurrences(of: "data:image/jpeg;base64,", with: "")]
+private func ollama(_ request: URLRequest, result: String) throws -> (Int, Data) {
+    switch request.url?.path {
+    case "/api/status": return reply(#"{"cloud":{"disabled":true}}"#)
+    case "/api/tags": return reply(#"{"models":[{"name":"synthetic"}]}"#)
+    case "/api/show": return reply(#"{"capabilities":["completion"]}"#)
+    case "/api/chat": return try response(.ollama, result: result)
+    default: throw URLError(.badURL)
     }
-    return []
 }
+
+private let fixtureDraft = #"{"title":"Valid synthetic draft","paragraphs":[{"text":"Synthetic article."}]}"#
 
 private func reply(_ text: String) -> (Int, Data) { (200, Data(text.utf8)) }
 
 private func response(_ provider: DraftProvider,
-                      result: String = #"{"title":"Valid synthetic draft","blocks":[{"kind":"paragraph","text":"Synthetic article.","photo":"","sources":[]}]}"#) throws -> (Int, Data) {
+                      result: String = fixtureDraft) throws -> (Int, Data) {
     let fields: [String: Any]
     switch provider {
     case .ollama:

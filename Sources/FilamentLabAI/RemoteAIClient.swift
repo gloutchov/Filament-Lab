@@ -4,7 +4,7 @@ import FilamentLabCore
 import Foundation
 
 package enum RemoteAIError: Error, Equatable {
-    case credential, keychain, model, workspace, unavailable, timedOut, rateLimited, rejected, invalidResponse, contextExceeded, visionUnavailable
+    case credential, keychain, model, workspace, unavailable, timedOut, rateLimited, rejected, invalidResponse, contextExceeded
 }
 
 struct RemoteAIClient: ArticleAIClient {
@@ -45,10 +45,10 @@ struct RemoteAIClient: ArticleAIClient {
         throw RemoteAIError.invalidResponse
     }
 
-    func complete(model: String, instructions: String, input: String, images: [SafeDraftImage], schema: AIResponseSchema) async throws -> String {
+    func complete(model: String, instructions: String, input: String, schema: AIResponseSchema) async throws -> String {
         guard provider.acceptsModelID(model), let url = provider.generationURL(model: model) else { throw RemoteAIError.model }
         let body = try provider.generationBody(model: model, instructions: instructions, input: input,
-                                               maxTokens: limits.outputTokens, images: images)
+                                               maxTokens: limits.outputTokens, schema: schema)
         let data = try await request(url, body: body)
         return try provider.generatedText(from: data)
     }

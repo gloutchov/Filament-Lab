@@ -10,16 +10,18 @@ public struct Configuration: Codable, Sendable {
     public let imports: ImportLimits
     private let story: StoryLimits?
     private let ai: LocalAILimits?
+    private let draftLength: DraftLength?
     private let storyImages: StoryImageLimits?
 
     public var editorial: StoryLimits { story ?? .defaults }
     package var aiLimits: LocalAILimits { ai ?? .defaults }
+    package var postLength: DraftLength { draftLength ?? .defaults }
     package var imageLimits: StoryImageLimits { storyImages ?? .defaults }
 
     public static let defaults = Self(
         windowWidth: 1080, windowHeight: 720, photoBytes: 16 * 1024 * 1024,
         photoPixels: 60_000_000, photosPerAttempt: 12, backupBytes: 320 * 1024 * 1024, imports: ImportLimits(),
-        story: .defaults, ai: .defaults, storyImages: .defaults
+        story: .defaults, ai: .defaults, draftLength: .defaults, storyImages: .defaults
     )
 
     public static func load(_ data: Data?) -> (configuration: Self, usedFallback: Bool) {
@@ -30,7 +32,7 @@ public struct Configuration: Codable, Sendable {
               (10_000...100_000_000).contains(decoded.photoPixels),
               (1...24).contains(decoded.photosPerAttempt),
               (decoded.photoBytes + 65_536...384 * 1024 * 1024).contains(decoded.backupBytes),
-              decoded.imports.isValid, decoded.imageLimits.isValid
+              decoded.imports.isValid, decoded.imageLimits.isValid, decoded.postLength.isValid
         else { return (.defaults, true) }
         return (decoded, false)
     }

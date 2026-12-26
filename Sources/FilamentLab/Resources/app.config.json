@@ -29,10 +29,7 @@
     "paperHeight": 841.89
   },
   "storyImages": {
-    "maxSide": 1200,
-    "maxPhotoBytes": 524288,
-    "maxPhotos": 6,
-    "jpegQuality": 0.82
+    "maxSide": 1200
   },
   "ai": {
     "ollamaPort": 11434,
@@ -44,7 +41,12 @@
     "generationSeconds": 120,
     "storyBytes": 16000,
     "responseBytes": 262144,
-    "outputTokens": 2048,
+    "outputTokens": 4096,
     "temperature": 0
+  },
+  "draftLength": {
+    "minimum": 100,
+    "maximum": 600,
+    "initial": 100
   }
 }

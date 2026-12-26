@@ -121,6 +121,52 @@ struct ArticleTests {
         #expect(sheet.lines.allSatisfy { !$0.value.contains("private-name") })
     }
 
+    @Test func proofreadingPreservesFormattingPhotosAndUnselectedText() throws {
+        _ = NSApplication.shared
+        let photo = StoryPhoto(id: UUID(), data: try ImportFixtures.jpeg(), caption: "Protected caption")
+        var bold = StoryStyle()
+        bold.bold = true
+        var link = StoryStyle()
+        link.link = "https://example.org"
+        let story = StoryDocument(runs: [
+            .text("Prima frase sbagliate.", bold),
+            .text(" Un link ", link),
+            .image(photo.id),
+            .text("\nSeconda frasi.", StoryStyle())
+        ], imagePlacements: [photo.id: .right])
+        let draft = ArticleCanvasDraft(title: "Test", date: nil, story: story, images: [photo], sheet: .empty)
+        let controller = StoryTextController(limits: .defaults)
+        let scroll = controller.makeView(draft: draft, editable: true, label: "Test")
+        let view = try #require(scroll.documentView as? NSTextView)
+        let all = try #require(controller.correction(selectedOnly: false))
+        #expect(all.fragments == ["Prima frase sbagliate.", "Seconda frasi."])
+        view.setSelectedRange((view.string as NSString).range(of: "frase sbagliate"))
+        let selection = try #require(controller.correction(selectedOnly: true))
+        #expect(selection.fragments == ["frase sbagliate"])
+        try controller.applyCorrection(["frase sbagliata"], to: selection)
+        #expect(throws: ArticleError.staleRevision) {
+            try controller.applyCorrection(["Prima frase.", "Seconda frase."], to: all)
+        }
+        let current = try #require(controller.correction(selectedOnly: false))
+        try controller.applyCorrection(["Prima frase sbagliata.", "Seconda frase."], to: current)
+        let edited = StoryPresentation.read(try #require(view.textStorage))
+        #expect(edited.story.runs == [
+            .text("Prima frase sbagliata.", bold), .text(" Un link ", link),
+            .image(photo.id), .text("\nSeconda frase.", StoryStyle())
+        ])
+        #expect(edited.story.placement(of: photo.id) == .right)
+        #expect(edited.images.first?.caption == photo.caption)
+    }
+
+    @Test func generatingNewProseKeepsPlacedPhotos() {
+        let photo = UUID()
+        let original = StoryDocument(runs: [.text("Old", StoryStyle()), .image(photo)],
+                                     imagePlacements: [photo: .left])
+        let regenerated = original.replacingProse(with: StoryDocument(runs: [.text("New", StoryStyle())]))
+        #expect(regenerated.runs == [.text("New", StoryStyle()), .text("\n\n", StoryStyle()), .image(photo)])
+        #expect(regenerated.placement(of: photo) == .left)
+    }
+
     @Test func invalidPhotoOwnershipAndLinkRejected() throws {
         var article = Article(attemptID: UUID(), title: "Synthetic article")
         let id = UUID()

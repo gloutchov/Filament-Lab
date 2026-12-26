@@ -2,7 +2,7 @@
 
 Guida alla Review di M2 per l’archivio, l'importazione e gli articoli delle stampe.
 
-[Installazione](#1-installazione) · [Archivio](#2-archivio) · [Importazione](#3-importazione) · [Articolo e PDF](#4-articolo-e-pdf) · [Bozza AI](#5-bozza-ai) · [Backup e assistenza](#6-backup-e-assistenza)
+[Installazione](#1-installazione) · [Archivio](#2-archivio) · [Importazione](#3-importazione) · [Articolo e PDF](#4-articolo-e-pdf) · [AI per bozza e correzione](#5-ai-per-bozza-e-correzione) · [Backup e assistenza](#6-backup-e-assistenza)
 
 ## 1. Installazione
 
@@ -30,22 +30,21 @@ Metti il cursore nel testo, apri **Foto**, seleziona una foto del tentativo, agg
 
 **Anteprima** mostra lo stesso documento generato da **Esporta PDF…**. La scheda in coda usa i dati correnti del tentativo e le osservazioni confermate degli allegati. Mantiene distinti stime, profili, valori richiesti e correzioni. Per aggiornarla, modifica il tentativo e riapri l'articolo. **Salva** conserva la bozza. L’app chiede conferma quando chiudi con modifiche ancora da salvare.
 
-## 5. Bozza AI
+## 5. AI per bozza e correzione
 
-1. Apri **Bozza AI…**. Il provider predefinito è Ollama in modalità testuale. Scegli una porta locale e un modello già presente, per esempio `gemma3:4b` se disponibile. Per Ollama il servizio deve avere le funzioni cloud disattivate.
-2. Puoi selezionare foto mantenendo l’input testuale. Il provider riceve identificativi temporanei e didascalie. Con **Invia copie ridotte delle foto selezionate**, un modello con visione riceve anche JPEG ricodificati.
-3. Per il contesto storico, registra titoli ed estratti verificati in **Fonti**. Seleziona **Includi titoli ed estratti delle fonti** e conferma l'invio degli estratti nella revisione. Verifica le affermazioni e le fonti della bozza.
-4. **Rivedi richiesta** mostra destinazione, modello, testo e copie delle foto che partiranno al clic su **Invia e genera**. Usa **Annulla** per tornare alla configurazione. Il catalogo è una richiesta separata con **Carica modelli…** e usa solo le credenziali eventualmente configurate.
-5. Con **Sostituisci la bozza nell’editor** copi il risultato nell'editor. Puoi scartarlo o modificarlo e sei tu a salvare l'articolo.
+Apri **Impostazioni** dal menu dell'app. In **Generali** scegli lingua e tema. Le schede **AI locale** e **AI cloud** hanno interruttori indipendenti e partono disattivate. Conservano provider, modello e **Parole minime per articolo** separatamente. Il minimo iniziale è 100. Il conteggio riguarda il corpo redatto dall'AI.
 
-| Provider | Testo | Foto |
-|---|---|---|
-| Ollama | Modelli locali già presenti | Modelli con supporto visione |
-| LM Studio, Unsloth Studio, Colibrì, Strata | Modelli locali già caricati | Testo e didascalie |
-| OpenAI, Gemini, Claude | Richiesta remota opzionale | Modelli compatibili |
-| Grok | Richiesta remota opzionale | Testo e didascalie |
+In **AI locale** scegli il servizio e la porta. Il modello deve già essere disponibile sul Mac. Per usare Ollama tieni disattivate le sue funzioni cloud. In **AI cloud** scegli il provider, salva la chiave API nel portachiavi e poi inserisci l'ID del modello o usa **Carica modelli…**. Il catalogo è una richiesta separata che usa la chiave, senza includere la bozza. Unsloth Studio richiede una chiave per la sola inferenza. OpenAI richiede un modello compatibile con le risposte strutturate della Responses API.
 
-Per un provider remoto salva la tua chiave nel portachiavi dall'interfaccia. Unsloth Studio richiede una chiave per la sola inferenza. Il servizio locale si configura fuori da Filament Lab. **Carica modelli…** mostra quelli compatibili esposti dal servizio. Se la generazione o la visione fallisce, controlla il modello scelto e prova con meno testo o foto.
+- **Bozza AI…** usa il modello configurato. Se entrambi i percorsi sono pronti, puoi scegliere locale o cloud. Puoi aggiungere dettagli sul significato del titolo, sull'opera o sul personaggio. Le **Fonti** sono facoltative e l'invio degli estratti richiede consenso separato. Per far partire la generazione, verifica destinazione e testo in **Rivedi richiesta**, poi usa **Invia e genera**. La proposta mostra il numero di parole e segnala se il modello è rimasto sotto il minimo. Aggiungi le foto dall'editor. Se sostituisci una bozza con foto già inserite, queste passano in fondo al corpo del testo e conservano posizione orizzontale e didascalia.
+- **Correggi con AI**, accanto ai comandi di formattazione, offre **Solo testo selezionato** e **Tutto il corpo dell’articolo**. Controlla il testo in **Rivedi richiesta** e conferma con **Invia e correggi**. Esamina le differenze prima di applicarle. La correzione conserva formattazione, paragrafi, foto, note e collegamenti. Per correggere una didascalia o un link, modificalo nell'editor. Per testi molto lunghi, seleziona un passaggio alla volta.
+
+Entrambe le azioni inviano solo testo. Puoi scartare qualsiasi suggerimento. Dopo averlo applicato usa **Salva** per conservarlo nel tentativo.
+
+| Percorso | Provider |
+|---|---|
+| Locale | Ollama, LM Studio, Unsloth Studio, Colibrì, Strata |
+| Cloud | OpenAI, Gemini, Claude, Grok |
 
 ## 6. Backup e assistenza
 

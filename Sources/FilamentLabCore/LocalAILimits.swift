@@ -20,7 +20,7 @@ package struct LocalAILimits: Codable, Equatable, Sendable {
 
     package static let defaults = Self(ollamaPort: 11434, lmStudioPort: 1234, unslothPort: 8888, colibriPort: 8000, strataPort: 8791,
                                        probeSeconds: 5, storyBytes: 16_000, fragmentCount: 60, responseBytes: 262_144,
-                                       generation: .init(temperature: 0, contextTokens: nil, outputTokens: 2_048, timeoutSeconds: 120))
+                                       generation: .init(temperature: 0, contextTokens: nil, outputTokens: 4_096, timeoutSeconds: 120))
 
     package static func validPort(_ port: Int) -> Bool { (1...65_535).contains(port) }
 

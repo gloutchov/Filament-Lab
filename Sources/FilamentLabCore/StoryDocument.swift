@@ -64,6 +64,18 @@ public struct StoryDocument: Codable, Equatable, Sendable {
         Self(runs: runs, imagePlacements: imagePlacements ?? [:])
     }
 
+    // Place photos already in the article after new prose, retaining their order and alignment.
+    package func replacingProse(with draft: StoryDocument) -> Self {
+        var result = draft.runs
+        for run in runs {
+            if case .image = run {
+                if !result.isEmpty { result.append(.text("\n\n", StoryStyle())) }
+                result.append(run)
+            }
+        }
+        return Self(runs: result, imagePlacements: imagePlacements ?? [:])
+    }
+
     public static func legacy(body: String, images: [StoryPhoto]) -> Self {
         var runs: [StoryRun] = body.isEmpty ? [] : [.text(body, StoryStyle())]
         for image in images {

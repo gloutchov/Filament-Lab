@@ -16,7 +16,7 @@ struct ArticleEntry: Identifiable {
 @MainActor
 struct ArticleEditor: View {
     private enum Panel: String, Identifiable {
-        case photos, sources, ai, preview
+        case photos, sources, ai, correction, preview
         var id: Self { self }
     }
 
@@ -29,6 +29,8 @@ struct ArticleEditor: View {
     @State private var draft: Article
     @State private var editToken = UUID()
     @State private var reviewedToken: UUID?
+    @State private var correction: StoryCorrection?
+    @State private var selectedOnly = false
     @State private var saved: Article
     @State private var storedRevision: UUID?
     @State private var photos: [PrintPhoto] = []
@@ -143,6 +145,14 @@ struct ArticleEditor: View {
                 link = controller.selection.style.link ?? ""
                 editingLink = true
             }.disabled(!selection.hasText)
+            Menu {
+                Button(text(.proofreadSelection)) { beginCorrection(selectedOnly: true) }.disabled(!selection.hasText)
+                Button(text(.proofreadAll)) { beginCorrection(selectedOnly: false) }
+                    .disabled(draft.story.plainText.allSatisfy(\.isWhitespace))
+            } label: { Image(systemName: "text.badge.checkmark") }
+                .fixedSize()
+                .accessibilityLabel(text(.proofread))
+                .help(text(.proofread))
             Spacer()
             Button { panel = .photos } label: { Label(text(.photos), systemImage: "photo.on.rectangle") }
                 .disabled(photos.isEmpty)
@@ -190,23 +200,29 @@ struct ArticleEditor: View {
         case .sources:
             ArticleSourcesPanel(sources: $draft.sources, text: text)
         case .ai:
-            ArticleAIPanel(entry: entry, article: draft, photos: photos, config: config, text: text) { original, proposal in
-                guard reviewedToken == editToken, original == draft,
-                      let current = try? store.contents(),
-                      current.attempts.first(where: { $0.id == entry.id }) == entry.attempt else { return false }
-                do {
-                    guard try store.article(for: entry.id)?.revision == storedRevision else { return false }
-                } catch { return false }
+            let original = draft
+            ArticleAIPanel(job: .draft(entry, original), config: config, text: text) { result in
+                guard case let .draft(proposal) = result else { throw DraftAIError.invalidDraft }
+                try checkRevision(original)
+                guard try store.contents().attempts.first(where: { $0.id == entry.id }) == entry.attempt else {
+                    throw ArticleError.staleRevision
+                }
                 var replacement = draft
                 replacement.title = proposal.title
-                replacement.story = proposal.story
-                replacement.photos = proposal.photos
-                do {
-                    try validate(replacement)
-                    draft = replacement
-                    controller.replaceDocument(canvas)
-                    return true
-                } catch { return false }
+                replacement.story = draft.story.replacingProse(with: proposal.story)
+                try validate(replacement)
+                draft = replacement
+                controller.replaceDocument(canvas)
+            }
+        case .correction:
+            if let correction {
+                let original = draft
+                ArticleAIPanel(job: .correction(correction.fragments, selectedOnly: selectedOnly),
+                               config: config, text: text) { result in
+                    guard case let .correction(revised) = result else { throw DraftAIError.invalidDraft }
+                    try checkRevision(original)
+                    try controller.applyCorrection(revised, to: correction)
+                }
             }
         case .preview:
             if let pdf {
@@ -221,6 +237,22 @@ struct ArticleEditor: View {
                 }.frame(minWidth: 720, minHeight: 610)
             }
         }
+    }
+
+    private func beginCorrection(selectedOnly: Bool) {
+        guard let snapshot = controller.correction(selectedOnly: selectedOnly) else {
+            issue = text(.noEditableText)
+            return
+        }
+        correction = snapshot
+        self.selectedOnly = selectedOnly
+        reviewedToken = editToken
+        panel = .correction
+    }
+
+    private func checkRevision(_ original: Article) throws {
+        guard reviewedToken == editToken, original == draft,
+              try store.article(for: entry.id)?.revision == storedRevision else { throw ArticleError.staleRevision }
     }
 
     private func load() {

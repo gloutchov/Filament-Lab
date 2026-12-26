@@ -14,31 +14,26 @@ extension RemoteAIProvider {
     }
 
     func generationBody(model: String, instructions: String, input: String, maxTokens: Int,
-                        images: [SafeDraftImage]) throws -> Data {
-        guard images.isEmpty || supportsImages else { throw RemoteAIError.visionUnavailable }
-        let fields: [String: Any]
+                        schema: AIResponseSchema) throws -> Data {
+        var fields: [String: Any]
         switch self {
         case .openAI, .grok:
-            let contents: [[String: Any]] = [["type": "input_text", "text": input]] + images.flatMap { image in
-                [["type": "input_text", "text": image.id],
-                 ["type": "input_image", "image_url": "data:image/jpeg;base64," + image.base64]]
-            }
+            let contents = [["type": "input_text", "text": input]]
             fields = ["model": model, "instructions": instructions,
                       "input": [["role": "user", "content": contents]], "max_output_tokens": maxTokens,
                       "store": false, "tools": [] as [String]]
-        case .gemini:
-            let parts: [[String: Any]] = [["text": input]] + images.flatMap { image in
-                [["text": image.id], ["inline_data": ["mime_type": "image/jpeg", "data": image.base64]]]
+            if self == .openAI {
+                let structure = try JSONSerialization.jsonObject(with: JSONEncoder().encode(schema))
+                fields["text"] = ["format": ["type": "json_schema", "name": "filament_lab_editorial",
+                                             "strict": true, "schema": structure]]
             }
+        case .gemini:
             fields = ["systemInstruction": ["parts": [["text": instructions]]],
-                      "contents": [["role": "user", "parts": parts]],
+                      "contents": [["role": "user", "parts": [["text": input]]]],
                       "generationConfig": ["maxOutputTokens": maxTokens, "responseMimeType": "application/json"]]
         case .claude:
-            let contents: [[String: Any]] = [["type": "text", "text": input]] + images.flatMap { image in
-                [["type": "text", "text": image.id],
-                 ["type": "image", "source": ["type": "base64", "media_type": "image/jpeg", "data": image.base64]]]
-            }
-            fields = ["model": model, "system": instructions, "messages": [["role": "user", "content": contents]],
+            fields = ["model": model, "system": instructions,
+                      "messages": [["role": "user", "content": [["type": "text", "text": input]]]],
                       "max_tokens": maxTokens]
         }
         return try JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys])

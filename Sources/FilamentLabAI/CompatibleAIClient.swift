@@ -45,8 +45,7 @@ struct CompatibleAIClient: LocalAIModelClient {
         return usable.sorted()
     }
 
-    func complete(model: String, instructions: String, input: String, images: [SafeDraftImage], schema: AIResponseSchema) async throws -> String {
-        guard images.isEmpty else { throw LocalAIError.visionUnavailable }
+    func complete(model: String, instructions: String, input: String, schema: AIResponseSchema) async throws -> String {
         guard provider.acceptsModelID(model), try await localModels().contains(model) else {
             throw LocalAIError.modelUnavailable
         }

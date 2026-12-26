@@ -7,10 +7,13 @@ enum EditorialKey {
     case articleSources, sourceExcerpt, sourceLink, addSource, removeSource, clearSource
     case technicalSheet, preview, exportPDF, pdfFailed, discardArticle, discard, invalidArticle, badLink, photoInArticle
     case changedArticle, draftWithAI, provider, aiModel, localPort, keyStored, noKey, saveKey, forgetKey, apiKey
-    case loadCatalog, selectModel, includeSources, permitSources, useVision, selectDraftPhotos, textOnly
+    case loadCatalog, selectModel, includeSources, permitSources
     case reviewRequest, aiDestination, sendDraftRequest, chooseDraft, acceptDraft, noModelReturned
-    case aiFailed, aiTimeout, aiCredential, aiModelUnavailable, aiVisionUnavailable, aiInvalidResponse, aiInputTooLarge
-    case aiWorking, keychainFailure
+    case aiFailed, aiTimeout, aiCredential, aiModelUnavailable, aiInvalidResponse, aiInputTooLarge
+    case aiWorking, keychainFailure, generalSettings, localAI, cloudAI, enableLocalAI, enableCloudAI
+    case postLength, configureAI, openSettings, changedAISettings, draftContext, draftWords, draftTooShort
+    case proofread, proofreadSelection, proofreadAll, reviewCorrection, sendCorrection, applyCorrection
+    case noEditableText, noCorrections, correctionPrivateText
 
     var copy: (String, String) {
         switch self {
@@ -65,9 +68,6 @@ enum EditorialKey {
         case .selectModel: ("Modelli disponibili", "Available models")
         case .includeSources: ("Includi titoli ed estratti delle fonti", "Include source titles and excerpts")
         case .permitSources: ("Acconsento a inviare gli estratti mostrati", "I consent to send the displayed excerpts")
-        case .useVision: ("Invia copie ridotte delle foto selezionate", "Send reduced copies of selected photos")
-        case .selectDraftPhotos: ("Foto da suggerire nel testo", "Photos to suggest in the text")
-        case .textOnly: ("Testo e didascalie", "Text and captions")
         case .reviewRequest: ("Rivedi richiesta", "Review request")
         case .aiDestination: ("Destinazione", "Destination")
         case .sendDraftRequest: ("Invia e genera", "Send and generate")
@@ -78,11 +78,31 @@ enum EditorialKey {
         case .aiTimeout: ("Il provider non ha risposto entro il limite.", "The provider did not respond in time.")
         case .aiCredential: ("Controlla la chiave configurata per il provider.", "Check the key for this provider.")
         case .aiModelUnavailable: ("Controlla ID modello, disponibilità e porta del servizio.", "Check the model ID, its availability, and the service port.")
-        case .aiVisionUnavailable: ("Controlla che il modello supporti le foto, oppure usa solo il testo.", "Check image support for the model or use text only.")
         case .aiInvalidResponse: ("La risposta non è una bozza valida.", "The response is not a valid draft.")
-        case .aiInputTooLarge: ("Riduci il testo o il numero di foto e riprova.", "Shorten the text or reduce the photo selection and try again.")
+        case .aiInputTooLarge: ("Riduci il testo o correggi un passaggio alla volta.", "Shorten the text or proofread one passage at a time.")
         case .aiWorking: ("Richiesta in corso…", "Request in progress…")
         case .keychainFailure: ("Impossibile aggiornare il portachiavi.", "Keychain could not be updated.")
+        case .generalSettings: ("Generali", "General")
+        case .localAI: ("AI locale", "Local AI")
+        case .cloudAI: ("AI cloud", "Cloud AI")
+        case .enableLocalAI: ("Attiva AI locale", "Enable local AI")
+        case .enableCloudAI: ("Attiva AI cloud", "Enable cloud AI")
+        case .postLength: ("Parole minime per articolo", "Minimum words per article")
+        case .configureAI: ("Attiva e configura un modello in Impostazioni.", "Enable and configure a model in Settings.")
+        case .openSettings: ("Apri Impostazioni", "Open Settings")
+        case .changedAISettings: ("Le impostazioni AI sono cambiate. Rivedi la richiesta.", "AI settings changed. Review the request again.")
+        case .draftContext: ("Contesto aggiuntivo, ad esempio opera o personaggio", "Additional context, such as a work or character")
+        case .draftWords: ("Parole ottenute / minimo richiesto", "Words generated / requested minimum")
+        case .draftTooShort: ("La bozza è più breve del minimo richiesto. Puoi usarla o chiedere una nuova bozza.", "The draft is shorter than requested. Use it or request another draft.")
+        case .proofread: ("Correggi con AI", "Proofread with AI")
+        case .proofreadSelection: ("Solo testo selezionato", "Selected text only")
+        case .proofreadAll: ("Tutto il corpo dell’articolo", "Entire article body")
+        case .reviewCorrection: ("Rivedi correzioni", "Review corrections")
+        case .sendCorrection: ("Invia e correggi", "Send and proofread")
+        case .applyCorrection: ("Applica correzioni", "Apply corrections")
+        case .noEditableText: ("Seleziona del testo modificabile da correggere.", "Select editable text to proofread.")
+        case .noCorrections: ("Il modello non ha proposto modifiche.", "The model proposed no changes.")
+        case .correctionPrivateText: ("Il testo da correggere contiene un percorso locale. Seleziona un passaggio senza il percorso.", "The text contains a local path. Select a passage without the path.")
         }
     }
 }
@@ -106,6 +126,37 @@ extension InterfaceText {
         case .block: self(.fullWidth)
         case .left: self(.placeLeft)
         case .right: self(.placeRight)
+        }
+    }
+
+    func aiError(_ error: Error) -> String {
+        if let article = error as? ArticleError { return articleError(article) }
+        if error is ArticleAICredentials.Failure { return self(.keychainFailure) }
+        if let local = error as? LocalAIError {
+            switch local {
+            case .credential, .inferenceKeyRequired: return self(.aiCredential)
+            case .modelUnavailable: return self(.aiModelUnavailable)
+            case .timedOut: return self(.aiTimeout)
+            case .contextExceeded: return self(.aiInputTooLarge)
+            case .invalidResponse: return self(.aiInvalidResponse)
+            default: return self(.aiFailed)
+            }
+        }
+        if let remote = error as? RemoteAIError {
+            switch remote {
+            case .credential: return self(.aiCredential)
+            case .model: return self(.aiModelUnavailable)
+            case .timedOut: return self(.aiTimeout)
+            case .invalidResponse: return self(.aiInvalidResponse)
+            case .contextExceeded: return self(.aiInputTooLarge)
+            default: return self(.aiFailed)
+            }
+        }
+        switch error as? DraftAIError {
+        case .invalidDraft: return self(.aiInvalidResponse)
+        case .requestTooLarge: return self(.aiInputTooLarge)
+        case .privateText: return self(.correctionPrivateText)
+        default: return self(.aiFailed)
         }
     }
 

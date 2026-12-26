@@ -5,12 +5,12 @@ import Foundation
 
 package enum LocalAIError: Error, Equatable {
     case unavailable, timedOut, cloudActive, cloudStatusUnavailable, modelUnavailable, invalidResponse
-    case insufficientMemory, serverFailure, credential, inferenceKeyRequired, contextExceeded, visionUnavailable
+    case insufficientMemory, serverFailure, credential, inferenceKeyRequired, contextExceeded
 }
 
 protocol ArticleAIClient: Sendable {
     var limits: LocalAILimits { get }
-    func complete(model: String, instructions: String, input: String, images: [SafeDraftImage], schema: AIResponseSchema) async throws -> String
+    func complete(model: String, instructions: String, input: String, schema: AIResponseSchema) async throws -> String
 }
 
 protocol LocalAIModelClient: ArticleAIClient {

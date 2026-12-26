@@ -2,7 +2,7 @@
 
 ## Italiano
 
-Filament Lab è un'app macOS gratuita e open source per archiviare stampe 3D. La Review di M2 aggiunge editor visuale, foto con didascalia, anteprima e PDF con scheda tecnica. Archivio, importazione, editor e backup funzionano offline. La generazione di bozze AI è facoltativa e parte dal testo locale.
+Filament Lab è un'app macOS gratuita e open source per archiviare stampe 3D. La Review di M2 aggiunge editor visuale, foto con didascalia, anteprima e PDF con scheda tecnica. Archivio, importazione, editor e backup funzionano offline. Bozze e correzioni AI sono facoltative. Configura i percorsi testuali separati nelle schede **AI locale** e **AI cloud** di Impostazioni.
 
 [Stato](#1-stato) · [Primo avvio](#2-primo-avvio) · [Sviluppo](#3-sviluppo)
 
@@ -28,7 +28,7 @@ La Review è firmata ad hoc, senza notarizzazione, e genera ZIP, DMG e checksum 
 
 ## English
 
-Filament Lab is a free and open-source macOS app for archiving 3D prints. The M2 Review build adds a visual editor, captioned photos, and preview and PDF export with a technical sheet. Archive, import, editing, and backup work offline. AI drafting is optional and defaults to local text.
+Filament Lab is a free and open-source macOS app for archiving 3D prints. The M2 Review build adds a visual editor, captioned photos, and preview and PDF export with a technical sheet. Archive, import, editing, and backup work offline. AI drafting and proofreading are optional. Configure the text-only routes separately under **Local AI** and **Cloud AI** in Settings.
 
 [Status](#1-status) · [Getting started](#2-getting-started) · [Development](#3-development)
 

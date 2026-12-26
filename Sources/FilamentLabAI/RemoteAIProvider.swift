@@ -16,8 +16,6 @@ package enum RemoteAIProvider: String, CaseIterable, Sendable, Identifiable {
         }
     }
 
-    package var supportsImages: Bool { self != .grok }
-
     package var host: String {
         switch self {
         case .openAI: "api.openai.com"
