@@ -106,30 +106,30 @@ I lettori producono rapporti e candidati in memoria con limiti, senza modificare
 
 M1.1 consegna un archivio manuale funzionante, anche per lo storico. M1.2 aggiunge estrazione e conferma dei metadati. M2 aggiunge il flusso editoriale completo e la prima versione distribuibile proposta. M3 aggiunge il blog e la landing. M4 consegna il confronto, su cui si può decidere se investire in P1. Ogni incremento prevede build e collaudo in un profilo isolato con dati sintetici. Valutare CI di volta in volta quando una verifica locale equivalente è insufficiente.
 
-### M1 · App indipendente, archivio e importazione
+### C1 · App indipendente, archivio e importazione
 
-- **Stato e dipendenze** — Implementata e pronta per la revisione del progettista sul ramo locale `milestone/1-archive-import`. Checkpoint previsto `milestone/C1`, versione `0.1.0` (+0.1.0 da `0.0.0`). La Review Apple Silicon di M1 completa accede all'archivio della Review M1.1. Il progettista eseguirà il collaudo manuale prima della chiusura.
+- **Chiusura** — Il progettista ha confermato il collaudo della Review completa e approvato l'implementazione al commit `dd5d31531fe82ea1c84759ed48896442dafd99f1`. Filament Lab `0.1.0` consegna archivio offline con foto, allegati, metadati con provenienza e backup con ripristino. La Review Apple Silicon riapre l'archivio di M1.1. I tag di chiusura sono `milestone/C1` e `v0.1.0`. M2 resta la prima milestone candidata a una GitHub Release.
 - **Rischi e limiti comuni** — Distribuzione esterna subordinata al collaudo di piattaforma e all'approvazione. Rimandare a P2 rendering, preview 3D interattiva, calcolo di ingombri globali e volumi, convalida mesh completa e interpretazione avanzata delle traiettorie. Il controllo delle stampanti è fuori perimetro.
 - **Documenti** — `README.md`, `ISTRUZIONI.md`, `INSTRUCTIONS.md`, `SECURITY_MODEL.md`, `MAP.md`, `AGENTS.md`, `LICENSE`, `PLAN.md` e quick start desktop se utile.
 
 #### M1.1 · Archivio e inserimento manuale
 
-- **Stato** — Accettata con riserva al commit `ccd19b944546f393d56462835b142b5e86477b09`, mantenuto sul ramo M1. Il progettista ha autorizzato M1.2 e rinviato il collaudo manuale interattivo alla Review di M1 completa.
+- **Stato** — Implementazione conservata al commit `ccd19b944546f393d56462835b142b5e86477b09`. Il progettista aveva rinviato il collaudo manuale interattivo fino alla Review di M1 completa e ne ha poi confermato l'esito.
 - **Attività** — Scaffold SwiftPM, configurazione validata, identità e icone Filament Lab e Review, archivio SwiftData e modale di inserimento manuale con foto selezionate. Ricerca e filtri, archiviazione e ripristino, backup e ripristino dei dati e delle foto già gestiti.
 - **Accettazione** — Offline si creano due tentativi dello stesso modello su stampanti diverse, uno fallito, e una stampa storica solo foto. Dopo la riapertura, annotazioni e campi ignoti conservano i loro stati, ricerca e filtri ritrovano le voci e il ripristino dopo archiviazione conserva i legami. Un backup ripristinato in un profilo isolato conserva i record e gli hash delle foto.
 - **Test** — Persistenza e relazioni, annullamento della modale, ricerca e filtri, backup corrotto, ripristino e permessi. Smoke offline, lingua IT/EN e tema chiaro/scuro.
 - **Collaudo manuale** — Avviare il pacchetto arm64 fuori dal checkout, inserire e riaprire i casi con dati sintetici, verificare tastiera e leggibilità, ripristinare il backup in una destinazione isolata.
-- **Esiti** — Otto test Swift Testing superati, inclusi persistenza, ripristino con gli stessi byte delle foto e rollback su input non valido. Su macOS 27.3.1 Apple Silicon sono verificati checksum, firma, contenuto dello ZIP e avvio del binario arm64 estratto con container di collaudo separato e senza socket di rete. Il collaudo interattivo di modale, selettori, tastiera, IT/EN e temi rimane da completare dopo l'indisponibilità dell'automazione desktop. macOS 14, Intel e build universal restano da collaudare.
+- **Esiti** — Otto test Swift Testing superati, inclusi persistenza, ripristino con gli stessi byte delle foto e rollback su input non valido. Su macOS 27.3.1 Apple Silicon sono verificati checksum, firma, contenuto dello ZIP e avvio del binario arm64 estratto con container di collaudo separato e senza socket di rete. Il riscontro interattivo è quello del progettista sulla Review completa. macOS 14, Intel e build universal restano da collaudare.
 
 #### M1.2 · Importazione e metadati dei formati osservati
 
-- **Stato** — Implementata sul ramo locale M1. Review `0.1.0` completa per il collaudo del progettista.
+- **Stato** — Implementata e approvata sulla Review `0.1.0` di M1 completa.
 - **Attività** — Aggiungere import e conferma dalla stessa modale, conservazione e dedup degli originali, provenienza e override manuali. Supportare riconoscimento e metadati di base per STL binario, OBJ, GLB 2.0 e JPEG, profili dei progetti 3MF Creality Print e stime e setpoint espliciti del G-code Cura/Marlin. Estendere backup e ripristino agli originali importati.
 - **Accettazione** — Un archivio creato in M1.1 riapre e accetta nuovi allegati mantenendo i dati. Fixture sintetiche per ogni formato mostrano ruolo, campi disponibili, assenze e limiti. Un 3MF non affettato lascia durata e consumo vuoti, un 3MF generico espone il tipo e i metadati core supportati e un G-code con stime le distingue dai valori misurati. Un conflitto resta visibile dopo la correzione. File incompleti o sconosciuti ricevono un esito comprensibile. Reimport degli stessi byte mantiene un originale e più collegamenti. Il backup include gli originali con verifica degli hash al ripristino.
 - **Test** — Header e layout binari, CRC e budget, path e link, XML/JSON, varianti, provenienza, file troncati, deduplicazione, annullamento, errore di scrittura e compatibilità dello schema da M1.1.
 - **Collaudo manuale** — Importare una selezione sintetica dal pannello macOS, correggere un conflitto, annullare un import in corso e ripristinare un archivio con allegati. Campioni personali solo per verifiche locali isolate. Registrare versione macOS e architettura effettivamente collaudate.
 - **Esiti automatici** — 18 test superati, inclusi gli 8 test di M1.1. Copertura dei formati osservati con fixture sintetiche, ZIP/CRC e limiti, conflitti, conferma, annullamento, rollback, deduplica, riapertura di uno store V1 e ripristino di backup v1 e v2. Verifica separata in sola lettura sui 22 campioni riconosciuti, con gli stessi SHA-256 dei 29 file di `example/` prima e dopo.
-- **Esiti pacchetto** — Apple Silicon, macOS 27.3.1. Verificati ZIP, SHA-256, firma ad hoc, target minimo 14, contenuto, entitlements e avvio fuori checkout in un container isolato senza socket di rete. Il collaudo interattivo di M1.1 e M1.2 è da fare dal progettista sulla Review completa. Mac con macOS 14, Intel e build universal restano da collaudare.
+- **Esiti pacchetto** — Apple Silicon, macOS 27.3.1. Verificati ZIP, SHA-256, firma ad hoc, target minimo 14, contenuto, entitlements e avvio fuori checkout in un container isolato senza socket di rete. Il progettista ha confermato che la Review completa funziona nel suo collaudo interattivo. Mac con macOS 14, Intel e build universal restano da collaudare.
 
 ### M2 · Editor, foto, AI e scheda tecnica
 
