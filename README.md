@@ -2,36 +2,52 @@
 
 ## Italiano
 
-Filament Lab è un progetto gratuito e open source per macOS. Riunisce un archivio personale di stampe 3D, un laboratorio per confrontare i tentativi e un editor per pubblicare articoli sui propri modelli.
+Filament Lab è un'app macOS gratuita e open source per archiviare stampe 3D. La build Review M1.1 registra modelli e tentativi con inserimento manuale, fotografie e parametri facoltativi. Include ricerca, filtri, archiviazione e backup offline.
 
 [Stato](#1-stato) · [Primo avvio](#2-primo-avvio) · [Sviluppo](#3-sviluppo)
 
 ### 1. Stato
 
-Baseline `0.0.0`, licenza [Apache-2.0](LICENSE). M0 ha studiato i formati di stampa e il riuso dei componenti di Dream Atlas. M1.1 prevede un archivio offline con inserimento manuale, foto e backup. Il primo obiettivo di collaudo è Apple Silicon con deployment target macOS 14.
+Versione di collaudo `0.1.0`, licenza [Apache-2.0](LICENSE). Prima Review per Apple Silicon, deployment target macOS 14. L'estrazione dai file di stampa, la comparazione dedicata e il flusso editoriale appartengono alle milestone successive.
 
 ### 2. Primo avvio
 
-La baseline è documentale. Installazione e istruzioni di avvio arriveranno con la prima build Review. I campioni di studio restano locali e le future prove automatiche useranno dati sintetici. Il [manuale italiano](ISTRUZIONI.md) descrive il percorso della prima build.
+Aprire **Filament Lab Review** e scegliere **Nuova stampa**. Inserire un modello o selezionarne uno esistente, aggiungere un tentativo e le eventuali fotografie, poi salvare. I campi mancanti restano sconosciuti. Preferenze di lingua e tema si regolano da **Impostazioni**. Per installazione, filtri, archivio e ripristino consultare il [manuale italiano](ISTRUZIONI.md).
 
 ### 3. Sviluppo
 
-Il progetto adotta Swift 6, SwiftPM, SwiftUI e SwiftData. Comandi di build, test e packaging saranno verificati e documentati con M1.1. Consultare il [piano](PLAN.md), la [mappa](MAP.md), il [modello di sicurezza](SECURITY_MODEL.md) e le [regole operative](AGENTS.md).
+Servono Xcode con Swift 6 e macOS. Il progetto usa SwiftPM, SwiftUI e SwiftData. Eseguire i test e generare il pacchetto Review con:
+
+```sh
+CLANG_MODULE_CACHE_PATH="$PWD/.build/clang-cache" swift test --build-system native --disable-sandbox \
+  --cache-path .build/swiftpm-cache --config-path .build/swiftpm-config --security-path .build/swiftpm-security
+bash scripts/build-review.sh
+```
+
+La Review è firmata ad hoc, senza notarizzazione, e genera ZIP e checksum SHA-256 per il collaudo locale. La configurazione è in [app.config.json](Sources/FilamentLab/Resources/app.config.json). Consultare il [piano](PLAN.md), la [mappa](MAP.md), il [modello di sicurezza](SECURITY_MODEL.md) e le [regole operative](AGENTS.md).
 
 ## English
 
-Filament Lab is a free and open-source macOS project. It brings together a personal 3D print archive, a workspace for comparing print attempts, and an editor for publishing articles about your models.
+Filament Lab is a free and open-source macOS app for archiving 3D prints. The M1.1 Review build records models and attempts with manual entry, photographs, and optional settings. It includes offline search, filters, archiving, and backups.
 
 [Status](#1-status) · [Getting started](#2-getting-started) · [Development](#3-development)
 
 ### 1. Status
 
-Baseline `0.0.0`, under the [Apache-2.0 license](LICENSE). M0 studied print formats and potential reuse of Dream Atlas components. M1.1 plans an offline archive with manual entry, photos, and backup. The first review build targets Apple Silicon, with macOS 14 as its deployment target.
+Review version `0.1.0`, under the [Apache-2.0 license](LICENSE). This first Review build targets Apple Silicon, with macOS 14 as its deployment target. Print file metadata extraction, dedicated comparisons, and the editorial workflow are planned for later milestones.
 
 ### 2. Getting started
 
-This baseline contains project documentation. Installation and launch instructions will come with the first Review build. Study samples stay local and automated checks will use synthetic data. See the [English user guide](INSTRUCTIONS.md) for the first build's planned workflow.
+Open **Filament Lab Review** and choose **New print**. Create or select a model, add an attempt and optional photographs, then save. Missing fields remain unknown. Change language and appearance in **Settings**. For installation, filters, archiving, and restore, see the [English user guide](INSTRUCTIONS.md).
 
 ### 3. Development
 
-The project adopts Swift 6, SwiftPM, SwiftUI, and SwiftData. Build, test, and packaging commands will be verified and documented in M1.1. See the [roadmap](PLAN.md), [repository map](MAP.md), [security model](SECURITY_MODEL.md), and [operating instructions](AGENTS.md).
+Requires Xcode with Swift 6 and macOS. The project uses SwiftPM, SwiftUI, and SwiftData. Run the tests and create the Review package with:
+
+```sh
+CLANG_MODULE_CACHE_PATH="$PWD/.build/clang-cache" swift test --build-system native --disable-sandbox \
+  --cache-path .build/swiftpm-cache --config-path .build/swiftpm-config --security-path .build/swiftpm-security
+bash scripts/build-review.sh
+```
+
+The Review build is ad hoc signed, without notarization, and produces a ZIP and SHA-256 checksum for local testing. See [app.config.json](Sources/FilamentLab/Resources/app.config.json) for configuration. See the [roadmap](PLAN.md), [repository map](MAP.md), [security model](SECURITY_MODEL.md), and [operating instructions](AGENTS.md).

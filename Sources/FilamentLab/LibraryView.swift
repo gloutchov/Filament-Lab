@@ -1,0 +1,254 @@
+import SwiftUI
+import FilamentLabCore
+import FilamentLabStorage
+
+struct LibraryView: View {
+    let library: LibraryState
+    let text: InterfaceText
+    @State private var filter = ArchiveFilter()
+    @State private var selectedID: UUID?
+    @State private var sheet: EntrySheet?
+    @State private var backupFile: BackupFile?
+    @State private var exporting = false
+    @State private var importing = false
+    @State private var validatingBackup = false
+    @State private var pendingRestore: RestorePreview?
+    @State private var confirmingRestore = false
+    @State private var editingModel: PrintModel?
+
+    private var groupedAttempts: [UUID: [PrintAttempt]] {
+        Dictionary(grouping: library.attempts, by: \.modelID)
+    }
+
+    private var shownModels: [PrintModel] {
+        let groups = groupedAttempts
+        return library.models.filter { filter.matches($0, attempts: groups[$0.id] ?? []) }
+    }
+
+    var body: some View {
+        Group {
+            if let error = library.startupError {
+                ContentUnavailableView(text(.archiveUnavailable),
+                                       systemImage: "externaldrive.badge.exclamationmark",
+                                       description: Text(text.error(error)))
+                    .frame(minWidth: 480, minHeight: 300)
+            } else {
+                navigation
+            }
+        }
+        .frame(minWidth: 780, minHeight: 570)
+        .sheet(item: $sheet) { entry in
+            AttemptEditor(entry: entry, models: library.models.filter { !$0.archived }, text: text,
+                          configuration: library.config) { model, attempt, photos in
+                try library.save(model, attempt, photos)
+                filter = ArchiveFilter()
+                if model.archived || attempt.archived { filter.scope = .all }
+                selectedID = model.id
+            }
+        }
+        .sheet(item: $editingModel) { model in
+            ModelEditor(model: model, text: text) { changed in
+                guard let store = library.store else { throw ArchiveError.unavailable }
+                try store.update(changed)
+                try library.reload()
+                library.activity = .saved
+            }
+        }
+        .fileExporter(isPresented: $exporting, document: backupFile, contentType: BackupFile.type,
+                      defaultFilename: "Filament-Lab") { result in
+            backupFile = nil
+            library.record { _ = try result.get(); library.activity = .exported }
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [BackupFile.type, .data], onCompletion: prepare)
+        .alert(text(.restoreArchiveTitle), isPresented: $confirmingRestore,
+               presenting: pendingRestore) { preview in
+            Button(text(.cancel), role: .cancel) { pendingRestore = nil }
+            Button(text(.restore), role: .destructive) {
+                library.record {
+                    guard let store = library.store else { throw ArchiveError.unavailable }
+                    try store.restore(preview)
+                    try library.reload()
+                    selectedID = nil
+                    filter = ArchiveFilter()
+                    library.activity = .restored
+                }
+                pendingRestore = nil
+            }
+        } message: { preview in
+            Text(text(.restoreConfirmation))
+            + Text("\n\(preview.models) " + text(.models)
+                   + " · \(preview.attempts) " + text(.attempts)
+                   + " · \(preview.photos) " + text(.photoCountUnit))
+        }
+        .alert(text(.operationFailed), isPresented: Binding(
+            get: { library.issue != nil }, set: { if !$0 { library.issue = nil } }
+        )) {
+            Button(text(.close)) { library.issue = nil }
+        } message: {
+            if let error = library.issue { Text(text.error(error)) }
+        }
+    }
+
+    private var navigation: some View {
+        NavigationSplitView {
+            VStack(spacing: 0) {
+                Picker(text(.archive), selection: $filter.scope) {
+                    ForEach(ArchiveScope.allCases) { scope in Text(text.scope(scope)).tag(scope) }
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .padding(10)
+
+                List(selection: $selectedID) {
+                    ForEach(shownModels) { model in
+                        Label(model.title, systemImage: model.archived ? "archivebox" : "cube")
+                            .tag(model.id)
+                    }
+                }
+                .listStyle(.sidebar)
+                Divider()
+                Text(shownModels.count.formatted() + " " + text(.visibleModels))
+                    .font(.caption).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(10)
+            }
+            .navigationTitle(text(.archive))
+            .navigationSplitViewColumnWidth(min: 200, ideal: 246)
+            .searchable(text: $filter.query, placement: .sidebar, prompt: text(.searchArchive))
+        } detail: {
+            VStack(spacing: 0) {
+                if let model = shownModels.first(where: { $0.id == selectedID }) {
+                    ModelDetail(model: model, attempts: filter.visible(groupedAttempts[model.id] ?? [], for: model),
+                                library: library, text: text,
+                                add: { sheet = EntrySheet(modelID: model.id) },
+                                editModel: { editingModel = model },
+                                editAttempt: { attempt in
+                        library.record {
+                            let photos = try library.store?.photos(for: attempt.id) ?? []
+                            sheet = EntrySheet(modelID: model.id, model: model, attempt: attempt, photos: photos)
+                        }
+                    })
+                } else {
+                    landing
+                }
+                if library.usedFallback {
+                    Text(text(.configurationFallback))
+                        .foregroundStyle(.secondary).font(.caption).padding(8)
+                }
+                if validatingBackup {
+                    ProgressView(text(.checkingTheBackup))
+                        .controlSize(.small).padding(10)
+                }
+                if let activity = library.activity {
+                    Divider()
+                    activityMessage(activity).frame(maxWidth: .infinity, alignment: .leading).padding(10)
+                }
+            }
+            .navigationTitle("Filament Lab")
+            .toolbar {
+                ToolbarItem {
+                    Button { sheet = EntrySheet(modelID: nil) } label: {
+                        Label(text(.newPrint), systemImage: "plus")
+                    }
+                    .keyboardShortcut("n")
+                    .help(text(.newPrint))
+                }
+                ToolbarItem {
+                    Menu {
+                        Button(text(.exportBackup)) { exportBackup() }
+                        Button(text(.restoreFromBackup)) { importing = true }
+                    } label: {
+                        Label(text(.backup), systemImage: "externaldrive")
+                    }
+                    .disabled(validatingBackup)
+                }
+                ToolbarItem { filters }
+            }
+        }
+    }
+
+    private var landing: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "shippingbox")
+                .font(.system(size: 48, weight: .light))
+                .foregroundStyle(Color.accentColor)
+                .accessibilityHidden(true)
+            Text(library.models.isEmpty ? text(.addYourFirstPrint) :
+                    text(.selectAModel))
+                .font(.title2.weight(.semibold))
+            if library.models.isEmpty {
+                Button(text(.newPrint)) { sheet = EntrySheet(modelID: nil) }
+                    .buttonStyle(.borderedProminent)
+            } else if shownModels.isEmpty {
+                Text(text(.noModelsMatchTheseFilters))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var filters: some View {
+        FilterButton(filter: $filter, text: text)
+    }
+
+    private func activityMessage(_ activity: LibraryState.Activity) -> some View {
+        let label = switch activity {
+        case .saved: text(.changesSaved)
+        case .exported: text(.backupExported)
+        case .restored: text(.archiveRestored)
+        }
+        return Label(label, systemImage: "checkmark.circle").font(.caption).foregroundStyle(.secondary)
+    }
+
+    private func exportBackup() {
+        library.record {
+            guard let store = library.store else { throw ArchiveError.unavailable }
+            backupFile = try BackupFile(bytes: store.backup())
+            exporting = true
+        }
+    }
+
+    private func prepare(_ result: Result<URL, Error>) {
+        library.record {
+            let url = try result.get()
+            let config = library.config
+            validatingBackup = true
+            Task {
+                defer { validatingBackup = false }
+                do {
+                    pendingRestore = try await Task.detached {
+                        try RestorePreview.read(url, configuration: config)
+                    }.value
+                    confirmingRestore = true
+                } catch { library.issue = error }
+            }
+        }
+    }
+}
+
+private struct FilterButton: View {
+    @Binding var filter: ArchiveFilter
+    let text: InterfaceText
+    @State private var show = false
+
+    var body: some View {
+        Button { show.toggle() } label: {
+            Label(text(.filters), systemImage: "line.3.horizontal.decrease")
+        }
+        .popover(isPresented: $show) {
+            Form {
+                TextField(text(.printer), text: $filter.printer)
+                TextField(text(.material), text: $filter.material)
+                Picker(text(.outcome), selection: $filter.outcome) {
+                    Text(text(.any)).tag(nil as PrintOutcome?)
+                    ForEach(PrintOutcome.allCases) { value in Text(text.outcome(value)).tag(Optional(value)) }
+                }
+                Button(text(.clearTheseFilters)) {
+                    filter.printer = ""
+                    filter.material = ""
+                    filter.outcome = nil
+                }
+            }
+            .padding(18).frame(width: 320)
+        }
+    }
+}

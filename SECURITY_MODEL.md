@@ -2,36 +2,40 @@
 
 ## Italiano
 
-La baseline documenta i confini attuali del progetto e le verifiche di sicurezza previste per l'archivio.
+La build Review M1.1 gestisce dati e foto dell'archivio in locale.
 
-[Baseline](#1-baseline) · [Archivio e backup](#2-archivio-e-backup) · [Rete e verifiche](#3-rete-e-verifiche)
+[Archivio](#1-archivio) · [Foto e backup](#2-foto-e-backup) · [Rete e verifiche](#3-rete-e-verifiche)
 
-### 1. Baseline
+### 1. Archivio
 
-`example/` e `.local/` sono esclusi da Git. Gli ignore coprono anche le estensioni comuni di foto, modelli e file di stampa. Prima di ogni commit si verificano anche i file effettivamente tracciati e in staging. Le prove e i pacchetti useranno risorse sintetiche o asset del progetto espressamente approvati.
+La Review ha un bundle ID e un container App Sandbox distinti. La radice dell'archivio è verificata come directory privata di proprietà dell'utente. Il lock impedisce due scrittori e SQLite/SwiftData usa uno store locale senza CloudKit. L'app controlla i file principali e i sidecar dello store, rifiuta i link e usa transazioni per salvataggi e ripristini. L'inserimento annullato resta nella bozza.
 
-### 2. Archivio e backup
+### 2. Foto e backup
 
-In M1.1 l'app avrà una radice privata e distinta per la Review. Le foto entreranno tramite selezione esplicita, con validazione e limiti di byte e pixel. Il ripristino dovrà validare schema, percorsi e integrità del contenuto prima di sostituire l'archivio, con conferma esplicita e un punto di ritorno. Dati e backup resteranno locali e leggibili dall'utente, secondo i permessi del filesystem.
+Il pannello macOS concede accesso solo ai file selezionati. Le letture rifiutano file non regolari e collegamenti simbolici finali e misurano i byte. Image I/O verifica formato, numero di immagini e dimensioni prima di creare una miniatura. I limiti iniziali sono 16 MiB e 60 megapixel per foto, 12 foto per tentativo e 128 MiB per file di backup. Il budget di archivio riserva spazio per metadati e serializzazione. La configurazione viene validata all'avvio e, se corrotta o mancante, l'interfaccia segnala l'uso dei valori predefiniti.
+
+Il ripristino accetta una struttura versionata senza percorsi di estrazione, verifica hash e relazioni, mostra i conteggi e chiede conferma. Prima della transazione salva un backup di recupero locale. Gli SHA-256 controllano l'integrità dei byte e non autenticano la provenienza del backup. Originali e backup possono contenere dati personali e metadati fotografici e restano leggibili al proprietario. Usare una destinazione privata.
 
 ### 3. Rete e verifiche
 
-Il flusso di archivio è progettato per l'uso offline. Configurazioni personali e credenziali appartengono al profilo locale e al Keychain quando saranno introdotte le integrazioni. I controlli previsti includono limiti dei file, rifiuto dei collegamenti e dei percorsi non autorizzati, annullamento senza modifiche alla libreria e rifiuto di backup corrotti prima del ripristino. I file di stampa sono input inerti. Per stato, limiti e consenso alla rete consultare il [piano](PLAN.md).
+Il pacchetto Review abilita App Sandbox e la sola selezione utente di file in lettura/scrittura. In M1.1 l'app opera offline. Gli errori mostrati usano messaggi generici senza percorsi e l'app non registra contenuti dell'archivio. I test sintetici coprono persistenza, lock, link, convalida foto, annullamento di transazioni e backup corrotto. Campioni e note locali sono esclusi da Git e dai pacchetti. Per piattaforme, limiti residui e integrazioni future consultare il [piano](PLAN.md).
 
 ## English
 
-This baseline records the project's current boundaries and the planned archive security checks.
+The M1.1 Review build stores archive records and photos locally.
 
-[Baseline](#4-baseline) · [Archive and backups](#5-archive-and-backups) · [Network and verification](#6-network-and-verification)
+[Archive](#4-archive) · [Photos and backups](#5-photos-and-backups) · [Network and verification](#6-network-and-verification)
 
-### 4. Baseline
+### 4. Archive
 
-`example/` and `.local/` are excluded from Git. Ignore rules also cover common photo, model, and print file extensions. Each commit is preceded by a check of the actual tracked and staged files. Tests and packages will use synthetic resources or expressly approved project assets.
+The Review build has a separate bundle ID and App Sandbox container. The archive root must be a private directory owned by the user. A lock prevents multiple writers and SQLite/SwiftData uses a local store with CloudKit disabled. The app checks store files and sidecars, rejects links, and uses transactions for saves and restores. Cancelling manual entry discards the draft.
 
-### 5. Archive and backups
+### 5. Photos and backups
 
-In M1.1 the app will use a private archive root, separate from the Review build's root. Photos will come from explicit selection, with validation and byte and pixel limits. Restore must validate the schema, paths, and content integrity before replacing an archive, with explicit confirmation and a recovery point. Data and backups will remain local and readable by the user under filesystem permissions.
+The macOS picker grants access to selected files. Reads reject non-regular files and final symlinks and count bytes. Image I/O checks format, image count, and dimensions before creating a thumbnail. Initial limits are 16 MiB and 60 megapixels per photo, 12 photos per attempt, and 128 MiB per backup file. The archive budget reserves space for metadata and serialization. Configuration is validated at launch. The app indicates when missing or corrupt configuration causes it to use defaults.
+
+Restore accepts a versioned structure with no extraction paths, verifies hashes and relationships, shows counts, and asks for confirmation. It writes a local recovery backup before the transaction. SHA-256 checks byte integrity and does not authenticate backup provenance. Originals and backups may contain personal data and photo metadata and remain readable by the owner. Use a private destination.
 
 ### 6. Network and verification
 
-The archive workflow is designed for offline use. Personal settings and credentials belong in the local profile and Keychain when integrations are introduced. Planned checks cover file limits, rejecting links and unauthorized paths, cancellation without changes to the archive, and rejecting corrupt backups before restore. Print files are inert input. See the [roadmap](PLAN.md) for status, limits, and network consent.
+The Review package enables App Sandbox and user-selected read/write file access. In M1.1 the app operates offline. User-facing errors omit paths and the app does not log archive content. Synthetic tests cover persistence, locking, links, photo validation, transaction rollback, and corrupt backups. Samples and local notes are excluded from Git and packages. See the [roadmap](PLAN.md) for platforms, limitations, and future integrations.

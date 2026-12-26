@@ -2,44 +2,62 @@
 
 ## Italiano
 
-Questa mappa descrive la baseline documentale.
+Mappa della build Review M1.1.
 
 ```text
 Filament-Lab/
-|-- .gitignore       # Esclusioni di campioni, originali e stato locale
-|-- AGENTS.md        # Regole operative e approvazioni
-|-- README.md        # Presentazione del progetto
-|-- ISTRUZIONI.md    # Manuale in italiano
-|-- INSTRUCTIONS.md  # Manuale in inglese
-|-- SECURITY_MODEL.md # Confini e verifiche di sicurezza
-|-- MAP.md           # Mappa del repository
-|-- PLAN.md          # Studio M0 e roadmap
-|-- LICENSE          # Apache License 2.0
-|-- VERSION          # Versione della baseline
-|-- example/         # Campioni locali esclusi da Git
-`-- .local/          # Inventario M0 e materiale locale esclusi da Git
+|-- Package.swift              # Target SwiftPM, Swift 6, macOS 14
+|-- Sources/
+|   |-- FilamentLabCore/       # Modelli, tentativi, filtri, configurazione validata
+|   |-- FilamentLabStorage/    # SwiftData, lock, lettura foto, backup
+|   `-- FilamentLab/           # App SwiftUI, modali, localizzazione e risorse
+|-- Tests/FilamentLabTests/    # Test sintetici per dominio, storage e backup
+|-- config/                   # Info.plist ed entitlements per Review
+|-- scripts/                  # Disegno icona e packaging ZIP arm64
+|-- README.md                 # Avvio e sviluppo
+|-- ISTRUZIONI.md               # Manuale italiano
+|-- INSTRUCTIONS.md            # Manuale inglese
+|-- SECURITY_MODEL.md         # Dati, foto, backup e permessi
+|-- PLAN.md                    # C0 e roadmap
+|-- AGENTS.md                  # Regole operative e approvazioni
+|-- MAP.md                     # Mappa del repository
+|-- LICENSE                    # Apache License 2.0
+|-- VERSION                    # Versione canonica
+|-- .gitignore                 # Esclusioni locali e build
+|-- .build/                    # Cache di build, ignorata
+|-- example/                   # Campioni locali, ignorati
+`-- .local/                    # Nota M0 e verifiche locali, ignorate
 ```
 
-In M1.1 verranno introdotti i moduli applicativi, la configurazione, i test sintetici e il packaging Review.
+`Sources/FilamentLab/Resources/app.config.json` è la configurazione canonica. Il packaging Review copia solo binario, configurazione, icona e licenza. Dati di avvio e backup sono esterni al repository.
 
 ## English
 
-This map describes the documentation baseline.
+Repository map for the M1.1 Review build.
 
 ```text
 Filament-Lab/
-|-- .gitignore       # Exclusions for samples, originals, and local state
-|-- AGENTS.md        # Operating instructions and approvals
-|-- README.md        # Project overview
-|-- ISTRUZIONI.md    # Italian user guide
-|-- INSTRUCTIONS.md  # English user guide
-|-- SECURITY_MODEL.md # Security boundaries and checks
-|-- MAP.md           # Repository map
-|-- PLAN.md          # M0 study and roadmap
-|-- LICENSE          # Apache License 2.0
-|-- VERSION          # Baseline version
-|-- example/         # Local samples excluded from Git
-`-- .local/          # M0 inventory and other Git-excluded local material
+|-- Package.swift              # SwiftPM targets, Swift 6, macOS 14
+|-- Sources/
+|   |-- FilamentLabCore/       # Models, attempts, filters, validated configuration
+|   |-- FilamentLabStorage/    # SwiftData, locking, photo reader, backup
+|   `-- FilamentLab/           # SwiftUI app, sheets, localization, resources
+|-- Tests/FilamentLabTests/    # Synthetic domain, storage, and backup tests
+|-- config/                   # Review Info.plist and entitlements
+|-- scripts/                  # Icon renderer and arm64 ZIP packaging
+|-- README.md                 # Getting started and development
+|-- ISTRUZIONI.md               # Italian user guide
+|-- INSTRUCTIONS.md            # English user guide
+|-- SECURITY_MODEL.md         # Data, photos, backups, and permissions
+|-- PLAN.md                    # C0 and roadmap
+|-- AGENTS.md                  # Operating instructions and approvals
+|-- MAP.md                     # Repository map
+|-- LICENSE                    # Apache License 2.0
+|-- VERSION                    # Canonical version
+|-- .gitignore                 # Local and build exclusions
+|-- .build/                    # Git-ignored build cache
+|-- example/                   # Git-ignored local samples
+`-- .local/                    # Git-ignored M0 notes and local checks
 ```
 
-M1.1 will introduce the app modules, configuration, synthetic tests, and Review packaging.
+`Sources/FilamentLab/Resources/app.config.json` is the canonical configuration. Review packaging copies only the binary, configuration, icon, and license. Runtime data and backups live outside the repository.

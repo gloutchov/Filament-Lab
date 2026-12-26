@@ -1,15 +1,15 @@
 # Filament Lab · Piano di sviluppo
 
-## M0 · Fattibilità e progettazione
+## C0 · Fattibilità e progettazione
 
-**Stato** — Studio approvato nella sostanza e aggiornato con le correzioni richieste. La formalizzazione di `C0` resta al bootstrap autorizzato.  
-**Obiettivo** — Ricavare dai campioni la prima compatibilità reale, valutare il riuso e definire una prima versione macOS utilizzabile anche offline.  
-**Dipendenze** — Snapshot locale Dream Atlas `v0.23.0`, campioni locali e documentazione dei formati.  
-**Branch, versione e checkpoint** — Studio locale precedente al bootstrap. Nessun branch o incremento di versione in M0. A bootstrap autorizzato, includere lo studio approvato nella baseline di `main` e verificare sul remoto il checkpoint `milestone/C0` prima di aprire il branch M1.  
-**Attività e criteri** — Confrontare checkout e tag, collegare le scelte di riuso ai sorgenti, censire tutti i file, distinguere metadati da misure, definire flusso, confini di sicurezza e milestone con verifiche ripetibili. La revisione del progettista chiude lo studio.  
-**Verifiche** — Lettura statica del tag, inventario con SHA-256, lettura di intestazioni e struttura, controlli ZIP/CRC sui due 3MF e confronto dell'inventario iniziale e finale. Esclusioni Git verificate in un repository temporaneo senza commit.  
-**Documenti** — `PLAN.md`, `.gitignore` e nota locale `.local/M0-inventario-campioni.md`. Bootstrap, licenza e documenti operativi completi alla prima milestone applicativa.  
-**Rischi e limiti** — Campione limitato a due versioni di Creality Print e un profilo Cura per Carv. Nessun test eseguibile dell'app, collaudo hardware o verifica runtime su macOS 14 in M0.
+- **Stato** — Completata. Baseline documentale `0.0.0` approvata. `main` e checkpoint annotato `milestone/C0` verificati sul repository privato allo stesso commit `3ee49aeac83d953b5d5f12b86bb3455873707f5b`.
+- **Obiettivo** — Ricavare dai campioni la prima compatibilità reale, valutare il riuso e definire una prima versione macOS utilizzabile anche offline.
+- **Dipendenze** — Snapshot locale Dream Atlas `v0.23.0`, campioni locali e documentazione dei formati.
+- **Branch, versione e checkpoint** — Baseline su `main`, versione `0.0.0`, tag `milestone/C0`.
+- **Attività e criteri** — Confronto di checkout e tag, collegamento delle scelte di riuso ai sorgenti, inventario, distinzione fra metadati e misure e definizione del flusso, dei confini di sicurezza e delle milestone.
+- **Verifiche** — Lettura statica del tag, inventario con SHA-256, lettura di intestazioni e struttura, controlli ZIP/CRC sui due 3MF e confronto dell'inventario iniziale e finale. Esclusioni Git verificate in un repository temporaneo senza commit.
+- **Documenti** — `PLAN.md`, `.gitignore` e nota locale `.local/M0-inventario-campioni.md`. Licenza e documenti operativi inclusi nella baseline.
+- **Rischi e limiti** — Campione limitato a due versioni di Creality Print e un profilo Cura per Carv. C0 si basa su analisi statica.
 
 ### Base tecnica e riuso
 
@@ -114,10 +114,12 @@ M1.1 consegna un archivio manuale funzionante, anche per lo storico. M1.2 aggiun
 
 #### M1.1 · Archivio e inserimento manuale
 
+- **Stato** — Implementata e presentata per collaudo con Review locale `0.1.0` sul ramo M1.
 - **Attività** — Scaffold SwiftPM, configurazione validata, identità e icone Filament Lab e Review, archivio SwiftData e modale di inserimento manuale con foto selezionate. Ricerca e filtri, archiviazione e ripristino, backup e ripristino dei dati e delle foto già gestiti.
 - **Accettazione** — Offline si creano due tentativi dello stesso modello su stampanti diverse, uno fallito, e una stampa storica solo foto. Dopo la riapertura, annotazioni e campi ignoti conservano i loro stati, ricerca e filtri ritrovano le voci e il ripristino dopo archiviazione conserva i legami. Un backup ripristinato in un profilo isolato conserva i record e gli hash delle foto.
 - **Test** — Persistenza e relazioni, annullamento della modale, ricerca e filtri, backup corrotto, ripristino e permessi. Smoke offline, lingua IT/EN e tema chiaro/scuro.
 - **Collaudo manuale** — Avviare il pacchetto arm64 fuori dal checkout, inserire e riaprire i casi con dati sintetici, verificare tastiera e leggibilità, ripristinare il backup in una destinazione isolata.
+- **Esiti** — Otto test Swift Testing superati, inclusi persistenza, ripristino con gli stessi byte delle foto e rollback su input non valido. Su macOS 27.3.1 Apple Silicon sono verificati checksum, firma, contenuto dello ZIP e avvio del binario arm64 estratto con container di collaudo separato e senza socket di rete. Il collaudo interattivo di modale, selettori, tastiera, IT/EN e temi rimane da completare dopo l'indisponibilità dell'automazione desktop. macOS 14, Intel e build universal restano da collaudare.
 
 #### M1.2 · Importazione e metadati dei formati osservati
 

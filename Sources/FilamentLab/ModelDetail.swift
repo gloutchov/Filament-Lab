@@ -1,0 +1,181 @@
+import SwiftUI
+import FilamentLabCore
+import FilamentLabStorage
+
+struct ModelDetail: View {
+    let model: PrintModel
+    let attempts: [PrintAttempt]
+    let library: LibraryState
+    let text: InterfaceText
+    let add: () -> Void
+    let editModel: () -> Void
+    let editAttempt: (PrintAttempt) -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                heading
+                metadata
+                Divider()
+                Text(text(.printAttempts)).font(.headline)
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    if attempts.isEmpty {
+                        Text(text(.noAttemptsInThisView))
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(attempts) { value in
+                        AttemptRow(attempt: value, library: library, text: text,
+                                   edit: { editAttempt(value) })
+                        Divider()
+                    }
+                }
+            }
+            .frame(maxWidth: 900, alignment: .leading)
+            .padding(28)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var heading: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 7) {
+                Image(systemName: "cube").font(.title3).foregroundStyle(Color.accentColor)
+                    .accessibilityHidden(true)
+                Text(model.title).font(.largeTitle.bold()).textSelection(.enabled)
+                if !model.subject.isEmpty { Text(model.subject).foregroundStyle(.secondary) }
+                if model.archived {
+                    Label(text(.archived), systemImage: "archivebox")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            if !model.archived {
+                Button(action: add) { Label(text(.addAttempt), systemImage: "plus") }
+                    .buttonStyle(.borderedProminent)
+            }
+            Menu {
+                Button(text(.editModelAction), action: editModel)
+                Button(model.archived ? text(.restoreModel) :
+                                        text(.archiveModel)) {
+                    library.archive(model, to: !model.archived)
+                }
+            } label: { Label(text(.modelActions), systemImage: "ellipsis.circle") }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+        }
+    }
+
+    private var metadata: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            field(.creator, model.creator)
+            field(.source, model.source)
+            field(.license, model.license)
+            field(.tags, model.tags)
+            if !model.notes.isEmpty { Text(model.notes).textSelection(.enabled) }
+        }
+    }
+
+    @ViewBuilder private func field(_ title: InterfaceKey, _ value: String) -> some View {
+        if !value.isEmpty {
+            LabeledContent(text(title)) { Text(value).textSelection(.enabled) }
+        }
+    }
+}
+
+private struct AttemptRow: View {
+    let attempt: PrintAttempt
+    let library: LibraryState
+    let text: InterfaceText
+    let edit: () -> Void
+    @State private var expanded = false
+    @State private var photos: [PrintPhoto] = []
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $expanded) {
+            VStack(alignment: .leading, spacing: 8) {
+                field(.material, attempt.material)
+                field(.filamentMaker, attempt.filamentMaker)
+                field(.color, attempt.filamentColor)
+                ForEach(Measurement.allCases) { key in
+                    if let number = attempt[keyPath: key.property] {
+                        let amount = number.formatted(.number.locale(text.language.locale))
+                        field(key.label, key == .cost ? [amount, attempt.currency].joined(separator: " ") : amount)
+                    }
+                }
+                if let support = attempt.supports {
+                    field(.supports, support ? text(.yes) : text(.no))
+                }
+                if !attempt.notes.isEmpty { Text(attempt.notes).textSelection(.enabled) }
+                if !photos.isEmpty {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 10) {
+                            ForEach(photos) { photo in PhotoThumbnail(photo: photo, side: 125) }
+                        }
+                    }
+                }
+            }
+            .padding(.top, 5)
+            .padding(.bottom, 8)
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(attempt.printer.isEmpty ? text(.unknownPrinter) : attempt.printer)
+                        .font(.headline)
+                    Text(attempt.date?.formatted(.dateTime.year().month(.abbreviated).day().locale(text.language.locale))
+                         ?? text(.unknownDate))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                if attempt.archived {
+                    Image(systemName: "archivebox").accessibilityLabel(text(.archived))
+                }
+                Text(text.outcome(attempt.outcome))
+                    .font(.callout.weight(.medium))
+                    .foregroundStyle(attempt.outcome == .failed ? Color.red : Color.secondary)
+                Menu {
+                    Button(text(.editAttemptAction), action: edit)
+                    Button(attempt.archived ? text(.restoreAttempt) :
+                                              text(.archiveAttempt)) {
+                        library.archive(attempt, to: !attempt.archived)
+                    }
+                } label: { Label(text(.attemptActions), systemImage: "ellipsis") }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+            }
+        }
+        .onChange(of: expanded) { _, show in
+            if show { loadPhotos() } else { photos = [] }
+        }
+        .onChange(of: library.revision) {
+            if expanded { loadPhotos() }
+        }
+        .padding(.vertical, 11)
+    }
+
+    private func loadPhotos() {
+        library.record { photos = try library.store?.photos(for: attempt.id) ?? [] }
+    }
+
+    @ViewBuilder private func field(_ title: InterfaceKey, _ value: String) -> some View {
+        if !value.isEmpty { LabeledContent(text(title), value: value) }
+    }
+}
+
+struct PhotoThumbnail: View {
+    let photo: PrintPhoto
+    let side: CGFloat
+
+    var body: some View {
+        Group {
+            if let image = photo.thumbnail(maxSize: Int(side * 2)) {
+                Image(decorative: image, scale: 1)
+                    .resizable().scaledToFit()
+            } else {
+                Image(systemName: "photo").foregroundStyle(.secondary)
+            }
+        }
+        .frame(width: side, height: side)
+        .background(.quaternary.opacity(0.35), in: .rect(cornerRadius: 6))
+    }
+}
