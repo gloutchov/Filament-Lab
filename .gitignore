@@ -1,0 +1,41 @@
+# Campioni e appunti locali, indipendentemente dal formato
+/.local/
+/example/
+.DS_Store
+
+# Cache, prodotti di build e configurazione locale
+/.build/
+/.swiftpm/
+/dist/
+/DerivedData/
+*.xcuserstate
+xcuserdata/
+.env
+.env.*
+!.env.example
+*.log
+
+# Foto e immagini originali
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[pP][nN][gG]
+*.[gG][iI][fF]
+*.[hH][eE][iI][cC]
+*.[hH][eE][iI][fF]
+*.[tT][iI][fF]
+*.[tT][iI][fF][fF]
+*.[wW][eE][bB][pP]
+*.[aA][vV][iI][fF]
+*.[dD][nN][gG]
+*.[rR][aA][wW]
+
+# Originali 3D e output dei slicer
+*.[sS][tT][lL]
+*.[oO][bB][jJ]
+*.[mM][tT][lL]
+*.[gG][lL][bB]
+*.[gG][lL][tT][fF]
+*.3[mM][fF]
+*.[gG][cC][oO][dD][eE]
+*.[bB][gG][cC][oO][dD][eE]
+*.[gG][cC][oO]
