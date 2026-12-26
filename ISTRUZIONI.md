@@ -20,7 +20,7 @@ Per cancellare un modello, apri **Azioni modello → Elimina modello…**. La co
 
 In **Nuova stampa** o **Modifica tentativo**, usa **Importa file…** nella sezione **Allegati**. Apri la scheda di ciascun file per vedere formato, ruolo, valori, unità, provenienza e avvisi. Conferma i dati di ciascun allegato prima di salvare. I valori estratti restano nella scheda dell'allegato.
 
-In **Nuova stampa** i G-code e 3MF compatibili precompilano i campi vuoti di **Parametri inseriti a mano** quando esiste un valore univoco. Se un campo contiene già un valore diverso, la conferma mostra il valore attuale e quello proposto. I conflitti fra file e i totali su più piatti restano da compilare a mano. Le voci precompilate mostrano la provenienza. Le stime restano stime, anche quando i secondi vengono convertiti in minuti.
+In **Nuova stampa** i G-code e 3MF compatibili precompilano i campi vuoti di **Parametri inseriti a mano** quando esiste un valore univoco. Se un campo contiene già un valore diverso, la conferma mostra il valore attuale e quello proposto. I conflitti fra file e i totali su più piatti restano da compilare a mano. Nei 3MF Creality un avviso sulla geometria può coesistere con un profilo slicer leggibile. In quel caso i parametri del profilo continuano a precompilare il modulo. Le voci precompilate mostrano la provenienza. Le stime restano stime, anche quando i secondi vengono convertiti in minuti.
 
 Se ci sono valori diversi per lo stesso campo e ambito, verifica le fonti e usa **Correzione manuale** sulla voce pertinente. Il valore originale e l'avviso restano visibili. Le stime di Cura rimangono stime anche dopo la conferma. Un progetto 3MF non affettato può fornire profili senza durata o consumo.
 

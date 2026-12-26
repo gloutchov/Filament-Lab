@@ -90,16 +90,18 @@ enum ImportFixtures {
     }
 
     static func project(creality: Bool = true, sliced: Bool = false,
-                        target: String = "/3D/3dmodel.model", dtd: Bool = false) -> [ZipPart] {
+                        target: String = "/3D/3dmodel.model", dtd: Bool = false,
+                        requiredExtensions: Bool = false) -> [ZipPart] {
         let branding = creality ? #"<metadata name="Application">Creality Print 7.3.0</metadata>"# : ""
         let declaration = dtd ? "<!DOCTYPE model []>" : ""
+        let extensions = requiredExtensions ? #" xmlns:extra="urn:synthetic:geometry" requiredextensions="extra""# : ""
         var parts = [
             ZipPart("[Content_Types].xml",
                     #"<Types><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>"#),
             ZipPart("_rels/.rels",
                     #"<Relationships><Relationship Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel" Target="\#(target)"/></Relationships>"#),
             ZipPart("3D/3dmodel.model",
-                    declaration + #"<model xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" unit="millimeter">\#(branding)<resources><object id="1"><components><component objectid="2"/></components></object></resources><build><item objectid="1"/></build></model>"#)
+                    declaration + #"<model xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" unit="millimeter"\#(extensions)>\#(branding)<resources><object id="1"><components><component objectid="2"/></components></object></resources><build><item objectid="1"/></build></model>"#)
         ]
         if creality {
             parts += [

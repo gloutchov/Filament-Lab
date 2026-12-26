@@ -33,6 +33,11 @@ struct PrintParameterTests {
 
         let incomplete = try ImportFixtures.prepared(ImportFixtures.cura(end: false), name: "truncated.gcode", root: root)
         #expect(ImportedPrintSetting.candidates(from: [incomplete.attachment]).isEmpty)
+
+        let generic = try ImportFixtures.prepared(Data("M104 S205\nG1 X1 F1200\n".utf8),
+                                                  name: "unsupported.gcode", root: root)
+        #expect(generic.attachment.report.warnings.contains(.unsupportedVariant))
+        #expect(ImportedPrintSetting.candidates(from: [generic.attachment]).isEmpty)
     }
 
     @Test func parameterFormFillsBlankValuesAndRequiresConfirmationForChanges() throws {
@@ -69,6 +74,26 @@ struct PrintParameterTests {
         #expect(form.measurement(.layer) == "0,31" && form.supports == true)
         #expect(form.measurement(.duration).isEmpty)
         #expect(form.sources.isEmpty)
+    }
+
+    @Test func crealityProfilePrefillsWhenGeometryRequiresAnExtension() throws {
+        let root = try ImportFixtures.temp()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let bytes = try zipFixture(ImportFixtures.project(requiredExtensions: true))
+        let file = try ImportFixtures.prepared(bytes, name: "extended-geometry.3mf", root: root)
+        #expect(file.attachment.report.reader == "creality-3mf/1")
+        #expect(file.attachment.report.warnings.contains(.unsupportedVariant))
+
+        var attempt = PrintAttempt(modelID: UUID())
+        var form = PrintParameterDraft(attempt: attempt, locale: Locale(identifier: "it_IT"))
+        form.updateAttachments(before: [], after: [file.attachment])
+        #expect(form.measurement(.layer) == "0,16")
+        #expect(form.measurement(.infill) == "20")
+        #expect(form.supports == false)
+        #expect(form.measurement(.nozzle).isEmpty)
+        #expect(form.measurement(.duration).isEmpty)
+        try form.save(into: &attempt)
+        #expect(try attempt.normalized().importedSettings?[.measurement(.layer)]?.kind == .profile)
     }
 
     @Test func crealityProfilesAndSinglePlateEstimatesUseOnlyComparableValues() throws {

@@ -76,18 +76,21 @@ package struct ImportedPrintSetting: Equatable, Sendable {
     package let source: Source
 
     package static func candidates(from attachments: [PrintAttachment]) -> [Self] {
-        let unsafe: Set<ImportWarning> = [.truncated, .malformed, .unsupportedVariant, .damagedArchive,
+        let unsafe: Set<ImportWarning> = [.truncated, .malformed, .damagedArchive,
                                           .unknownFormat, .empty, .limitExceeded]
         var groups: [PrintParameter: [Self]] = [:]
         for attachment in attachments where attachment.role == .instructions || attachment.role == .project {
             guard unsafe.isDisjoint(with: attachment.report.warnings) else { continue }
             let readings = attachment.report.observations
+            let partialVariant = attachment.report.warnings.contains(.unsupportedVariant)
             let scopes = Set(readings.compactMap { observation -> String? in
                 guard observation.scope.hasPrefix("plate ") else { return nil }
                 return observation.scope.split(separator: " ").dropFirst().first.map(String.init)
             })
             let multiplePlates = scopes.count > 1 || readings.contains { $0.field == .plates && (Int($0.value) ?? 0) > 1 }
             for observation in readings {
+                // A 3MF geometry extension or nested archive is independent of the scanned slicer profile.
+                if partialVariant && (attachment.report.format != .threeMF || observation.kind != .profile) { continue }
                 guard let candidate = candidate(observation, attachment: attachment, multiplePlates: multiplePlates) else { continue }
                 groups[candidate.field, default: []].append(candidate)
             }

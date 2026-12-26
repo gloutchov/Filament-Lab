@@ -20,7 +20,7 @@ To delete a model, open **Model actions → Delete model…**. The confirmation 
 
 In **New print** or **Edit attempt**, choose **Import files…** in **Attachments**. Open an attachment to see its format, role, values, units, sources, and warnings. Confirm each attachment before saving. Extracted values stay in the attachment report.
 
-In **New print**, compatible G-code and 3MF files prefill empty **Manually entered settings** fields when the value is unambiguous. If a field already has a different value, the confirmation shows the current and proposed values. Conflicting readings and multi-plate totals are left for manual entry. Prefilled values show where they came from. Estimates retain that label when seconds are converted to minutes.
+In **New print**, compatible G-code and 3MF files prefill empty **Manually entered settings** fields when the value is unambiguous. If a field already has a different value, the confirmation shows the current and proposed values. Conflicting readings and multi-plate totals are left for manual entry. A Creality 3MF can have a geometry warning and still contain a readable slicer profile. Its profile settings still prefill the form. Prefilled values show where they came from. Estimates retain that label when seconds are converted to minutes.
 
 When values disagree for the same field and scope, check the sources and use **Manual correction** on the relevant observation. The original value and warning stay visible. Cura estimates remain estimates after confirmation. A 3MF project that has not been sliced can contain profiles with no time or consumption estimates.
 

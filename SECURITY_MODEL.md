@@ -22,7 +22,7 @@ Il ripristino accetta una struttura versionata senza percorsi di estrazione, ver
 
 Solo al salvataggio un originale viene promosso nella directory dell'archivio e collegato al tentativo. Byte identici condividono una copia fisica tra gli allegati. Il salvataggio fallito ritira le nuove copie. Riaprendo l'archivio, vengono rimossi gli staging residui e gli originali gestiti privi di riferimenti. Il backup v3 include originali, collegamenti e articoli. L'app accetta anche backup v1 e v2. La migrazione aggiunge gli articoli allo store. I link dell'editor e del PDF sono HTTP/HTTPS, senza credenziali incorporate. L'anteprima non carica risorse esterne.
 
-Il precompilamento in Nuova stampa usa valori univoci e unità riconosciute dei G-code e 3MF compatibili. La provenienza del valore copiato si conserva nell'archivio e nel backup. Una sostituzione di un dato già inserito richiede una conferma distinta. Anteprima ed export PDF includono per default il solo articolo. I parametri di stampa del modulo vengono aggiunti soltanto se attivati e selezionati.
+Il precompilamento in Nuova stampa usa valori univoci e unità riconosciute dei G-code e 3MF compatibili. Un avviso di variante 3MF consente la precompilazione dai dati di profilo validati separatamente. Le letture incomplete, danneggiate o malformate restano escluse. La provenienza del valore copiato si conserva nell'archivio e nel backup. Una sostituzione di un dato già inserito richiede una conferma distinta. Anteprima ed export PDF includono per default il solo articolo. I parametri di stampa del modulo vengono aggiunti soltanto se attivati e selezionati.
 
 ### 3. Rete e verifiche
 
@@ -56,7 +56,7 @@ Restore accepts a versioned structure with no extraction paths, verifies hashes 
 
 Saving promotes an original into the archive and links it to an attempt. Identical bytes share one physical copy across attachments. Failed saves withdraw newly promoted copies. On reopening, residual staging files and unreferenced managed originals are removed. Backup v3 includes originals, links, and articles. The app also accepts v1 and v2 backups. Store migration adds articles. Editor and PDF links use HTTP/HTTPS without embedded credentials. Preview does not load external resources.
 
-Prefilling in New print uses unambiguous values and known units from compatible G-code and 3MF files. The archive and backup retain the provenance of each copied value. Replacing an entered setting requires separate confirmation. Preview and PDF export default to article content. Print settings from the form are included only after they are enabled and selected.
+Prefilling in New print uses unambiguous values and known units from compatible G-code and 3MF files. A 3MF variant warning still permits prefilling from independently validated profile settings. Incomplete, damaged, or malformed reads are excluded. The archive and backup retain the provenance of each copied value. Replacing an entered setting requires separate confirmation. Preview and PDF export default to article content. Print settings from the form are included only after they are enabled and selected.
 
 ### 6. Network and verification
 
