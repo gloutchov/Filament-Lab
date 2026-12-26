@@ -50,6 +50,7 @@ extension InterfaceText {
         case .profile: local("Profilo", "Profile")
         case .setpoint: local("Valore richiesto", "Requested value")
         case .estimate: local("Stima", "Estimate")
+        case .fileModification: local("Ultima modifica del file", "File last modified")
         }
     }
 
@@ -75,6 +76,10 @@ extension InterfaceText {
         switch field {
         case let .measurement(measurement): self(measurement.label)
         case .supports: self(.supports)
+        case .date: self(.date)
+        case .attemptText(.printer): self(.printer)
+        case .attemptText(.material): self(.material)
+        case .attemptText(.color): self(.color)
         }
     }
 

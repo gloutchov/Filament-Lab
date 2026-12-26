@@ -6,7 +6,7 @@ import FilamentLabCore
 @MainActor
 enum StoryPrintContent {
     static func mainText(_ draft: ArticleCanvasDraft, sheet: StorySheet?, limits: StoryLimits, width: CGFloat,
-                         imageHeight: CGFloat) -> NSAttributedString {
+                         pageHeight: CGFloat) -> NSAttributedString {
         let output = NSMutableAttributedString()
         var title = StoryStyle()
         title.bold = true
@@ -21,18 +21,28 @@ enum StoryPrintContent {
                 output.append(paper(value, style: style, limits: limits))
             case let .image(id):
                 guard let image = images[id], let original = NSImage(data: image.data) else { continue }
+                let placement = draft.story.placement(of: id)
+                if placement != .block {
+                    let photo = StoryPresentation.CaptionedPhoto(original, caption: image.caption,
+                                                                width: StoryImageLayout.photoWidth(width),
+                                                                height: min(245, pageHeight * 0.27), paper: true)
+                    // Long captions can continue across pages in the block layout.
+                    if photo.size.height <= pageHeight * 0.33 {
+                        let placeholder = StoryPresentation.floatingPlaceholder()
+                        let floating = graphic(placeholder, style: StoryStyle(), limits: limits)
+                        floating.addAttribute(.storyPrintFloat,
+                                              value: StoryImageLayout.FloatingPhoto(photo: photo, placement: placement),
+                                              range: NSRange(location: 0, length: floating.length))
+                        output.append(floating)
+                        continue
+                    }
+                }
                 if !output.string.hasSuffix("\n") { output.append(paper("\n", limits: limits)) }
                 var photoStyle = StoryStyle()
-                let placement = draft.story.placement(of: id)
                 if placement == .right { photoStyle.alignment = .right }
                 let photoWidth = placement == .block ? width : width * 0.56
-                original.size = StoryPresentation.imageSize(original.size, width: photoWidth, height: imageHeight)
-                let attachment = NSTextAttachment()
-                attachment.attachmentCell = NSTextAttachmentCell(imageCell: original)
-                let graphic = NSMutableAttributedString(attributedString: NSAttributedString(attachment: attachment))
-                graphic.addAttributes(StoryPresentation.attributes(photoStyle, limits: limits, paper: true),
-                                      range: NSRange(location: 0, length: graphic.length))
-                output.append(graphic)
+                original.size = StoryPresentation.imageSize(original.size, width: photoWidth, height: pageHeight * 0.45)
+                output.append(graphic(original, style: photoStyle, limits: limits))
                 if !image.caption.isEmpty {
                     var caption = photoStyle
                     caption.fontSize = 11
@@ -58,6 +68,15 @@ enum StoryPrintContent {
             output.append(paper(row.label + ": " + row.value + "\n", limits: limits))
         }
         return output
+    }
+
+    private static func graphic(_ image: NSImage, style: StoryStyle, limits: StoryLimits) -> NSMutableAttributedString {
+        let attachment = NSTextAttachment()
+        attachment.attachmentCell = NSTextAttachmentCell(imageCell: image)
+        let result = NSMutableAttributedString(attachment: attachment)
+        result.addAttributes(StoryPresentation.attributes(style, limits: limits, paper: true),
+                             range: NSRange(location: 0, length: result.length))
+        return result
     }
 
     static func footnote(_ note: StoryNote, number: Int, limits: StoryLimits) -> NSAttributedString {

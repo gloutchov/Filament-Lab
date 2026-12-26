@@ -15,9 +15,26 @@ struct ArticleEntry: Identifiable {
 
 @MainActor
 struct ArticleEditor: View {
-    private enum Panel: String, Identifiable {
-        case photos, sources, ai, correction, preview
-        var id: Self { self }
+    private struct DraftRevision {
+        let article: Article
+        let token: UUID
+    }
+
+    private enum Panel: Identifiable {
+        case photos, sources
+        case ai(DraftRevision)
+        case correction(StoryCorrection, selectedOnly: Bool, revision: DraftRevision)
+        case preview(ArticlePDF)
+
+        var id: String {
+            switch self {
+            case .photos: "photos"
+            case .sources: "sources"
+            case .ai: "ai"
+            case .correction: "correction"
+            case .preview: "preview"
+            }
+        }
     }
 
     let entry: ArticleEntry
@@ -28,9 +45,6 @@ struct ArticleEditor: View {
     @State private var controller: StoryTextController
     @State private var draft: Article
     @State private var editToken = UUID()
-    @State private var reviewedToken: UUID?
-    @State private var correction: StoryCorrection?
-    @State private var selectedOnly = false
     @State private var saved: Article
     @State private var storedRevision: UUID?
     @State private var photos: [PrintPhoto] = []
@@ -166,7 +180,7 @@ struct ArticleEditor: View {
             Button { panel = .photos } label: { Label(text(.photos), systemImage: "photo.on.rectangle") }
                 .disabled(photos.isEmpty)
             Button { panel = .sources } label: { Label(text(.articleSources), systemImage: "books.vertical") }
-            Button { reviewedToken = editToken; panel = .ai } label: { Label(text(.draftWithAI), systemImage: "sparkles") }
+            Button { panel = .ai(currentRevision) } label: { Label(text(.draftWithAI), systemImage: "sparkles") }
         }
     }
 
@@ -211,11 +225,10 @@ struct ArticleEditor: View {
             }
         case .sources:
             ArticleSourcesPanel(sources: $draft.sources, text: text)
-        case .ai:
-            let original = draft
-            ArticleAIPanel(job: .draft(entry, original), config: config, text: text) { result in
+        case let .ai(revision):
+            ArticleAIPanel(job: .draft(entry, revision.article), config: config, text: text) { result in
                 guard case let .draft(proposal) = result else { throw DraftAIError.invalidDraft }
-                try checkRevision(original)
+                try checkRevision(revision)
                 guard try store.contents().attempts.first(where: { $0.id == entry.id }) == entry.attempt else {
                     throw ArticleError.staleRevision
                 }
@@ -226,44 +239,38 @@ struct ArticleEditor: View {
                 draft = replacement
                 controller.replaceDocument(canvas)
             }
-        case .correction:
-            if let correction {
-                let original = draft
-                ArticleAIPanel(job: .correction(correction.fragments, selectedOnly: selectedOnly),
-                               config: config, text: text) { result in
-                    guard case let .correction(revised) = result else { throw DraftAIError.invalidDraft }
-                    try checkRevision(original)
-                    try controller.applyCorrection(revised, to: correction)
-                }
+        case let .correction(snapshot, selectedOnly, revision):
+            ArticleAIPanel(job: .correction(snapshot.fragments, selectedOnly: selectedOnly),
+                           config: config, text: text) { result in
+                guard case let .correction(revised) = result else { throw DraftAIError.invalidDraft }
+                try checkRevision(revision)
+                try controller.applyCorrection(revised, to: snapshot)
             }
-        case .preview:
-            if let pdf {
-                VStack(spacing: 0) {
-                    HStack {
-                        Text(text(.preview)).font(.headline)
-                        Spacer()
-                        Button(text(.close)) { self.panel = nil }
-                            .keyboardShortcut(.cancelAction)
-                    }.padding()
-                    ArticlePDFView(bytes: pdf.bytes)
-                }.frame(minWidth: 720, minHeight: 610)
-            }
+        case let .preview(document):
+            VStack(spacing: 0) {
+                HStack {
+                    Text(text(.preview)).font(.headline)
+                    Spacer()
+                    Button(text(.close)) { self.panel = nil }
+                        .keyboardShortcut(.cancelAction)
+                }.padding()
+                ArticlePDFView(bytes: document.bytes)
+            }.frame(minWidth: 720, minHeight: 610)
         }
     }
+
+    private var currentRevision: DraftRevision { DraftRevision(article: draft, token: editToken) }
 
     private func beginCorrection(selectedOnly: Bool) {
         guard let snapshot = controller.correction(selectedOnly: selectedOnly) else {
             issue = text(.noEditableText)
             return
         }
-        correction = snapshot
-        self.selectedOnly = selectedOnly
-        reviewedToken = editToken
-        panel = .correction
+        panel = .correction(snapshot, selectedOnly: selectedOnly, revision: currentRevision)
     }
 
-    private func checkRevision(_ original: Article) throws {
-        guard reviewedToken == editToken, original == draft,
+    private func checkRevision(_ revision: DraftRevision) throws {
+        guard revision.token == editToken, revision.article == draft,
               try store.article(for: entry.id)?.revision == storedRevision else { throw ArticleError.staleRevision }
     }
 
@@ -307,9 +314,15 @@ struct ArticleEditor: View {
         do {
             try validate(draft)
             let sheet = printCatalog.sheet(for: printData)
-            pdf = ArticlePDF(bytes: try StoryPrintDocument.pdf(for: canvas, sheet: sheet, limits: config.editorial,
-                                                               locale: text.language.locale))
-            if preview { panel = .preview } else { exporting = true }
+            let document = ArticlePDF(bytes: try StoryPrintDocument.pdf(for: canvas, sheet: sheet,
+                                                                         limits: config.editorial,
+                                                                         locale: text.language.locale))
+            if preview {
+                panel = .preview(document)
+            } else {
+                pdf = document
+                exporting = true
+            }
         } catch { issue = text.error(error) }
     }
 }

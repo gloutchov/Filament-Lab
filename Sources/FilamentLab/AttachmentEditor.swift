@@ -103,6 +103,10 @@ private struct AttachmentLabel: View {
             Text(attachment.name).lineLimit(1).truncationMode(.middle)
             Text(text.format(attachment.report.format) + " · " + text.role(attachment.role))
                 .font(.caption).foregroundStyle(.secondary)
+            if let date = attachment.fileModifiedAt {
+                Text(text.kind(.fileModification) + " · " + text.printDate(date))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
     }
 }

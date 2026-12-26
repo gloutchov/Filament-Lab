@@ -4,6 +4,40 @@ import FilamentLabCore
 @testable import FilamentLabAI
 
 struct ArticleAITests {
+    @Test func revisedRequestUsesEditedTextAndKeepsSourceConsent() async throws {
+        let prepared = try makeRequest(.openAI, sources: true)
+        let instructions = prepared.instructions + "\nUse a conversational tone."
+        let input = prepared.input.replacingOccurrences(of: "Ambiguous title", with: "Edited synthetic title")
+        let revised = try prepared.revising(instructions: instructions, input: input, limits: .defaults)
+        #expect(throws: DraftAIError.consentRequired) { try revised.approved(sourcesConfirmed: false) }
+        #expect(throws: DraftAIError.privateText) {
+            try prepared.revising(instructions: instructions, input: "/Users/synthetic/private", limits: .defaults)
+        }
+        let service = DraftService(limits: .defaults, transport: .simulated { request in
+            let body = try #require(request.httpBody)
+            let json = String(decoding: body, as: UTF8.self)
+            #expect(json.contains("Use a conversational tone."))
+            #expect(json.contains("Edited synthetic title") && !json.contains("Ambiguous title"))
+            return try response(.openAI)
+        })
+        _ = try await service.generate(revised.approved(sourcesConfirmed: true), key: "synthetic-key")
+    }
+
+    @Test func revisingCorrectionPreservesTheFragmentContract() throws {
+        let prepared = try PreparedEditorialRequest.correction(provider: .ollama, model: "synthetic", port: 11434,
+                                                                 fragments: ["Una frase."], limits: .defaults)
+        let edited = #"{"fragments":[{"id":"T1","text":"Una frase nuova."}]}"#
+        let revised = try prepared.revising(instructions: prepared.instructions, input: edited, limits: .defaults)
+        #expect(revised.input == edited)
+        #expect(throws: DraftAIError.invalidRequestEdit) {
+            try prepared.revising(instructions: prepared.instructions, input: edited.replacingOccurrences(of: "T1", with: "T2"),
+                                  limits: .defaults)
+        }
+        #expect(throws: DraftAIError.invalidDraft) {
+            try revised.suggestion(from: #"{"fragments":[{"id":"T2","text":"Test."}]}"#)
+        }
+    }
+
     @Test func ollamaDraftOmitsPhotosAndUsesConfiguredMinimum() async throws {
         let prepared = try makeRequest(.ollama, words: 175)
         #expect(prepared.instructions.contains("at least 175 words"))

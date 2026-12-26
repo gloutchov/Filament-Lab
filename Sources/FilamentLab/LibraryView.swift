@@ -232,6 +232,7 @@ struct LibraryView: View {
         case .exported: text(.backupExported)
         case .restored: text(.archiveRestored)
         case .deleted: text(.modelDeleted)
+        case .attemptDeleted: text(.attemptDeleted)
         }
         return Label(label, systemImage: "checkmark.circle").font(.caption).foregroundStyle(.secondary)
     }

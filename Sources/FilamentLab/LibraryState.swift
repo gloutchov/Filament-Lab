@@ -17,7 +17,7 @@ final class LibraryState {
     private(set) var store: PrintStore?
 
     enum Activity {
-        case saved, exported, restored, deleted
+        case saved, exported, restored, deleted, attemptDeleted
     }
 
     init() {
@@ -84,6 +84,15 @@ final class LibraryState {
             guard let store else { throw ArchiveError.unavailable }
             try store.archive(attempt, archived: archived)
             try reload()
+        }
+    }
+
+    func deleteAttempt(_ deletion: AttemptDeletion) {
+        record {
+            guard let store else { throw ArchiveError.unavailable }
+            try store.deleteAttempt(deletion)
+            try reload()
+            activity = .attemptDeleted
         }
     }
 }

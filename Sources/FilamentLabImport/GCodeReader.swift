@@ -170,6 +170,9 @@ struct GCodeReader {
             case "support_enable":
                 if let flag = Self.boolean(value) { append(.support, flag, kind: .profile, scope: scope, source: source) }
             case "support_type": append(.supportType, value, kind: .profile, scope: scope, source: source)
+            case "material_type": append(.filamentType, value, kind: .profile, scope: scope, source: source)
+            case "material_color", "material_colour":
+                append(.filamentColor, value, kind: .profile, scope: scope, source: source)
             default: break
             }
         }

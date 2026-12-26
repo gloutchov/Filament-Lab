@@ -3,6 +3,74 @@ import Testing
 import FilamentLabCore
 
 struct PrintParameterTests {
+    @Test func attemptFieldsUseExplicitMetadataAndOriginalFileDate() throws {
+        let root = try ImportFixtures.temp()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let timestamp = Date(timeIntervalSince1970: 1_700_000_000)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(secondsFromGMT: 0))
+        let day = calendar.startOfDay(for: timestamp)
+        let bytes = try ImportFixtures.cura(printer: "Synthetic machine", material: "PLA")
+        let file = try ImportFixtures.prepared(bytes, name: "attempt.gcode", root: root, modifiedAt: timestamp)
+        #expect(file.attachment.fileModifiedAt == timestamp)
+
+        var attempt = PrintAttempt(modelID: UUID())
+        attempt.printer = "My machine"
+        let today = day.addingTimeInterval(86_400)
+        var draft = PrintParameterDraft(attempt: attempt, locale: .init(identifier: "it_IT"),
+                                        defaultDate: today, calendar: calendar)
+        draft.updateAttachments(before: [], after: [file.attachment])
+        #expect(draft.date == day)
+        #expect(draft.text(.material) == "PLA")
+        #expect(draft.text(.color) == "#AABBCC")
+        #expect(draft.overwrites.map(\.field) == [.attemptText(.printer)])
+        #expect(draft.text(.printer) == "My machine")
+        draft.confirmOverwrites(attachments: [file.attachment])
+        try draft.save(into: &attempt)
+        attempt.attachments = [file.attachment]
+        let normalized = try attempt.normalized()
+        let stored = try PropertyListDecoder().decode(PrintAttempt.self, from: PropertyListEncoder().encode(normalized))
+        #expect(stored == normalized)
+        #expect(stored.printer == "Synthetic machine")
+        #expect(stored.importedSettings?[.date]?.kind == .fileModification)
+        #expect(stored.importedSettings?[.attemptText(.material)]?.kind == .profile)
+        #expect(stored.importedSettings?[.attemptText(.printer)]?.kind == .declared)
+
+        draft.updateAttachments(before: [file.attachment], after: [])
+        #expect(draft.date == today && draft.text(.material).isEmpty)
+        #expect(draft.text(.printer) == "My machine")
+
+        draft.setDate(today)
+        draft.updateAttachments(before: [], after: [file.attachment])
+        #expect(draft.date == today && draft.overwrites.first?.field == .date)
+        draft.discardOverwrites()
+        #expect(draft.date == today && draft.sources[.date] == nil)
+    }
+
+    @Test func incompatibleDatesAndMultipleFilamentValuesRequireManualEntry() throws {
+        let root = try ImportFixtures.temp()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let timestamp = Date(timeIntervalSince1970: 1_700_000_000)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(secondsFromGMT: 0))
+        let bytes = try zipFixture(ImportFixtures.project())
+        let project = try ImportFixtures.prepared(bytes, name: "attempt.3mf", root: root, modifiedAt: timestamp)
+        let gcode = try ImportFixtures.prepared(ImportFixtures.cura(), name: "attempt.gcode", root: root,
+                                               modifiedAt: timestamp.addingTimeInterval(86_400))
+        let choices = ImportedPrintSetting.candidates(from: [project.attachment, gcode.attachment], calendar: calendar)
+        let values = Dictionary(uniqueKeysWithValues: choices.map { ($0.field, $0.value) })
+        #expect(values[.attemptText(.printer)] == .text("Synthetic KE"))
+        #expect(values[.attemptText(.material)] == nil)
+        #expect(values[.attemptText(.color)] == nil)
+        #expect(values[.date] == nil)
+        #expect(!ImportedPrintSetting.candidates(from: [gcode.attachment]).contains { $0.field == .attemptText(.printer) })
+
+        let sameDate = try ImportFixtures.prepared(ImportFixtures.cura(), name: "same-day.gcode", root: root,
+                                                  modifiedAt: timestamp.addingTimeInterval(20))
+        #expect(ImportedPrintSetting.candidates(from: [project.attachment, sameDate.attachment], calendar: calendar)
+            .contains { $0.field == .date && $0.value == .date(calendar.startOfDay(for: timestamp)) })
+    }
+
     @Test func curaPrefillsOnlyUnambiguousValuesWithProvenance() throws {
         let root = try ImportFixtures.temp()
         defer { try? FileManager.default.removeItem(at: root) }

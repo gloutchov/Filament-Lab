@@ -46,8 +46,7 @@ final class StoryTextView: NSTextView {
         for picture in imageLayout.pictures {
             let target = picture.frame.offsetBy(dx: origin.x, dy: origin.y)
             guard dirtyRect.intersects(target) else { continue }
-            picture.image.draw(in: target, from: .zero, operation: .sourceOver, fraction: 1,
-                               respectFlipped: true, hints: nil)
+            picture.photo.draw(at: target.origin)
             if isEditable, NSIntersectionRange(selectedRange(), picture.anchor).length > 0 {
                 NSColor.controlAccentColor.setStroke()
                 NSBezierPath(rect: target.insetBy(dx: -1, dy: -1)).stroke()

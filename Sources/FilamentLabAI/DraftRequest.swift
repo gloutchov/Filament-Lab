@@ -3,7 +3,7 @@ import FilamentLabCore
 import NaturalLanguage
 
 package enum DraftAIError: Error, Equatable {
-    case consentRequired, invalidDraft, requestTooLarge, privateText
+    case consentRequired, invalidDraft, requestTooLarge, privateText, invalidRequestEdit
 }
 
 package struct PreparedEditorialRequest: Sendable {
@@ -99,6 +99,27 @@ package struct PreparedEditorialRequest: Sendable {
     package func approved(sourcesConfirmed: Bool) throws -> ApprovedEditorialRequest {
         guard !hasSources || sourcesConfirmed else { throw DraftAIError.consentRequired }
         return ApprovedEditorialRequest(request: self)
+    }
+
+    package func revising(instructions: String, input: String, limits: LocalAILimits) throws -> Self {
+        let fields = [instructions, input]
+        guard fields.allSatisfy({ $0.utf8.count <= limits.storyBytes }) else { throw DraftAIError.requestTooLarge }
+        guard fields.allSatisfy({ Self.safe($0) == $0 }) else { throw DraftAIError.privateText }
+        guard fields.allSatisfy({ $0.contains { !$0.isWhitespace } && !$0.contains("\0") }) else {
+            throw DraftAIError.invalidRequestEdit
+        }
+        if case let .correction(expected) = job {
+            let ids = (1...expected.count).map { "T\($0)" }
+            guard let payload = try? JSONDecoder().decode(CorrectionPayload.self, from: Data(input.utf8)),
+                  payload.fragments.map(\.id) == ids,
+                  payload.fragments.allSatisfy({ !$0.text.isEmpty && !$0.text.contains(where: \.isNewline) &&
+                      $0.text == $0.text.trimmingCharacters(in: .whitespacesAndNewlines) &&
+                      Self.safe($0.text) == $0.text && !$0.text.contains("\0") }) else {
+                throw DraftAIError.invalidRequestEdit
+            }
+        }
+        return Self(provider: provider, model: model, port: port, instructions: instructions,
+                    input: input, job: job, outputBytes: outputBytes)
     }
 
     func suggestion(from response: String) throws -> EditorialSuggestion {

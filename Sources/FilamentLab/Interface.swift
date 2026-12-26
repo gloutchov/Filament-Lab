@@ -67,6 +67,10 @@ struct InterfaceText {
         return "“\(title)” and \(scope) will be permanently deleted from the archive, along with their photos, attachments, and articles."
     }
 
+    func printDate(_ date: Date?) -> String {
+        date?.formatted(.dateTime.year().month(.abbreviated).day().locale(language.locale)) ?? self(.unknownDate)
+    }
+
     func error(_ error: Error) -> String {
         if let error = error as? ArticleError { return articleError(error) }
         return switch error as? ArchiveError {
@@ -78,6 +82,7 @@ struct InterfaceText {
         case .unsupportedBackup: self(.unsupportedBackup)
         case .locked: self(.archiveLocked)
         case .modelDeletionChanged: self(.modelDeletionChanged)
+        case .attemptDeletionChanged: self(.attemptDeletionChanged)
         default: self(.accessOrSpaceFailure)
         }
     }

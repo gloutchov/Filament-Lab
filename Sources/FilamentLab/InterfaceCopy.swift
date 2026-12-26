@@ -22,6 +22,8 @@ enum InterfaceKey {
     case unknownSupports, unsupportedBackup, visibleModels, yes
 
     case deleteModelAction, deleteModelTitle, deleteModel, modelDeleted, modelDeletionChanged
+    case deleteAttemptAction, deleteAttemptTitle, deleteAttempt, attemptDeleted, attemptDeletionChanged
+    case deleteAttemptMessage
 
     case overwritePrintParameters, keepPrintParameters, replacePrintParameters
 
@@ -45,8 +47,14 @@ enum InterfaceKey {
         case .deleteModel: ("Elimina modello", "Delete model")
         case .modelDeleted: ("Modello eliminato", "Model deleted")
         case .modelDeletionChanged: ("Il modello o i tentativi sono cambiati. Riapri la conferma di eliminazione.", "The model or its attempts changed. Review the deletion again.")
-        case .overwritePrintParameters: ("Sovrascrivere i parametri già inseriti?", "Overwrite the entered settings?")
-        case .keepPrintParameters: ("Mantieni quelli inseriti", "Keep current settings")
+        case .deleteAttemptAction: ("Elimina tentativo…", "Delete attempt…")
+        case .deleteAttemptTitle: ("Eliminare il tentativo?", "Delete this attempt?")
+        case .deleteAttempt: ("Elimina tentativo", "Delete attempt")
+        case .attemptDeleted: ("Tentativo eliminato", "Attempt deleted")
+        case .attemptDeletionChanged: ("Il tentativo è cambiato. Riapri la conferma di eliminazione.", "The attempt changed. Review the deletion again.")
+        case .deleteAttemptMessage: ("Il tentativo verrà eliminato definitivamente dall’archivio insieme a foto, allegati e articolo associati.", "The attempt will be permanently deleted from the archive along with its photos, attachments, and article.")
+        case .overwritePrintParameters: ("Sovrascrivere i valori già inseriti?", "Overwrite the entered values?")
+        case .keepPrintParameters: ("Mantieni quelli inseriti", "Keep current values")
         case .replacePrintParameters: ("Sovrascrivi", "Overwrite")
         case .attachments: ("Allegati", "Attachments")
         case .addAttachment: ("Importa file…", "Import files…")

@@ -4,11 +4,14 @@ package struct PrintParameterDraft {
     package enum Input: Equatable {
         case number(String)
         case support(Bool?)
+        case text(String)
+        case date(Date?, defaulted: Bool)
 
         var hasValue: Bool {
             switch self {
-            case let .number(raw): raw.contains { !$0.isWhitespace }
+            case let .number(raw), let .text(raw): raw.contains { !$0.isWhitespace }
             case let .support(value): value != nil
+            case let .date(value, defaulted): !defaulted && value != nil
             }
         }
     }
@@ -21,19 +24,28 @@ package struct PrintParameterDraft {
     }
 
     private let format: FloatingPointFormatStyle<Double>
+    private let calendar: Calendar
     private var measurements: [PrintMeasurement: String]
+    private var attemptFields: [PrintAttemptTextField: String]
+    private var dateInput: Input
     private var previousInputs: [PrintParameter: Input] = [:]
     package private(set) var supports: Bool?
     package private(set) var sources: [PrintParameter: ImportedPrintSetting.Source]
     package private(set) var overwrites: [Overwrite] = []
 
-    package init(attempt: PrintAttempt, locale: Locale) {
+    package init(attempt: PrintAttempt, locale: Locale, defaultDate: Date? = nil, calendar: Calendar = .current) {
         let format = FloatingPointFormatStyle<Double>.number.locale(locale)
             .precision(.fractionLength(0...8))
         self.format = format
+        self.calendar = calendar
         self.measurements = Dictionary(uniqueKeysWithValues: PrintMeasurement.allCases.compactMap { measurement in
             attempt[keyPath: measurement.property].map { (measurement, $0.formatted(format)) }
         })
+        self.attemptFields = Dictionary(uniqueKeysWithValues: PrintAttemptTextField.allCases.map { field in
+            (field, attempt[keyPath: field.property])
+        })
+        self.dateInput = .date(attempt.date ?? defaultDate.map { calendar.startOfDay(for: $0) },
+                               defaulted: attempt.date == nil && defaultDate != nil)
         self.supports = attempt.supports
         self.sources = attempt.importedSettings ?? [:]
     }
@@ -48,8 +60,23 @@ package struct PrintParameterDraft {
         updateManually(.support(value), field: .supports)
     }
 
+    package func text(_ field: PrintAttemptTextField) -> String { attemptFields[field, default: ""] }
+
+    package mutating func setText(_ raw: String, for field: PrintAttemptTextField) {
+        updateManually(.text(raw), field: .attemptText(field))
+    }
+
+    package var date: Date? {
+        guard case let .date(value, _) = dateInput else { return nil }
+        return value
+    }
+
+    package mutating func setDate(_ date: Date?) {
+        updateManually(.date(date.map { calendar.startOfDay(for: $0) }, defaulted: false), field: .date)
+    }
+
     package mutating func updateAttachments(before: [PrintAttachment], after: [PrintAttachment]) {
-        let candidates = ImportedPrintSetting.candidates(from: after)
+        let candidates = ImportedPrintSetting.candidates(from: after, calendar: calendar)
         let byField = Dictionary(uniqueKeysWithValues: candidates.map { ($0.field, $0) })
         for (field, previous) in previousInputs {
             if let candidate = byField[field], sources[field]?.value == candidate.value {
@@ -59,9 +86,11 @@ package struct PrintParameterDraft {
             }
         }
         let oldIDs = Set(before.map(\.id))
+        let removedIDs = oldIDs.subtracting(after.map(\.id))
+        sources = sources.filter { !removedIDs.contains($0.value.attachmentID) }
         let added = after.filter { !oldIDs.contains($0.id) }
         guard !added.isEmpty else { return }
-        let offered = Set(ImportedPrintSetting.candidates(from: added).map(\.field))
+        let offered = Set(ImportedPrintSetting.candidates(from: added, calendar: calendar).map(\.field))
         overwrites = []
         for candidate in candidates where offered.contains(candidate.field) {
             let current = input(candidate.field)
@@ -76,7 +105,7 @@ package struct PrintParameterDraft {
     }
 
     package mutating func confirmOverwrites(attachments: [PrintAttachment]) {
-        let valid = ImportedPrintSetting.candidates(from: attachments)
+        let valid = ImportedPrintSetting.candidates(from: attachments, calendar: calendar)
         for replacement in overwrites where input(replacement.field) == replacement.current && valid.contains(replacement.setting) {
             apply(replacement.setting, proposed: replacement.proposed, replacing: replacement.current)
         }
@@ -100,6 +129,10 @@ package struct PrintParameterDraft {
             }
         }
         attempt.supports = supports
+        for field in PrintAttemptTextField.allCases {
+            attempt[keyPath: field.property] = text(field)
+        }
+        attempt.date = date
         attempt.importedSettings = sources.isEmpty ? nil : sources
     }
 
@@ -119,6 +152,8 @@ package struct PrintParameterDraft {
         switch (field, input) {
         case let (.measurement(measurement), .number(raw)): measurements[measurement] = raw
         case let (.supports, .support(value)): supports = value
+        case let (.attemptText(field), .text(raw)): attemptFields[field] = raw
+        case (.date, .date): dateInput = input
         default: break
         }
     }
@@ -127,6 +162,8 @@ package struct PrintParameterDraft {
         switch field {
         case let .measurement(measurement): .number(self.measurement(measurement))
         case .supports: .support(supports)
+        case let .attemptText(field): .text(text(field))
+        case .date: dateInput
         }
     }
 
@@ -134,6 +171,8 @@ package struct PrintParameterDraft {
         switch value {
         case let .number(number): .number(number.formatted(format))
         case let .flag(flag): .support(flag)
+        case let .text(raw): .text(raw)
+        case let .date(date): .date(date, defaulted: false)
         }
     }
 
@@ -143,6 +182,8 @@ package struct PrintParameterDraft {
             let current = try? format.parseStrategy.parse(raw.trimmingCharacters(in: .whitespacesAndNewlines))
             return current == number
         case let (.support(current), .flag(flag)): return current == flag
+        case let (.text(raw), .text(value)): return raw.trimmingCharacters(in: .whitespacesAndNewlines) == value
+        case let (.date(current, defaulted), .date(value)): return !defaulted && current == value
         default: return false
         }
     }

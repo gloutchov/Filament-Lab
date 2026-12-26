@@ -12,7 +12,7 @@ package enum StoryPrintDocument {
         let usableWidth = size.width - 2 * margin
         let usableHeight = size.height - 2 * margin
         let body = StoryPrintTextLayout(StoryPrintContent.mainText(
-            draft, sheet: sheet, limits: limits, width: usableWidth, imageHeight: usableHeight * 0.45
+            draft, sheet: sheet, limits: limits, width: usableWidth, pageHeight: usableHeight
         ), width: usableWidth)
         let notes = Dictionary(draft.story.notes.enumerated().map { index, note in
             let number = index + 1

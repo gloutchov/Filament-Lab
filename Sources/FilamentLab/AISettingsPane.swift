@@ -39,6 +39,10 @@ struct AISettingsPane: View {
                 if provider != .ollama { credentials }
                 modelControls.disabled(provider.requiresKey && !hasKey)
                 lengthControl
+                Toggle(text(.enableRequestReview), isOn: Binding(
+                    get: { preferences.reviewsRequests(mode) },
+                    set: { preferences.setReviewsRequests($0, for: mode) }
+                ))
             } header: {
                 Text(text(mode.title))
             }

@@ -209,6 +209,44 @@ struct AttachmentStoreTests {
         #expect(try Data(contentsOf: root.appendingPathComponent("shared.stl")) == shared)
     }
 
+    @Test func deletingSingleAttemptPreservesModelAndOtherAttempts() throws {
+        let root = try ImportFixtures.temp()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = try PrintStore(root: root, configuration: config)
+        let shared = try ImportFixtures.prepared(ImportFixtures.binarySTL(), name: "shared.stl",
+                                                 root: root, staging: store.importStaging)
+        let unique = try ImportFixtures.prepared(ImportFixtures.glb(), name: "unique.glb",
+                                                 root: root, staging: store.importStaging)
+        let survivorCopy = try ImportFixtures.prepared(ImportFixtures.binarySTL(), name: "same-bytes.stl",
+                                                       root: root, staging: store.importStaging)
+        var model = PrintModel()
+        model.title = "Keep this model"
+        var removed = PrintAttempt(modelID: model.id)
+        removed.archived = true
+        let retained = PrintAttempt(modelID: model.id)
+        let photo = try PrintPhoto(bytes: ImportFixtures.jpeg(), configuration: config)
+        try store.save(model: model, attempt: removed, photos: [photo], attachments: [confirmed(shared), confirmed(unique)])
+        try store.save(model: model, attempt: retained, photos: [], attachments: [confirmed(survivorCopy)])
+
+        let stale = try store.prepareAttemptDeletion(removed.id)
+        _ = try store.saveArticle(Article(attemptID: removed.id, title: "Synthetic article"), previousRevision: nil)
+        #expect(throws: ArchiveError.attemptDeletionChanged) { try store.deleteAttempt(stale) }
+        #expect(try store.photos(for: removed.id).count == 1)
+
+        let deletion = try store.prepareAttemptDeletion(removed.id)
+        try store.deleteAttempt(deletion)
+        let remaining = try store.contents()
+        #expect(remaining.models.map(\.id) == [model.id])
+        #expect(remaining.attempts.map(\.id) == [retained.id])
+        #expect(try store.article(for: removed.id) == nil)
+        #expect(try store.photos(for: removed.id).isEmpty)
+        #expect(try store.prepareRestore(store.backup()).attachments == 1)
+        let originals = root.appendingPathComponent("originals")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: originals.path) == [shared.attachment.digest])
+        #expect(try Data(contentsOf: root.appendingPathComponent("unique.glb")) == ImportFixtures.glb())
+        #expect(throws: ArchiveError.attemptDeletionChanged) { try store.deleteAttempt(deletion) }
+    }
+
     private func confirmed(_ original: PreparedOriginal) -> AttachmentDraft {
         var draft = AttachmentDraft(original)
         draft.attachment.confirmed = true

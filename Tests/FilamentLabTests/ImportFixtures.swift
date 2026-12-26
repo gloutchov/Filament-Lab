@@ -16,9 +16,10 @@ enum ImportFixtures {
     }
 
     static func prepared(_ data: Data, name: String, root: URL, limits: ImportLimits = .init(),
-                         remaining: Int? = nil, staging: URL? = nil) throws -> PreparedOriginal {
+                         remaining: Int? = nil, staging: URL? = nil, modifiedAt: Date? = nil) throws -> PreparedOriginal {
         let url = root.appendingPathComponent(name)
         try data.write(to: url)
+        if let modifiedAt { try FileManager.default.setAttributes([.modificationDate: modifiedAt], ofItemAtPath: url.path) }
         return try PreparedOriginal.prepare(url, staging: staging ?? root, limits: limits,
                                             remainingBytes: remaining ?? limits.batchBytes)
     }
@@ -59,10 +60,11 @@ enum ImportFixtures {
         return result as Data
     }
 
-    static func cura(end: Bool = true) throws -> Data {
+    static func cura(end: Bool = true, printer: String = "Unknown", material: String? = nil) throws -> Data {
+        let filament = material.map { "material_type = \($0)\nmaterial_color = #AABBCC\n" } ?? ""
         let settings = try JSONSerialization.data(withJSONObject: [
             "global_quality": "[values]\\nsupport_enable = False\\ninfill_pattern = grid\\n",
-            "extruder_quality": ["[values]\ninfill_sparse_density = 18\n"]
+            "extruder_quality": ["[values]\ninfill_sparse_density = 18\n" + filament]
         ], options: [.sortedKeys])
         let pieces = stride(from: 0, to: settings.count, by: 31).map {
             ";SETTING_3 " + String(decoding: settings[$0..<min($0 + 31, settings.count)], as: UTF8.self)
@@ -73,7 +75,7 @@ enum ImportFixtures {
         ;TIME:120
         ;Filament used: 0.5m
         ;Layer height: 0.2
-        ;TARGET_MACHINE.NAME:Unknown
+        ;TARGET_MACHINE.NAME:\(printer)
         ;LAYER_COUNT:4
         ;MINX:-2
         M104 S195

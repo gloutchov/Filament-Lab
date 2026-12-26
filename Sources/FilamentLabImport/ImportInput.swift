@@ -32,8 +32,11 @@ public final class PreparedOriginal: Sendable {
             let staged = try ImportInput(temporary, limit: input.size, budget: budget)
             let report = try ImportScanner.scan(staged, extension: url.pathExtension, limits: limits)
             try Task.checkCancellation()
+            let printFile = report.format == .gcode || report.format == .threeMF
             return Self(attachment: PrintAttachment(name: name, digest: digest,
-                                                    byteCount: input.size, report: report), stagedURL: temporary)
+                                                     byteCount: input.size, report: report,
+                                                     fileModifiedAt: printFile ? input.modifiedAt : nil),
+                        stagedURL: temporary)
         } catch {
             try? FileManager.default.removeItem(at: temporary)
             throw error
@@ -87,6 +90,7 @@ enum ImportReadError: Error {
 final class ImportInput {
     let handle: FileHandle
     let size: Int
+    let modifiedAt: Date
     let budget: ReadBudget
 
     init(_ url: URL, limit: Int, budget: ReadBudget) throws {
@@ -101,6 +105,8 @@ final class ImportInput {
               info.st_mode & S_IFMT == S_IFREG else { throw ArchiveError.unavailable }
         guard info.st_size <= limit else { throw ArchiveError.tooLarge }
         self.size = Int(info.st_size)
+        let timestamp = info.st_mtimespec
+        self.modifiedAt = Date(timeIntervalSince1970: Double(timestamp.tv_sec) + Double(timestamp.tv_nsec) / 1e9)
         self.handle = handle
         self.budget = budget
     }

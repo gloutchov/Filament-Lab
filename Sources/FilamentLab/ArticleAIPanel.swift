@@ -30,6 +30,8 @@ struct ArticleAIPanel: View {
     @State private var context = ""
     @State private var includeSources = false
     @State private var sourcesConfirmed = false
+    @State private var revisedInstructions = ""
+    @State private var revisedInput = ""
     @State private var errorText: String?
     @State private var operation: Task<Void, Never>?
     @State private var operationID: UUID?
@@ -37,6 +39,8 @@ struct ArticleAIPanel: View {
     private var enabledModes: [ArticleAIMode] {
         ArticleAIMode.allCases.filter { preferences.activeProfile($0) != nil }
     }
+
+    private var sendLabel: EditorialKey { job.isCorrection ? .sendCorrection : .sendDraftRequest }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -46,19 +50,22 @@ struct ArticleAIPanel: View {
                 Button(text(.close)) { cancel(); dismiss() }.keyboardShortcut(.cancelAction)
             }
             Divider()
+            if operation != nil {
+                HStack {
+                    ProgressView(text(job.isCorrection ? .proofreadingWorking : .aiWorking))
+                        .controlSize(.small)
+                    Spacer()
+                    Button(text(.cancel), action: cancel)
+                }
+            }
+            if let errorText {
+                Text(errorText).foregroundStyle(.red).accessibilityAddTraits(.updatesFrequently)
+            }
             switch page {
             case .options: options
             case let .review(request, profile): review(request, profile: profile)
             case let .suggestion(suggestion): proposal(suggestion)
             }
-            if operation != nil {
-                HStack {
-                    ProgressView(text(.aiWorking)).controlSize(.small)
-                    Spacer()
-                    Button(text(.cancel), action: cancel)
-                }
-            }
-            if let errorText { Text(errorText).foregroundStyle(.red).accessibilityAddTraits(.updatesFrequently) }
         }
         .padding(20)
         .frame(width: 650)
@@ -71,6 +78,8 @@ struct ArticleAIPanel: View {
         .onChange(of: enabledModes) { _, available in
             if !available.contains(mode), let first = available.first { mode = first }
         }
+        .onChange(of: mode) { sourcesConfirmed = false }
+        .onChange(of: includeSources) { sourcesConfirmed = false }
         .onDisappear(perform: cancel)
     }
 
@@ -95,28 +104,49 @@ struct ArticleAIPanel: View {
                         }
                     }
                 }
+                let reviewEnabled = preferences.reviewsRequests(mode)
                 if let profile = preferences.activeProfile(mode) {
                     LabeledContent(text(.aiModel), value: profile.model)
+                    if !reviewEnabled {
+                        LabeledContent(text(.aiDestination), value: profile.destination)
+                        if profile.provider.isRemote {
+                            Text(text(job.isCorrection ? .sendCorrectionCloud : .sendDraftCloud))
+                                .font(.callout).foregroundStyle(.secondary)
+                        }
+                    }
                     if !job.isCorrection { LabeledContent(text(.postLength), value: profile.words.formatted()) }
                 }
                 switch job {
                 case let .draft(_, article):
                     TextField(text(.draftContext), text: $context, axis: .vertical).lineLimit(3...5)
-                    if !article.sources.isEmpty { Toggle(text(.includeSources), isOn: $includeSources) }
-                case let .correction(_, selectedOnly):
-                    Text(text(selectedOnly ? .proofreadSelection : .proofreadAll))
+                    if !article.sources.isEmpty {
+                        Toggle(text(.includeSources), isOn: $includeSources)
+                        if includeSources && !reviewEnabled {
+                            Toggle(text(.permitIncludedSources), isOn: $sourcesConfirmed)
+                        }
+                    }
+                case let .correction(fragments, selectedOnly):
+                    Text(text(selectedOnly ? .proofreadSelection : .proofreadAll)).font(.subheadline.weight(.medium))
+                    ScrollView {
+                        Text(verbatim: fragments.joined(separator: "\n"))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .textSelection(.enabled)
+                    }
+                    .frame(height: 110)
                 }
                 HStack {
                     Spacer()
-                    Button(text(.reviewRequest), action: prepare).buttonStyle(.borderedProminent)
-                        .disabled(preferences.activeProfile(mode) == nil)
+                    Button(text(reviewEnabled ? .reviewRequest : sendLabel), action: prepare)
+                        .buttonStyle(.borderedProminent)
+                        .disabled(preferences.activeProfile(mode) == nil ||
+                            (!reviewEnabled && includeSources && !sourcesConfirmed))
                 }
             }
-        }
+        }.disabled(operation != nil)
     }
 
     private func prepare() {
-        guard let profile = preferences.activeProfile(mode) else { return }
+        guard operation == nil, let profile = preferences.activeProfile(mode) else { return }
         do {
             let request: PreparedEditorialRequest
             switch job {
@@ -130,8 +160,14 @@ struct ArticleAIPanel: View {
                                           fragments: fragments, limits: config.aiLimits)
             }
             errorText = nil
-            sourcesConfirmed = false
-            page = .review(request, profile)
+            if preferences.reviewsRequests(mode) {
+                sourcesConfirmed = false
+                revisedInstructions = request.instructions
+                revisedInput = request.input
+                page = .review(request, profile)
+            } else {
+                send(request, profile: profile)
+            }
         } catch { errorText = text.aiError(error) }
     }
 
@@ -139,22 +175,34 @@ struct ArticleAIPanel: View {
         VStack(alignment: .leading, spacing: 12) {
             LabeledContent(text(.aiDestination), value: profile.destination)
             LabeledContent(text(.aiModel), value: profile.provider.name + " · " + profile.model)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(request.instructions)
-                    Text(request.input).font(.system(.caption, design: .monospaced))
-                }.frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .frame(height: 250).textSelection(.enabled)
+            requestEditor(.requestInstructions, content: $revisedInstructions, height: 110)
+            requestEditor(.requestInput, content: $revisedInput, height: 145)
             if request.hasSources { Toggle(text(.permitSources), isOn: $sourcesConfirmed) }
             HStack {
                 Button(text(.cancel)) { page = .options; errorText = nil }
                 Spacer()
-                Button(text(job.isCorrection ? .sendCorrection : .sendDraftRequest)) { send(request, profile: profile) }
+                Button(text(sendLabel)) {
+                    do {
+                        let revised = try request.revising(instructions: revisedInstructions, input: revisedInput,
+                                                           limits: config.aiLimits)
+                        send(revised, profile: profile)
+                    } catch { errorText = text.aiError(error) }
+                }
                     .buttonStyle(.borderedProminent)
                     .disabled(request.hasSources && !sourcesConfirmed)
             }
         }.disabled(operation != nil)
+    }
+
+    private func requestEditor(_ label: EditorialKey, content: Binding<String>, height: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(text(label)).font(.subheadline.weight(.medium))
+            TextEditor(text: content)
+                .font(.system(.body, design: .monospaced))
+                .frame(height: height)
+                .border(.secondary.opacity(0.35))
+                .accessibilityLabel(text(label))
+        }
     }
 
     private func proposal(_ suggestion: EditorialSuggestion) -> some View {
@@ -204,13 +252,14 @@ struct ArticleAIPanel: View {
             return
         }
         let id = UUID()
+        let agreedToShareSources = sourcesConfirmed
         operationID = id
         errorText = nil
         operation = Task {
             defer { if operationID == id { operation = nil; operationID = nil } }
             do {
                 try Task.checkCancellation()
-                let approved = try request.approved(sourcesConfirmed: sourcesConfirmed)
+                let approved = try request.approved(sourcesConfirmed: agreedToShareSources)
                 let key = profile.provider == .ollama ? nil : try ArticleAICredentials.key(profile.provider)
                 let suggestion = try await DraftService(limits: config.aiLimits).generate(approved, key: key)
                 guard operationID == id, !Task.isCancelled else { return }

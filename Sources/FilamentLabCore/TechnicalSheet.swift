@@ -67,6 +67,7 @@ package struct PrintDataCatalog: Sendable {
             case .profile: text("profilo", "profile")
             case .setpoint: text("richiesto", "requested")
             case .estimate: text("stima", "estimate")
+            case .fileModification: text("ultima modifica del file", "file last modified")
             }
             let format = source.format == .gcode ? "G-code" : "3MF"
             var parts = [format, kind]

@@ -94,13 +94,15 @@ private struct AttemptRow: View {
     let article: () -> Void
     @State private var expanded = false
     @State private var photos: [PrintPhoto] = []
+    @State private var pendingDeletion: AttemptDeletion?
+    @State private var confirmingDeletion = false
 
     var body: some View {
         DisclosureGroup(isExpanded: $expanded) {
             VStack(alignment: .leading, spacing: 8) {
-                field(.material, attempt.material)
+                field(.material, withSource(attempt.material, field: .attemptText(.material)))
                 field(.filamentMaker, attempt.filamentMaker)
-                field(.color, attempt.filamentColor)
+                field(.color, withSource(attempt.filamentColor, field: .attemptText(.color)))
                 ForEach(Measurement.allCases) { key in
                     if let number = attempt[keyPath: key.property] {
                         let amount = number.formatted(.number.locale(text.language.locale))
@@ -126,10 +128,10 @@ private struct AttemptRow: View {
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(attempt.printer.isEmpty ? text(.unknownPrinter) : attempt.printer)
+                    Text(attempt.printer.isEmpty ? text(.unknownPrinter) :
+                            withSource(attempt.printer, field: .attemptText(.printer)))
                         .font(.headline)
-                    Text(attempt.date?.formatted(.dateTime.year().month(.abbreviated).day().locale(text.language.locale))
-                         ?? text(.unknownDate))
+                    Text(withSource(text.printDate(attempt.date), field: .date))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -147,6 +149,8 @@ private struct AttemptRow: View {
                                               text(.archiveAttempt)) {
                         library.archive(attempt, to: !attempt.archived)
                     }
+                    Divider()
+                    Button(text(.deleteAttemptAction), role: .destructive, action: requestDeletion)
                 } label: { Label(text(.attemptActions), systemImage: "ellipsis") }
                 .menuStyle(.borderlessButton)
                 .fixedSize()
@@ -158,6 +162,16 @@ private struct AttemptRow: View {
         .onChange(of: library.revision) {
             if expanded { loadPhotos() }
         }
+        .alert(text(.deleteAttemptTitle), isPresented: $confirmingDeletion, presenting: pendingDeletion) { deletion in
+            Button(text(.cancel), role: .cancel) { pendingDeletion = nil }
+            Button(text(.deleteAttempt), role: .destructive) {
+                library.deleteAttempt(deletion)
+                pendingDeletion = nil
+            }
+        } message: { deletion in
+            let printer = deletion.attempt.printer.isEmpty ? text(.unknownPrinter) : deletion.attempt.printer
+            Text(printer + " · " + text.printDate(deletion.attempt.date) + "\n\n" + text(.deleteAttemptMessage))
+        }
         .padding(.vertical, 11)
     }
 
@@ -168,6 +182,14 @@ private struct AttemptRow: View {
 
     private func loadPhotos() {
         library.record { photos = try library.store?.photos(for: attempt.id) ?? [] }
+    }
+
+    private func requestDeletion() {
+        library.record {
+            guard let store = library.store else { throw ArchiveError.unavailable }
+            pendingDeletion = try store.prepareAttemptDeletion(attempt.id)
+            confirmingDeletion = true
+        }
     }
 
     @ViewBuilder private func field(_ title: InterfaceKey, _ value: String) -> some View {

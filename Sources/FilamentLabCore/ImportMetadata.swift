@@ -24,7 +24,7 @@ public enum ImportWarning: String, Codable, Hashable, Sendable {
 }
 
 public enum ObservationKind: String, Codable, Hashable, Sendable {
-    case declared, counted, profile, setpoint, estimate
+    case declared, counted, profile, setpoint, estimate, fileModification
 }
 
 public enum MetadataField: String, Codable, Hashable, Sendable {
@@ -82,14 +82,16 @@ public struct PrintAttachment: Codable, Equatable, Identifiable, Sendable {
     public let name: String
     public let digest: String
     public let byteCount: Int
+    public let fileModifiedAt: Date?
     public var report: ImportReport
     public var confirmed: Bool
 
-    public init(name: String, digest: String, byteCount: Int, report: ImportReport) {
+    public init(name: String, digest: String, byteCount: Int, report: ImportReport, fileModifiedAt: Date? = nil) {
         self.id = UUID()
         self.name = name
         self.digest = digest
         self.byteCount = byteCount
+        self.fileModifiedAt = fileModifiedAt
         self.report = report
         self.confirmed = false
     }
@@ -100,6 +102,7 @@ public struct PrintAttachment: Codable, Equatable, Identifiable, Sendable {
 
     public func validate(maxBytes: Int) throws {
         guard byteCount >= 0, byteCount <= maxBytes, Self.isDigest(digest),
+              fileModifiedAt?.timeIntervalSinceReferenceDate.isFinite != false,
               confirmed, !name.isEmpty, name != ".", name != "..", name.utf8.count <= 512,
               !name.contains("/"), !name.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains),
               !report.reader.isEmpty, report.reader.utf8.count <= 128,
@@ -118,6 +121,7 @@ public struct PrintAttachment: Codable, Equatable, Identifiable, Sendable {
 
     public func hasSameSource(as other: Self) -> Bool {
         guard id == other.id, digest == other.digest, byteCount == other.byteCount, name == other.name,
+              fileModifiedAt == other.fileModifiedAt,
               report.format == other.report.format, report.reader == other.report.reader,
               report.warnings == other.report.warnings else { return false }
         func original(_ values: [MetadataObservation]) -> [MetadataObservation] {

@@ -25,7 +25,6 @@ struct AttemptEditor: View {
     @State private var attempt: PrintAttempt
     @State private var parameters: PrintParameterDraft
     @State private var confirmingOverwrite = false
-    @State private var knownDate: Bool
     @State private var chosenDate: Date
     @State private var photos: [PrintPhoto]
     @State private var importer: AttachmentImportState
@@ -45,11 +44,12 @@ struct AttemptEditor: View {
         let draft = entry.attempt ?? PrintAttempt(modelID: UUID())
         _attempt = State(initialValue: draft)
         _selectedModel = State(initialValue: entry.modelID)
-        _knownDate = State(initialValue: draft.date != nil || entry.attempt == nil)
-        _chosenDate = State(initialValue: draft.date ?? .now)
+        let today = Date.now
+        _chosenDate = State(initialValue: draft.date ?? today)
         _photos = State(initialValue: entry.photos)
         _importer = State(initialValue: AttachmentImportState(existing: draft.attachments ?? []))
-        _parameters = State(initialValue: PrintParameterDraft(attempt: draft, locale: text.language.locale))
+        _parameters = State(initialValue: PrintParameterDraft(attempt: draft, locale: text.language.locale,
+                                                               defaultDate: entry.attempt == nil ? today : nil))
     }
 
     var body: some View {
@@ -92,7 +92,6 @@ struct AttemptEditor: View {
         .fileImporter(isPresented: $choosingPhotos, allowedContentTypes: [.jpeg, .png, .heic, .heif, .tiff],
                       allowsMultipleSelection: true, onCompletion: importPhotos)
         .onChange(of: importer.drafts.map(\.attachment)) { before, after in
-            guard entry.attempt == nil else { return }
             parameters.updateAttachments(before: before, after: after)
             confirmingOverwrite = !parameters.overwrites.isEmpty
         }
@@ -130,18 +129,37 @@ struct AttemptEditor: View {
 
     private var attemptSection: some View {
         Section(text(.printAttempt)) {
-            Toggle(text(.knownDate), isOn: $knownDate)
-            if knownDate {
-                DatePicker(text(.date), selection: $chosenDate, displayedComponents: .date)
+            Toggle(text(.knownDate), isOn: Binding(
+                get: { parameters.date != nil },
+                set: { known in
+                    if let date = parameters.date { chosenDate = date }
+                    parameters.setDate(known ? chosenDate : nil)
+                }
+            ))
+            if parameters.date != nil {
+                DatePicker(text(.date), selection: Binding(
+                    get: { parameters.date ?? chosenDate },
+                    set: { parameters.setDate($0) }
+                ), displayedComponents: .date)
+                importedLabel(.date)
             }
-            TextField(text(.printer), text: $attempt.printer)
-            TextField(text(.material), text: $attempt.material)
+            attemptText(.printer)
+            attemptText(.material)
             TextField(text(.filamentMaker), text: $attempt.filamentMaker)
-            TextField(text(.color), text: $attempt.filamentColor)
+            attemptText(.color)
             Picker(text(.outcome), selection: $attempt.outcome) {
                 ForEach(PrintOutcome.allCases) { value in Text(text.outcome(value)).tag(value) }
             }
         }
+    }
+
+    @ViewBuilder private func attemptText(_ field: PrintAttemptTextField) -> some View {
+        let parameter = PrintParameter.attemptText(field)
+        TextField(text.printParameter(parameter), text: Binding(
+            get: { parameters.text(field) },
+            set: { parameters.setText($0, for: field) }
+        ))
+        importedLabel(parameter)
     }
 
     private var settingsSection: some View {
@@ -176,8 +194,9 @@ struct AttemptEditor: View {
 
     private func display(_ input: PrintParameterDraft.Input) -> String {
         switch input {
-        case let .number(raw): raw
+        case let .number(raw), let .text(raw): raw
         case let .support(value): value == true ? text(.yes) : text(.no)
+        case let .date(value, _): text.printDate(value)
         }
     }
 
@@ -208,7 +227,6 @@ struct AttemptEditor: View {
             let model = entry.model ?? models.first(where: { $0.id == selectedModel }) ?? draftModel
             var value = attempt
             value.modelID = model.id
-            value.date = knownDate ? Calendar.current.startOfDay(for: chosenDate) : nil
             try parameters.save(into: &value)
             try save(model, value, photos, importer.drafts)
             dismiss()

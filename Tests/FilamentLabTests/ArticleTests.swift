@@ -110,6 +110,35 @@ struct ArticleTests {
         #expect(catalog.sheet(for: selection) == nil)
     }
 
+    @Test(arguments: [StoryImagePlacement.left, .right])
+    func pdfKeepsTextBesideFloatingPhotosAcrossPageBreaks(placement: StoryImagePlacement) throws {
+        _ = NSApplication.shared
+        let photo = StoryPhoto(id: UUID(), data: try ImportFixtures.jpeg(), caption: "Synthetic side caption")
+        let adjacent = "Text beside the photograph."
+        let story = StoryDocument(runs: [
+            .text(String(repeating: "Paragraph before the photo.\n", count: 32), StoryStyle()),
+            .image(photo.id),
+            .text("\n" + adjacent + " " + String(repeating: "The story continues beside the image. ", count: 25), StoryStyle())
+        ], imagePlacements: [photo.id: placement])
+        let draft = ArticleCanvasDraft(title: "Floating photo", story: story, images: [photo])
+        let pdf = try StoryPrintDocument.pdf(for: draft, limits: .defaults, locale: .init(identifier: "en_US"))
+        let document = try #require(PDFDocument(data: pdf))
+        #expect(document.pageCount >= 2)
+        let caption = try #require(document.findString(photo.caption, withOptions: []).first)
+        let body = try #require(document.findString(adjacent, withOptions: []).first)
+        let page = try #require(caption.pages.first)
+        #expect(body.pages.first == page)
+        let captionBounds = caption.bounds(for: page)
+        let bodyBounds = body.bounds(for: page)
+        #expect(bodyBounds.minY > captionBounds.maxY)
+        #expect(bodyBounds.minY - captionBounds.maxY < 200)
+        switch placement {
+        case .left: #expect(captionBounds.maxX < bodyBounds.minX)
+        case .right: #expect(bodyBounds.maxX < captionBounds.minX)
+        case .block: Issue.record("Expected floating placement")
+        }
+    }
+
     @Test func sheetUsesOnlyFormParametersAndLabelsImportedEstimates() throws {
         let root = try ImportFixtures.temp()
         defer { try? FileManager.default.removeItem(at: root) }

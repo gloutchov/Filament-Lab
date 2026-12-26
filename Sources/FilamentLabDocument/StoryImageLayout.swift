@@ -35,33 +35,53 @@ final class StoryTextContainer: NSTextContainer {
 
 @MainActor
 final class StoryImageLayout {
+    struct FloatingPhoto {
+        let photo: StoryPresentation.CaptionedPhoto
+        let placement: StoryImagePlacement
+    }
+
+    struct Anchor {
+        let range: NSRange
+        let content: FloatingPhoto
+    }
+
     struct Picture {
         let anchor: NSRange
-        let image: NSImage
+        let photo: StoryPresentation.CaptionedPhoto
         let frame: CGRect
     }
 
+    static let gap: CGFloat = 12
     private(set) var pictures: [Picture] = []
 
     func update(in view: NSTextView) {
         guard let storage = view.textStorage, let layout = view.layoutManager,
               let container = view.textContainer as? StoryTextContainer else { return }
-        var anchors: [(NSRange, StoryPhoto, StoryImagePlacement, NSImage)] = []
+        var anchors: [Anchor] = []
         storage.enumerateAttribute(.storyItem, in: NSRange(location: 0, length: storage.length)) { value, range, _ in
             guard let item = value as? StoryItemValue, let original = item.floatingImage,
                   case let .image(image, placement) = item.item else { return }
-            anchors.append((range, image, placement, original))
+            let photo = StoryPresentation.CaptionedPhoto(original, caption: image.caption,
+                                                        width: Self.photoWidth(container.size.width), height: 245)
+            anchors.append(Anchor(range: range, content: FloatingPhoto(photo: photo, placement: placement)))
         }
+        place(anchors, storage: storage, layout: layout, container: container)
+    }
 
+    static func photoWidth(_ textWidth: CGFloat) -> CGFloat { max(1, min(textWidth * 0.38, 210)) }
+
+    func place(_ anchors: [Anchor], storage: NSTextStorage, layout: NSLayoutManager, container: StoryTextContainer) {
         container.imageExclusions = []
         pictures.removeAll(keepingCapacity: true)
         let width = container.size.width
         guard width >= 2 else { return }
 
-        let gap: CGFloat = 12
+        let gap = Self.gap
         let string = storage.string as NSString
         var exclusions: [StoryTextContainer.Exclusion] = []
-        for (range, image, placement, original) in anchors {
+        for anchor in anchors {
+            let range = anchor.range
+            let placement = anchor.content.placement
             let paragraph = string.paragraphRange(for: range)
             // An image on its own line starts beside the following paragraph.
             let index = paragraph.location == range.location && NSMaxRange(paragraph) == NSMaxRange(range) + 1
@@ -71,15 +91,14 @@ final class StoryImageLayout {
             var lineGlyphs = NSRange()
             let line = layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: &lineGlyphs)
             let firstCharacter = lineGlyphs.length == 0 ? index : layout.characterIndexForGlyph(at: lineGlyphs.location)
-            let display = StoryPresentation.captionedImage(original, caption: image.caption,
-                                                           width: min(width * 0.38, 210), height: 245)
+            let display = anchor.content.photo
             let previousBottom = exclusions.last?.rect.maxY ?? 0
             let y = max(line.minY, previousBottom)
             let x = placement == .left ? 0 : width - display.size.width
             let frame = CGRect(x: x, y: y, width: display.size.width, height: display.size.height)
             let exclusion = CGRect(x: placement == .left ? 0 : x - gap, y: y,
                                    width: frame.width + gap, height: frame.height + gap)
-            pictures.append(Picture(anchor: range, image: display, frame: frame))
+            pictures.append(Picture(anchor: range, photo: display, frame: frame))
             exclusions.append(.init(start: firstCharacter, rect: exclusion))
             container.imageExclusions = exclusions
         }

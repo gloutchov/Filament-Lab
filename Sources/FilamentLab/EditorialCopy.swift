@@ -10,8 +10,10 @@ enum EditorialKey {
     case changedArticle, draftWithAI, provider, aiModel, localPort, keyStored, noKey, saveKey, forgetKey, apiKey
     case loadCatalog, selectModel, includeSources, permitSources
     case reviewRequest, aiDestination, sendDraftRequest, chooseDraft, acceptDraft, noModelReturned
+    case enableRequestReview, requestInstructions, requestInput, permitIncludedSources
+    case sendCorrectionCloud, sendDraftCloud, invalidRequestEdit
     case aiFailed, aiTimeout, aiCredential, aiModelUnavailable, aiInvalidResponse, aiInputTooLarge
-    case aiWorking, keychainFailure, generalSettings, localAI, cloudAI, enableLocalAI, enableCloudAI
+    case aiWorking, proofreadingWorking, keychainFailure, generalSettings, localAI, cloudAI, enableLocalAI, enableCloudAI
     case postLength, configureAI, openSettings, changedAISettings, draftContext, draftWords, draftTooShort
     case proofread, proofreadSelection, proofreadAll, reviewCorrection, sendCorrection, applyCorrection
     case noEditableText, noCorrections, correctionPrivateText
@@ -75,6 +77,13 @@ enum EditorialKey {
         case .includeSources: ("Includi titoli ed estratti delle fonti", "Include source titles and excerpts")
         case .permitSources: ("Acconsento a inviare gli estratti mostrati", "I consent to send the displayed excerpts")
         case .reviewRequest: ("Rivedi richiesta", "Review request")
+        case .enableRequestReview: ("Rivedi la richiesta prima dell’invio", "Review the request before sending")
+        case .requestInstructions: ("Istruzioni per il modello", "Model instructions")
+        case .requestInput: ("Testo da inviare", "Text to send")
+        case .permitIncludedSources: ("Acconsento a inviare titoli ed estratti delle fonti", "I consent to send the source titles and excerpts")
+        case .sendCorrectionCloud: ("Il testo da correggere sarà inviato al provider cloud indicato.", "The text to proofread will be sent to the cloud provider shown.")
+        case .sendDraftCloud: ("Titolo, descrizione, osservazioni, contesto e testo della bozza saranno inviati al provider cloud indicato.", "The title, description, observations, context, and draft text will be sent to the cloud provider shown.")
+        case .invalidRequestEdit: ("Compila entrambi i campi. Per la correzione, mantieni il formato JSON e gli ID dei passaggi.", "Fill in both fields. For proofreading, keep the JSON format and fragment IDs.")
         case .aiDestination: ("Destinazione", "Destination")
         case .sendDraftRequest: ("Invia e genera", "Send and generate")
         case .chooseDraft: ("Proposta da revisionare", "Draft suggestion for review")
@@ -87,6 +96,7 @@ enum EditorialKey {
         case .aiInvalidResponse: ("La risposta non è una bozza valida.", "The response is not a valid draft.")
         case .aiInputTooLarge: ("Riduci il testo o correggi un passaggio alla volta.", "Shorten the text or proofread one passage at a time.")
         case .aiWorking: ("Richiesta in corso…", "Request in progress…")
+        case .proofreadingWorking: ("Correzione in corso…", "Proofreading…")
         case .keychainFailure: ("Impossibile aggiornare il portachiavi.", "Keychain could not be updated.")
         case .generalSettings: ("Generali", "General")
         case .localAI: ("AI locale", "Local AI")
@@ -108,7 +118,7 @@ enum EditorialKey {
         case .applyCorrection: ("Applica correzioni", "Apply corrections")
         case .noEditableText: ("Seleziona del testo modificabile da correggere.", "Select editable text to proofread.")
         case .noCorrections: ("Il modello non ha proposto modifiche.", "The model proposed no changes.")
-        case .correctionPrivateText: ("Il testo da correggere contiene un percorso locale. Seleziona un passaggio senza il percorso.", "The text contains a local path. Select a passage without the path.")
+        case .correctionPrivateText: ("La richiesta contiene un percorso locale. Rimuovi il percorso o seleziona un altro passaggio.", "The request contains a local path. Remove the path or select a different passage.")
         }
     }
 }
@@ -168,6 +178,7 @@ extension InterfaceText {
         case .invalidDraft: return self(.aiInvalidResponse)
         case .requestTooLarge: return self(.aiInputTooLarge)
         case .privateText: return self(.correctionPrivateText)
+        case .invalidRequestEdit: return self(.invalidRequestEdit)
         default: return self(.aiFailed)
         }
     }

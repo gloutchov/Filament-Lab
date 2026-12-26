@@ -34,6 +34,7 @@ final class ArticleAIPreferences {
     private var enabled: [ArticleAIMode: Bool] = [:]
     private var providers: [ArticleAIMode: DraftProvider] = [:]
     private var wordCounts: [ArticleAIMode: Int] = [:]
+    private var requestReview: [ArticleAIMode: Bool] = [:]
     private var keys: Set<DraftProvider> = []
 
     init(config: Configuration, defaults: UserDefaults = .standard) {
@@ -52,6 +53,7 @@ final class ArticleAIPreferences {
             providers[mode] = provider.flatMap { mode.providers.contains($0) ? $0 : nil } ?? mode.defaultProvider
             let words = defaults.object(forKey: prefix + ".words") as? Int ?? config.postLength.initial
             wordCounts[mode] = config.postLength.bounded(words)
+            requestReview[mode] = defaults.object(forKey: prefix + ".reviewRequest") as? Bool ?? true
         }
     }
 
@@ -60,6 +62,7 @@ final class ArticleAIPreferences {
     func isEnabled(_ mode: ArticleAIMode) -> Bool { enabled[mode] ?? false }
     func provider(_ mode: ArticleAIMode) -> DraftProvider { providers[mode] ?? mode.defaultProvider }
     func words(_ mode: ArticleAIMode) -> Int { wordCounts[mode] ?? config.postLength.initial }
+    func reviewsRequests(_ mode: ArticleAIMode) -> Bool { requestReview[mode] ?? true }
     func model(_ provider: DraftProvider) -> String { values[provider]?.model ?? "" }
     func port(_ provider: DraftProvider) -> String { values[provider]?.port ?? "" }
     func hasKey(_ provider: DraftProvider) -> Bool { keys.contains(provider) }
@@ -86,6 +89,11 @@ final class ArticleAIPreferences {
         let value = config.postLength.bounded(words)
         wordCounts[mode] = value
         defaults.set(value, forKey: Self.modeKey(mode) + ".words")
+    }
+
+    func setReviewsRequests(_ value: Bool, for mode: ArticleAIMode) {
+        requestReview[mode] = value
+        defaults.set(value, forKey: Self.modeKey(mode) + ".reviewRequest")
     }
 
     func setModel(_ model: String, for provider: DraftProvider) {

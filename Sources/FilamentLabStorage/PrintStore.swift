@@ -15,6 +15,12 @@ public struct ModelDeletion: Equatable, Sendable {
     public var attemptCount: Int { attemptIDs.count }
 }
 
+public struct AttemptDeletion: Equatable, Sendable {
+    public let attempt: PrintAttempt
+    let photoIDs: [UUID]
+    let articleRevision: UUID?
+}
+
 public struct RestorePreview: Sendable {
     public var models: Int { snapshot.models.count }
     public var attempts: Int { snapshot.attempts.count }
@@ -158,14 +164,35 @@ public final class PrintStore {
 
         try transaction {
             for attempt in try context.fetch(FetchDescriptor<AttemptRecord>()) where deletion.attemptIDs.contains(attempt.id) {
-                try deleteArticle(for: attempt.id)
-                for photo in try photoRecords(for: attempt.id) { context.delete(photo) }
-                context.delete(attempt)
+                try delete(attempt)
             }
             context.delete(model)
         }
         // Unlink managed copies only after committing the change. Startup retries this cleanup on failure.
         try? reconcileOriginals()
+    }
+
+    public func prepareAttemptDeletion(_ id: UUID) throws -> AttemptDeletion {
+        guard let attempt = try contents().attempts.first(where: { $0.id == id }) else {
+            throw ArchiveError.attemptDeletionChanged
+        }
+        return AttemptDeletion(attempt: attempt, photoIDs: try photoRecords(for: id).map(\.id),
+                               articleRevision: try article(for: id)?.revision)
+    }
+
+    public func deleteAttempt(_ deletion: AttemptDeletion) throws {
+        let id = deletion.attempt.id
+        guard try prepareAttemptDeletion(id) == deletion,
+              let attempt = try context.fetch(FetchDescriptor<AttemptRecord>(predicate: #Predicate { $0.id == id })).first
+        else { throw ArchiveError.attemptDeletionChanged }
+        try transaction { try delete(attempt) }
+        try? reconcileOriginals()
+    }
+
+    private func delete(_ attempt: AttemptRecord) throws {
+        try deleteArticle(for: attempt.id)
+        for photo in try photoRecords(for: attempt.id) { context.delete(photo) }
+        context.delete(attempt)
     }
 
     public func backup() throws -> Data {

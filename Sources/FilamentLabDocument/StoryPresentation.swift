@@ -8,6 +8,7 @@ extension NSAttributedString.Key {
     static let storyItem = Self("FilamentLab.storyItem")
     static let storyNoteID = Self("FilamentLab.noteID")
     static let storyNumber = Self("FilamentLab.noteNumber")
+    static let storyPrintFloat = Self("FilamentLab.printFloat")
 }
 
 private final class StoryStyleValue: NSObject {
@@ -144,7 +145,7 @@ enum StoryPresentation {
             if placement == .block {
                 display = captionedImage(original, caption: image.caption, width: 240, height: 245)
             } else {
-                display = NSImage(size: NSSize(width: 1, height: 1), flipped: true) { _ in true }
+                display = floatingPlaceholder()
             }
             if !image.caption.isEmpty { display.accessibilityDescription = image.caption }
             attachment.attachmentCell = NSTextAttachmentCell(imageCell: display)
@@ -155,24 +156,46 @@ enum StoryPresentation {
 
     static func captionedImage(_ original: NSImage, caption text: String, width: CGFloat,
                               height: CGFloat) -> NSImage {
-        let fitted = imageSize(original.size, width: width, height: height)
-        let displayWidth = text.isEmpty ? fitted.width : max(fitted.width, min(200, width))
-        let caption = NSAttributedString(string: text, attributes: [
-            .font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor
-        ])
-        let options: NSString.DrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
-        let captionHeight = text.isEmpty ? 0 : ceil(caption.boundingRect(
-            with: NSSize(width: displayWidth, height: .greatestFiniteMagnitude), options: options
-        ).height) + 6
-        let displaySize = NSSize(width: displayWidth, height: fitted.height + captionHeight)
-        return NSImage(size: displaySize, flipped: true) { _ in
-            original.draw(in: NSRect(origin: .zero, size: fitted), from: .zero, operation: .sourceOver,
+        let photo = CaptionedPhoto(original, caption: text, width: width, height: height)
+        return NSImage(size: photo.size, flipped: true) { _ in
+            photo.draw(at: .zero)
+            return true
+        }
+    }
+
+    static func floatingPlaceholder() -> NSImage {
+        NSImage(size: NSSize(width: 1, height: 1), flipped: true) { _ in true }
+    }
+
+    @MainActor struct CaptionedPhoto {
+        private let original: NSImage
+        private let fitted: CGSize
+        private let caption: NSAttributedString
+        private let captionHeight: CGFloat
+        private let options: NSString.DrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
+        let size: CGSize
+
+        init(_ original: NSImage, caption text: String, width: CGFloat, height: CGFloat, paper: Bool = false) {
+            self.original = original
+            fitted = StoryPresentation.imageSize(original.size, width: width, height: height)
+            let displayWidth = text.isEmpty ? fitted.width : max(fitted.width, min(200, width))
+            caption = NSAttributedString(string: text, attributes: [
+                .font: NSFont.systemFont(ofSize: 11),
+                .foregroundColor: paper ? NSColor.black : NSColor.secondaryLabelColor
+            ])
+            captionHeight = text.isEmpty ? 0 : ceil(caption.boundingRect(
+                with: NSSize(width: displayWidth, height: .greatestFiniteMagnitude), options: options
+            ).height) + 6
+            size = CGSize(width: displayWidth, height: fitted.height + captionHeight)
+        }
+
+        func draw(at point: CGPoint) {
+            original.draw(in: NSRect(origin: point, size: fitted), from: .zero, operation: .sourceOver,
                           fraction: 1, respectFlipped: true, hints: nil)
             if captionHeight > 0 {
-                caption.draw(with: NSRect(x: 0, y: fitted.height + 5, width: displayWidth, height: captionHeight),
-                             options: options)
+                caption.draw(with: NSRect(x: point.x, y: point.y + fitted.height + 5,
+                                         width: size.width, height: captionHeight), options: options)
             }
-            return true
         }
     }
 
