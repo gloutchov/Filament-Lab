@@ -1,7 +1,7 @@
 import Foundation
 
 public enum ArchiveError: Error, Equatable, Sendable {
-    case invalidEntry, invalidPhoto, tooLarge, invalidBackup, unsupportedBackup, unavailable, locked
+    case invalidEntry, invalidPhoto, invalidAttachment, tooLarge, invalidBackup, unsupportedBackup, unavailable, locked
 }
 
 public enum PrintOutcome: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
@@ -58,6 +58,7 @@ public struct PrintAttempt: Codable, Identifiable, Equatable, Sendable {
     public var currency = ""
     public var notes = ""
     public var archived = false
+    public var attachments: [PrintAttachment]?
 
     public init(modelID: UUID) { self.modelID = modelID }
 

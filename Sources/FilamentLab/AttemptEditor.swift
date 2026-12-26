@@ -2,6 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import FilamentLabCore
 import FilamentLabStorage
+import FilamentLabImport
 
 struct EntrySheet: Identifiable {
     let id = UUID()
@@ -16,7 +17,8 @@ struct AttemptEditor: View {
     private let models: [PrintModel]
     private let text: InterfaceText
     private let configuration: Configuration
-    private let save: (PrintModel, PrintAttempt, [PrintPhoto]) throws -> Void
+    private let stage: URL
+    private let save: (PrintModel, PrintAttempt, [PrintPhoto], [AttachmentDraft]) throws -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var selectedModel: UUID?
     @State private var draftModel = PrintModel()
@@ -25,17 +27,19 @@ struct AttemptEditor: View {
     @State private var knownDate: Bool
     @State private var chosenDate: Date
     @State private var photos: [PrintPhoto]
+    @State private var importer: AttachmentImportState
     @State private var choosingPhotos = false
     @State private var loadingPhotos = false
     @State private var photoTask: Task<Void, Never>?
     @State private var issue: Error?
 
     init(entry: EntrySheet, models: [PrintModel], text: InterfaceText, configuration: Configuration,
-         save: @escaping (PrintModel, PrintAttempt, [PrintPhoto]) throws -> Void) {
+         stage: URL, save: @escaping (PrintModel, PrintAttempt, [PrintPhoto], [AttachmentDraft]) throws -> Void) {
         self.entry = entry
         self.models = models
         self.text = text
         self.configuration = configuration
+        self.stage = stage
         self.save = save
         let draft = entry.attempt ?? PrintAttempt(modelID: UUID())
         _attempt = State(initialValue: draft)
@@ -43,6 +47,7 @@ struct AttemptEditor: View {
         _knownDate = State(initialValue: draft.date != nil || entry.attempt == nil)
         _chosenDate = State(initialValue: draft.date ?? .now)
         _photos = State(initialValue: entry.photos)
+        _importer = State(initialValue: AttachmentImportState(existing: draft.attachments ?? []))
         _measurements = State(initialValue: Dictionary(uniqueKeysWithValues: Measurement.allCases.compactMap { key in
             draft[keyPath: key.property].map {
                 (key, $0.formatted(.number.precision(.fractionLength(0...8)).locale(text.language.locale)))
@@ -64,6 +69,7 @@ struct AttemptEditor: View {
                 attemptSection
                 settingsSection
                 photoSection
+                AttachmentEditor(state: importer, text: text, stage: stage, limits: configuration.imports)
                 Section(text(.observations)) {
                     TextField(text(.attemptNotes), text: $attempt.notes, axis: .vertical)
                         .lineLimit(3...7)
@@ -81,14 +87,14 @@ struct AttemptEditor: View {
                     .keyboardShortcut(.cancelAction)
                 Button(text(.save), action: persist)
                     .keyboardShortcut(.defaultAction)
-                    .disabled(loadingPhotos || (selectedModel == nil && draftModel.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+                    .disabled(loadingPhotos || importer.busy || importer.needsConfirmation || (selectedModel == nil && draftModel.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
             }
             .padding(16)
         }
         .frame(minWidth: 560, idealWidth: 640, minHeight: 470, idealHeight: 650)
         .fileImporter(isPresented: $choosingPhotos, allowedContentTypes: [.jpeg, .png, .heic, .heif, .tiff],
                       allowsMultipleSelection: true, onCompletion: importPhotos)
-        .onDisappear { photoTask?.cancel() }
+        .onDisappear { photoTask?.cancel(); importer.cancel() }
         .environment(\.locale, text.language.locale)
     }
 
@@ -181,7 +187,7 @@ struct AttemptEditor: View {
                     value[keyPath: key.property] = number
                 }
             }
-            try save(model, value, photos)
+            try save(model, value, photos, importer.drafts)
             dismiss()
         } catch { issue = error }
     }

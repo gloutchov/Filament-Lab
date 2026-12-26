@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import FilamentLabCore
+import FilamentLabImport
 
 public struct ArchiveContents: Sendable {
     public let models: [PrintModel]
@@ -11,6 +12,7 @@ public struct RestorePreview: Sendable {
     public var models: Int { snapshot.models.count }
     public var attempts: Int { snapshot.attempts.count }
     public var photos: Int { snapshot.groups.reduce(0) { $0 + $1.photos.count } }
+    public var attachments: Int { snapshot.attempts.reduce(0) { $0 + ($1.attachments?.count ?? 0) } }
 
     let snapshot: ArchiveSnapshot
 
@@ -31,6 +33,7 @@ public final class PrintStore {
     private let root: URL
     private let configuration: Configuration
     private let lock: ArchiveLock
+    private let originals: OriginalArchive
     private let container: ModelContainer
     private let context: ModelContext
 
@@ -38,12 +41,14 @@ public final class PrintStore {
         self.root = root
         self.configuration = configuration
         self.lock = try ArchiveLock(root: root)
+        self.originals = try OriginalArchive(root: root)
         let schema = Schema(versionedSchema: ArchiveSchema.self)
         let database = ModelConfiguration(schema: schema, url: root.appendingPathComponent("archive.store"),
                                           cloudKitDatabase: .none)
         self.container = try ModelContainer(for: schema, configurations: [database])
         self.context = ModelContext(container)
         context.autosaveEnabled = false
+        try reconcileOriginals(clearStaging: true)
     }
 
     public func contents() throws -> ArchiveContents {
@@ -60,32 +65,58 @@ public final class PrintStore {
         try photoRecords(for: attemptID).map(\.photo)
     }
 
-    public func save(model: PrintModel, attempt: PrintAttempt, photos: [PrintPhoto]) throws {
+    public var importStaging: URL { originals.staging }
+
+    public func save(model: PrintModel, attempt: PrintAttempt, photos: [PrintPhoto],
+                     attachments: [AttachmentDraft]? = nil) throws {
         let model = try model.normalized()
-        let attempt = try attempt.normalized()
+        var attempt = try attempt.normalized()
         guard attempt.modelID == model.id else { throw ArchiveError.invalidEntry }
         guard photos.count <= configuration.photosPerAttempt else { throw ArchiveError.tooLarge }
         guard Set(photos.map(\.id)).count == photos.count else { throw ArchiveError.invalidPhoto }
-        try transaction {
-            try put(model)
-            try put(attempt)
-            let current = Dictionary(uniqueKeysWithValues: try photoRecords(for: attempt.id).map { ($0.id, $0) })
-            let retained = Set(photos.map(\.id))
-            for record in current.values where !retained.contains(record.id) { context.delete(record) }
-            for (position, photo) in photos.enumerated() {
-                if let existing = current[photo.id] {
-                    guard existing.digest == photo.digest else { throw ArchiveError.invalidPhoto }
-                    existing.position = position
-                } else {
-                    try photo.verify(configuration: configuration)
-                    let id = photo.id
-                    var descriptor = FetchDescriptor<PhotoRecord>(predicate: #Predicate { $0.id == id })
-                    descriptor.fetchLimit = 1
-                    guard try context.fetch(descriptor).isEmpty else { throw ArchiveError.invalidPhoto }
-                    context.insert(PhotoRecord(photo: photo, attemptID: attempt.id, position: position))
+        let previous = try contents().attempts.first { $0.id == attempt.id }
+        attempt.attachments = previous?.attachments
+        if let attachments {
+            try validateAttachments(attachments, previous: attempt.attachments ?? [])
+            attempt.attachments = attachments.isEmpty ? nil : attachments.map(\.attachment)
+        }
+        var promoted = Set<String>()
+        do {
+            try transaction {
+                try put(model)
+                try put(attempt)
+                try applyPhotos(photos, to: attempt.id)
+                try checkBackupCapacity()
+                for draft in attachments ?? [] {
+                    if let prepared = draft.prepared,
+                       try originals.add(draft.attachment, from: prepared, seconds: configuration.imports.secondsPerFile) {
+                        promoted.insert(draft.attachment.digest)
+                    }
                 }
             }
-            try checkBackupCapacity()
+        } catch {
+            originals.rollback(promoted)
+            throw error
+        }
+        if attachments != nil { try? reconcileOriginals() }
+    }
+
+    private func applyPhotos(_ photos: [PrintPhoto], to attemptID: UUID) throws {
+        let current = Dictionary(uniqueKeysWithValues: try photoRecords(for: attemptID).map { ($0.id, $0) })
+        let retained = Set(photos.map(\.id))
+        for record in current.values where !retained.contains(record.id) { context.delete(record) }
+        for (position, photo) in photos.enumerated() {
+            if let existing = current[photo.id] {
+                guard existing.digest == photo.digest else { throw ArchiveError.invalidPhoto }
+                existing.position = position
+            } else {
+                try photo.verify(configuration: configuration)
+                let id = photo.id
+                var descriptor = FetchDescriptor<PhotoRecord>(predicate: #Predicate { $0.id == id })
+                descriptor.fetchLimit = 1
+                guard try context.fetch(descriptor).isEmpty else { throw ArchiveError.invalidPhoto }
+                context.insert(PhotoRecord(photo: photo, attemptID: attemptID, position: position))
+            }
         }
     }
 
@@ -95,7 +126,8 @@ public final class PrintStore {
     }
 
     public func archive(_ attempt: PrintAttempt, archived: Bool) throws {
-        var changed = attempt
+        guard var changed = try contents().attempts.first(where: { $0.id == attempt.id })
+        else { throw ArchiveError.invalidEntry }
         changed.archived = archived
         try transaction { try put(changed.normalized()) }
     }
@@ -106,7 +138,11 @@ public final class PrintStore {
         let rows = try context.fetch(FetchDescriptor<PhotoRecord>(sortBy: [SortDescriptor(\.position)]))
         let groups = Dictionary(grouping: rows, by: \.attemptID)
             .map { PhotoGroup(attemptID: $0.key, photos: $0.value.map(\.photo)) }
-        let snapshot = ArchiveSnapshot(models: content.models, attempts: content.attempts, groups: groups)
+        let links = content.attempts.flatMap { $0.attachments ?? [] }
+        let distinct = Dictionary(grouping: links, by: \.digest)
+        let copies = try distinct.keys.sorted().compactMap { key in try distinct[key]?.first.map(originals.inspect) }
+        let snapshot = ArchiveSnapshot(models: content.models, attempts: content.attempts, groups: groups,
+                                       originals: copies)
         return try BackupCodec.encode(snapshot, maxBytes: configuration.backupBytes)
     }
 
@@ -119,40 +155,54 @@ public final class PrintStore {
         let safetyCopy = root.appendingPathComponent("before-restore-\(UUID().uuidString).filamentbackup")
         try backup().write(to: safetyCopy, options: .atomic)
         let snapshot = preview.snapshot
-        try transaction {
-            // Apply by stable identity so a snapshot may safely replace matching records.
-            let keepModels = Set(snapshot.models.map(\.id))
-            let keepAttempts = Set(snapshot.attempts.map(\.id))
-            for row in try context.fetch(FetchDescriptor<ModelRecord>()) where !keepModels.contains(row.id) {
-                context.delete(row)
-            }
-            for row in try context.fetch(FetchDescriptor<AttemptRecord>()) where !keepAttempts.contains(row.id) {
-                context.delete(row)
-            }
-            for model in snapshot.models { try put(model.normalized()) }
-            for attempt in snapshot.attempts { try put(attempt.normalized()) }
-            let existing = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<PhotoRecord>())
-                .map { ($0.id, $0) })
-            let keepPhotos = Set(snapshot.groups.flatMap { $0.photos.map(\.id) })
-            for row in existing.values where !keepPhotos.contains(row.id) { context.delete(row) }
-            for group in snapshot.groups {
-                for (position, photo) in group.photos.enumerated() {
-                    if let row = existing[photo.id] {
-                        row.attemptID = group.attemptID
-                        row.position = position
-                        if row.digest != photo.digest {
-                            row.bytes = photo.bytes
-                            row.byteCount = photo.bytes.count
-                            row.digest = photo.digest
-                        }
-                    } else {
-                        context.insert(PhotoRecord(photo: photo, attemptID: group.attemptID, position: position))
-                    }
+        var promoted = Set<String>()
+        do {
+            try transaction {
+                try applySnapshot(snapshot)
+                try checkBackupCapacity()
+                for original in snapshot.originals ?? [] where try originals.restore(original) {
+                    promoted.insert(original.digest)
                 }
             }
-            try checkBackupCapacity()
+        } catch {
+            originals.rollback(promoted)
+            throw error
         }
+        try? reconcileOriginals()
         return safetyCopy
+    }
+
+    private func applySnapshot(_ snapshot: ArchiveSnapshot) throws {
+        // Apply by stable identity so a snapshot may safely replace matching records.
+        let keepModels = Set(snapshot.models.map(\.id))
+        let keepAttempts = Set(snapshot.attempts.map(\.id))
+        for row in try context.fetch(FetchDescriptor<ModelRecord>()) where !keepModels.contains(row.id) {
+            context.delete(row)
+        }
+        for row in try context.fetch(FetchDescriptor<AttemptRecord>()) where !keepAttempts.contains(row.id) {
+            context.delete(row)
+        }
+        for model in snapshot.models { try put(model.normalized()) }
+        for attempt in snapshot.attempts { try put(attempt.normalized()) }
+        let existing = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<PhotoRecord>())
+            .map { ($0.id, $0) })
+        let keepPhotos = Set(snapshot.groups.flatMap { $0.photos.map(\.id) })
+        for row in existing.values where !keepPhotos.contains(row.id) { context.delete(row) }
+        for group in snapshot.groups {
+            for (position, photo) in group.photos.enumerated() {
+                if let row = existing[photo.id] {
+                    row.attemptID = group.attemptID
+                    row.position = position
+                    if row.digest != photo.digest {
+                        row.bytes = photo.bytes
+                        row.byteCount = photo.bytes.count
+                        row.digest = photo.digest
+                    }
+                } else {
+                    context.insert(PhotoRecord(photo: photo, attemptID: group.attemptID, position: position))
+                }
+            }
+        }
     }
 
     private func checkBackupCapacity() throws {
@@ -172,6 +222,26 @@ public final class PrintStore {
         for row in try context.fetch(FetchDescriptor<AttemptRecord>()) {
             guard row.payload.count <= remaining - 128 else { throw ArchiveError.tooLarge }
             remaining -= row.payload.count + 128
+        }
+        let refs = try ArchiveSnapshot.references(contents().attempts, configuration: configuration)
+        for size in refs.values {
+            guard size <= remaining - 256 else { throw ArchiveError.tooLarge }
+            remaining -= size + 256
+        }
+    }
+
+    private func reconcileOriginals(clearStaging: Bool = false) throws {
+        let links = try contents().attempts.flatMap { $0.attachments ?? [] }
+        try originals.reconcile(Set(links.map(\.digest)), clearStaging: clearStaging)
+    }
+
+    private func validateAttachments(_ drafts: [AttachmentDraft], previous: [PrintAttachment]) throws {
+        guard drafts.count <= configuration.imports.files else { throw ArchiveError.tooLarge }
+        guard Set(drafts.map(\.id)).count == drafts.count else { throw ArchiveError.invalidAttachment }
+        for draft in drafts {
+            try draft.attachment.validate(maxBytes: configuration.imports.fileBytes)
+            let source = draft.prepared?.attachment ?? previous.first { $0.id == draft.id }
+            guard let source, draft.attachment.hasSameSource(as: source) else { throw ArchiveError.invalidAttachment }
         }
     }
 

@@ -7,12 +7,13 @@ let package = Package(
     products: [.executable(name: "FilamentLab", targets: ["FilamentLab"])],
     targets: [
         .target(name: "FilamentLabCore"),
-        .target(name: "FilamentLabStorage", dependencies: ["FilamentLabCore"]),
+        .target(name: "FilamentLabImport", dependencies: ["FilamentLabCore"]),
+        .target(name: "FilamentLabStorage", dependencies: ["FilamentLabCore", "FilamentLabImport"]),
         .executableTarget(
             name: "FilamentLab",
-            dependencies: ["FilamentLabCore", "FilamentLabStorage"],
+            dependencies: ["FilamentLabCore", "FilamentLabStorage", "FilamentLabImport"],
             resources: [.process("Resources")]
         ),
-        .testTarget(name: "FilamentLabTests", dependencies: ["FilamentLabCore", "FilamentLabStorage"])
+        .testTarget(name: "FilamentLabTests", dependencies: ["FilamentLabCore", "FilamentLabStorage", "FilamentLabImport"])
     ]
 )

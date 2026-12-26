@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import FilamentLabCore
 import FilamentLabStorage
+import FilamentLabImport
 
 @MainActor @Observable
 final class LibraryState {
@@ -60,9 +61,10 @@ final class LibraryState {
         do { try action() } catch { issue = error }
     }
 
-    func save(_ model: PrintModel, _ attempt: PrintAttempt, _ photos: [PrintPhoto]) throws {
+    func save(_ model: PrintModel, _ attempt: PrintAttempt, _ photos: [PrintPhoto],
+              _ attachments: [AttachmentDraft]) throws {
         guard let store else { throw ArchiveError.unavailable }
-        try store.save(model: model, attempt: attempt, photos: photos)
+        try store.save(model: model, attempt: attempt, photos: photos, attachments: attachments)
         try reload()
         activity = .saved
     }

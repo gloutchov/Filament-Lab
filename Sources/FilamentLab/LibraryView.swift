@@ -38,12 +38,14 @@ struct LibraryView: View {
         }
         .frame(minWidth: 780, minHeight: 570)
         .sheet(item: $sheet) { entry in
-            AttemptEditor(entry: entry, models: library.models.filter { !$0.archived }, text: text,
-                          configuration: library.config) { model, attempt, photos in
-                try library.save(model, attempt, photos)
-                filter = ArchiveFilter()
-                if model.archived || attempt.archived { filter.scope = .all }
-                selectedID = model.id
+            if let store = library.store {
+                AttemptEditor(entry: entry, models: library.models.filter { !$0.archived }, text: text,
+                              configuration: library.config, stage: store.importStaging) { model, attempt, photos, attachments in
+                    try library.save(model, attempt, photos, attachments)
+                    filter = ArchiveFilter()
+                    if model.archived || attempt.archived { filter.scope = .all }
+                    selectedID = model.id
+                }
             }
         }
         .sheet(item: $editingModel) { model in
@@ -78,7 +80,8 @@ struct LibraryView: View {
             Text(text(.restoreConfirmation))
             + Text("\n\(preview.models) " + text(.models)
                    + " · \(preview.attempts) " + text(.attempts)
-                   + " · \(preview.photos) " + text(.photoCountUnit))
+                   + " · \(preview.photos) " + text(.photoCountUnit)
+                   + " · \(preview.attachments) " + text(.attachmentCountUnit))
         }
         .alert(text(.operationFailed), isPresented: Binding(
             get: { library.issue != nil }, set: { if !$0 { library.issue = nil } }

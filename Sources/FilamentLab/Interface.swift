@@ -59,6 +59,7 @@ struct InterfaceText {
         switch error as? ArchiveError {
         case .invalidEntry: self(.invalidEntry)
         case .invalidPhoto: self(.invalidPhoto)
+        case .invalidAttachment: self(.invalidAttachment)
         case .tooLarge: self(.capacityExceeded)
         case .invalidBackup: self(.invalidBackup)
         case .unsupportedBackup: self(.unsupportedBackup)

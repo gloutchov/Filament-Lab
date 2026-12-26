@@ -2,14 +2,15 @@
 
 ## Italiano
 
-Mappa della build Review M1.1.
+Mappa della Review di M1.
 
 ```text
 Filament-Lab/
 |-- Package.swift              # Target SwiftPM, Swift 6, macOS 14
 |-- Sources/
 |   |-- FilamentLabCore/       # Modelli, tentativi, filtri, configurazione validata
-|   |-- FilamentLabStorage/    # SwiftData, lock, lettura foto, backup
+|   |-- FilamentLabImport/     # Staging e lettori di formato con limiti
+|   |-- FilamentLabStorage/    # SwiftData, lock, originali e backup
 |   `-- FilamentLab/           # App SwiftUI, modali, localizzazione e risorse
 |-- Tests/FilamentLabTests/    # Test sintetici per dominio, storage e backup
 |-- config/                   # Info.plist ed entitlements per Review
@@ -33,14 +34,15 @@ Filament-Lab/
 
 ## English
 
-Repository map for the M1.1 Review build.
+Repository map for the M1 Review build.
 
 ```text
 Filament-Lab/
 |-- Package.swift              # SwiftPM targets, Swift 6, macOS 14
 |-- Sources/
 |   |-- FilamentLabCore/       # Models, attempts, filters, validated configuration
-|   |-- FilamentLabStorage/    # SwiftData, locking, photo reader, backup
+|   |-- FilamentLabImport/     # Staging and bounded format readers
+|   |-- FilamentLabStorage/    # SwiftData, locking, originals and backup
 |   `-- FilamentLab/           # SwiftUI app, sheets, localization, resources
 |-- Tests/FilamentLabTests/    # Synthetic domain, storage, and backup tests
 |-- config/                   # Review Info.plist and entitlements

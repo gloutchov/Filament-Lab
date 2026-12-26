@@ -4,5 +4,18 @@
   "photoBytes": 16777216,
   "photoPixels": 60000000,
   "photosPerAttempt": 12,
-  "backupBytes": 134217728
+  "backupBytes": 335544320,
+  "imports": {
+    "fileBytes": 268435456,
+    "batchBytes": 1073741824,
+    "files": 24,
+    "lineBytes": 65536,
+    "lines": 10000000,
+    "zipEntries": 1024,
+    "zipEntryBytes": 134217728,
+    "zipTotalBytes": 536870912,
+    "zipRatio": 200,
+    "metadataBytes": 4194304,
+    "secondsPerFile": 45
+  }
 }

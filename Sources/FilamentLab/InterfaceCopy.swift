@@ -21,8 +21,33 @@ enum InterfaceKey {
     case tags, title, unknown, unknownDate, unknownPrinter
     case unknownSupports, unsupportedBackup, visibleModels, yes
 
+    case attachments
+    case addAttachment
+    case removeAttachment
+    case manualCorrection
+    case confirmMetadata
+    case keepOpaque
+    case readingAttachments
+    case cancelImport
+    case filesNotImported
+    case attachmentCountUnit
+    case inconsistentValues
+    case invalidAttachment
+
     var copy: (italian: String, english: String) {
         switch self {
+        case .attachments: ("Allegati", "Attachments")
+        case .addAttachment: ("Importa file…", "Import files…")
+        case .removeAttachment: ("Rimuovi allegato", "Remove attachment")
+        case .manualCorrection: ("Correzione manuale", "Manual correction")
+        case .confirmMetadata: ("Confermo i dati estratti", "Confirm extracted data")
+        case .keepOpaque: ("Conserva come allegato inerte", "Keep as an inert attachment")
+        case .readingAttachments: ("Lettura dei file…", "Reading files…")
+        case .cancelImport: ("Annulla importazione", "Cancel import")
+        case .filesNotImported: ("File non importati", "Files skipped")
+        case .attachmentCountUnit: ("allegati", "attachments")
+        case .inconsistentValues: ("Valori diversi per questo campo e ambito", "Different values for this field and scope")
+        case .invalidAttachment: ("Controlla il file, la conferma e le correzioni dell’allegato.", "Check the file, confirmation, and attachment corrections.")
         case .accessOrSpaceFailure: ("Operazione non riuscita. Controlla l’accesso e lo spazio disponibile.", "The operation failed. Check access and available storage.")
         case .active: ("Attivi", "Active")
         case .addAttempt: ("Aggiungi tentativo", "Add attempt")
