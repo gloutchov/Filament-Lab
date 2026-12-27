@@ -16,12 +16,12 @@ package struct BlogSelection: Equatable, Sendable {
 }
 
 package struct BlogInput: Sendable {
-    let article: Article
+    let post: BlogPost
     let images: [StoryPhoto]
     let sheet: StorySheet?
 
-    package init(article: Article, images: [StoryPhoto], catalog: BlogCatalog, selection: BlogSelection) {
-        self.article = article
+    package init(post: BlogPost, images: [StoryPhoto], catalog: BlogCatalog, selection: BlogSelection) {
+        self.post = post
         self.images = images
         self.sheet = catalog.sheet(for: selection)
     }
@@ -29,11 +29,11 @@ package struct BlogInput: Sendable {
 
 package struct BlogOmission: Equatable, Sendable {
     let title: String
-    let createdAt: Date?
+    let datePrinted: Date?
 
-    package init(title: String, createdAt: Date?) {
+    package init(title: String, datePrinted: Date?) {
         self.title = title
-        self.createdAt = createdAt
+        self.datePrinted = datePrinted
     }
 }
 

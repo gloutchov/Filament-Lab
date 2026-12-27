@@ -6,18 +6,9 @@ import FilamentLabPublishing
 
 @MainActor @Observable
 final class BlogWorkspace {
-    struct Draft: Identifiable, Equatable, Sendable {
-        let article: Article
-        let attempt: PrintAttempt
-        var id: UUID { article.id }
-        var year: Int? {
-            article.createdAt.map { Calendar(identifier: .gregorian).component(.year, from: $0) }
-        }
-    }
-
     let store: PrintStore
     let limits: BlogLimits
-    var drafts: [Draft] = []
+    var drafts: [BlogPost] = []
     var choices: [UUID: BlogSelection] = [:] {
         didSet {
             if choices != oldValue { invalidate() }
@@ -29,7 +20,7 @@ final class BlogWorkspace {
     }
     private(set) var edition: BlogEdition?
     private(set) var receipts: [PagesReceipt] = []
-    private var editionDrafts: [Draft] = []
+    private var editionDrafts: [BlogPost] = []
     private var editionOmissions: [UUID: BlogOmission]?
     private var editionAuthorURL: URL?
     private var italian = false
@@ -43,16 +34,11 @@ final class BlogWorkspace {
     }
 
     func load() throws {
-        let attempts = Dictionary(uniqueKeysWithValues: try store.contents().attempts.map { ($0.id, $0) })
-        drafts = try store.articles().compactMap { article in
-            attempts[article.attemptID].map { Draft(article: article, attempt: $0) }
-        }.sorted {
-            let lhs = $0.article.createdAt ?? .distantPast
-            let rhs = $1.article.createdAt ?? .distantPast
-            if lhs != rhs { return lhs > rhs }
-            let order = $0.article.title.localizedStandardCompare($1.article.title)
-            return order == .orderedSame ? $0.id.uuidString < $1.id.uuidString : order == .orderedAscending
-        }
+        drafts = try availablePosts()
+    }
+
+    private func availablePosts() throws -> [BlogPost] {
+        try BlogPost.candidates(articles: store.articles(), attempts: store.contents().attempts)
     }
 
     func invalidate() {
@@ -74,11 +60,10 @@ final class BlogWorkspace {
         let selected = drafts.filter { selection[$0.id] != nil }
         guard !selected.isEmpty else { throw BlogError.empty }
         guard selected.count <= limits.articles else { throw BlogError.tooLarge }
-        let attempts = Dictionary(uniqueKeysWithValues: try store.contents().attempts.map { ($0.id, $0) })
+        let current = try availablePosts()
+        let currentByID = Dictionary(uniqueKeysWithValues: current.map { ($0.id, $0) })
         let inputs = try selected.map { draft in
-            guard let choice = selection[draft.id],
-                  try store.article(for: draft.attempt.id)?.revision == draft.article.revision,
-                  attempts[draft.attempt.id] == draft.attempt else { throw BlogError.stale }
+            guard let choice = selection[draft.id], currentByID[draft.id] == draft else { throw BlogError.stale }
             let photos = try store.photos(for: draft.attempt.id)
             let byID = Dictionary(uniqueKeysWithValues: photos.map { ($0.id, $0) })
             let images = try draft.article.photos.map { item in
@@ -86,11 +71,12 @@ final class BlogWorkspace {
                 return StoryPhoto(id: photo.id, data: photo.bytes)
             }
             let catalog = BlogCatalog(attempt: draft.attempt, locale: text.language.locale)
-            return BlogInput(article: draft.article, images: images, catalog: catalog, selection: choice)
+            return BlogInput(post: draft, images: images, catalog: catalog, selection: choice)
         }
         let withOmissions = includeOmissions && canIncludeOmissions
-        let omitted = withOmissions ? omissions(in: drafts.map(\.article), except: Set(selection.keys)) : nil
-        let sortedOmissions = drafts.compactMap { omitted?[$0.id] }
+        let omitted = withOmissions ? omissions(in: current, except: Set(selection.keys)) : nil
+        if let omitted, omitted != omissions(in: drafts, except: Set(selection.keys)) { throw BlogError.stale }
+        let sortedOmissions = current.compactMap { omitted?[$0.id] }
         let italian = text.language.usesItalian
         let limits = limits
         let task = Task.detached(priority: .userInitiated) {
@@ -113,25 +99,20 @@ final class BlogWorkspace {
             invalidate()
             throw BlogError.stale
         }
-        let attempts = Dictionary(uniqueKeysWithValues: try store.contents().attempts.map { ($0.id, $0) })
-        for draft in editionDrafts {
-            guard try store.article(for: draft.attempt.id)?.revision == draft.article.revision,
-                  attempts[draft.attempt.id] == draft.attempt else {
-                invalidate()
-                throw BlogError.stale
-            }
-        }
-        if let editionOmissions,
-           try omissions(in: store.articles(), except: Set(choices.keys)) != editionOmissions {
+        let current = try availablePosts()
+        let currentByID = Dictionary(uniqueKeysWithValues: current.map { ($0.id, $0) })
+        guard editionDrafts.allSatisfy({ currentByID[$0.id] == $0 }),
+              editionOmissions.map({ $0 == omissions(in: current, except: Set(choices.keys)) }) != false
+        else {
             invalidate()
             throw BlogError.stale
         }
         return edition
     }
 
-    private func omissions(in articles: [Article], except selected: Set<UUID>) -> [UUID: BlogOmission] {
-        Dictionary(uniqueKeysWithValues: articles.filter { !selected.contains($0.id) }.map {
-            ($0.id, BlogOmission(title: $0.title, createdAt: $0.createdAt))
+    private func omissions(in posts: [BlogPost], except selected: Set<UUID>) -> [UUID: BlogOmission] {
+        Dictionary(uniqueKeysWithValues: posts.filter { !selected.contains($0.id) }.map {
+            ($0.id, BlogOmission(title: $0.article.title, datePrinted: $0.datePrinted))
         })
     }
 

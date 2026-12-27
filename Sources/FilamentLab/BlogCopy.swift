@@ -23,8 +23,8 @@ extension InterfaceText {
         case .undated: ("Data non disponibile", "Date unavailable")
         case .selectAll: ("Seleziona tutto", "Select all")
         case .includeOmissions: ("Includi «Cosa ti sei perso…»", "Include “What you missed…”")
-        case .omissionsHint: ("Mostra nel blog titolo e data di creazione dei post non selezionati.",
-                             "Show the titles and creation dates of unselected posts on the blog.")
+        case .omissionsHint: ("Mostra nel blog titolo e data di stampa dei post non selezionati.",
+                             "Show the titles and print dates of unselected posts on the blog.")
         case .authorHomepage: ("Pagina dell’autore", "Author homepage")
         case .authorHomepageURL: ("URL della pagina", "Homepage URL")
         case .authorHomepageHint: ("Il link è visibile dalla casetta nell’intestazione del blog.",

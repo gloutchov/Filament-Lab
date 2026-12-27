@@ -12,7 +12,7 @@ Filament-Lab/
 |   |-- FilamentLabImport/     # Staging e lettori di formato con limiti
 |   |-- FilamentLabStorage/    # SwiftData, migrazione, eliminazione, originali, articoli e backup
 |   |-- FilamentLabDocument/   # Editor AppKit, layout testo/foto, correzione e PDF
-|   |-- FilamentLabPublishing/ # Edizioni, pagine e stili del sito, logo, JPEG e GitHub Pages
+|   |-- FilamentLabPublishing/ # Selezione articolo per modello, edizioni, immagini e GitHub Pages
 |   |-- FilamentLabAI/         # Richieste testuali, client AI e cataloghi
 |   `-- FilamentLab/           # App SwiftUI, modali, contenuto PDF, impostazioni AI, localizzazione, Keychain e risorse
 |-- Tests/FilamentLabTests/    # Test sintetici per dominio, storage, backup, PDF, contratti AI, Blog e simulazioni Pages
@@ -50,7 +50,7 @@ Filament-Lab/
 |   |-- FilamentLabImport/     # Staging and bounded format readers
 |   |-- FilamentLabStorage/    # SwiftData, migration, deletion, originals, articles, and backup
 |   |-- FilamentLabDocument/   # AppKit editor, text/photo layout, proofreading, and PDF
-|   |-- FilamentLabPublishing/ # Blog pages, styles, logo, JPEGs, and GitHub Pages
+|   |-- FilamentLabPublishing/ # Article selection per model, editions, images, and GitHub Pages
 |   |-- FilamentLabAI/         # Text requests, AI clients, and catalogs
 |   `-- FilamentLab/           # SwiftUI app, sheets, PDF content, AI settings, localization, Keychain, resources
 |-- Tests/FilamentLabTests/    # Synthetic domain, storage, backup, PDF, AI contracts, Blog, and simulated Pages

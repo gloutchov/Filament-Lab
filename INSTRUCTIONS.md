@@ -54,13 +54,13 @@ Both actions send text only. You can discard any suggestion. Once applied, use *
 
 ## 6. Blog and GitHub Pages
 
-Open **Blog** from the archive toolbar. Check the saved articles to publish. **Year** filters by article creation date. **Select all** applies to the visible articles and keeps selections from other years. Articles saved before date tracking are grouped under **Date unavailable**. Each selected article includes all the photos and captions already in its editor.
+Open **Blog** from the archive toolbar. Check the articles to publish. The Blog offers one article per model and prefers the newest successful attempt with a saved article. If there are successful attempts, save an article on one of them to include the model. When the model has no successful attempts, the Blog offers the newest attempt with a saved article. **Year** filters by the suggested attempt’s print date. **Select all** applies to the visible articles and keeps selections from other years. Undated attempts are grouped under **Date unavailable**. Each selected article includes all the photos and captions already in its editor.
 
 For each article you can enable **Include print data**. Available fields start checked. Uncheck the fields you want to omit. **Show empty fields** and **Show other readings** do the same for the extra fields. Readings display their format, kind, and scope when available. The Blog and PDF have independent selections.
 
-With a partial selection, you can turn on **Include “What you missed…”**. The site adds a page listing the title and creation date of each omitted article. The page shows **Date unavailable** for articles without a recorded date. Changing which posts are selected clears the checkbox so you can enable it for the new selection.
+With a partial selection, you can turn on **Include “What you missed…”**. The site adds a page listing the title and print date of each eligible article you omit. The page shows **Date unavailable** for attempts without a recorded date. Changing which posts are selected clears the checkbox so you can enable it for the new selection.
 
-In **Settings → Blog**, save the HTTPS URL of your official homepage to link it to the house icon in the blog header. The logo and Filament Lab name return to the post list. The homepage features the article with the newest creation date, shows a cover and excerpt for each post, and displays the post count in the footer. The complete text and photos are on each article’s own page.
+In **Settings → Blog**, save the HTTPS URL of your official homepage to link it to the house icon in the blog header. The logo and Filament Lab name return to the post list. The homepage features the article with the newest print date, shows a cover and excerpt for each post, and displays the post count in the footer. The complete text and photos are on each article’s own page.
 
 Select **Preview** and review the contents. Generate another preview after making a change. With **Export site…**, choose a name and a destination folder. Open `index.html` from disk and keep all the other exported files alongside it. Covers are optimized JPEGs with up to 720 pixels on the longest side and 80 KiB. Photos on article pages use up to 1200 pixels and 256 KiB. Size and quality adapt to the image. Export needs no account.
 

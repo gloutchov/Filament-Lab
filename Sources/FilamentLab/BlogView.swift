@@ -70,7 +70,7 @@ struct BlogView: View {
         } message: { Text(issue ?? "") }
     }
 
-    private var visibleDrafts: [BlogWorkspace.Draft] {
+    private var visibleDrafts: [BlogPost] {
         switch year {
         case .all: workspace.drafts
         case let .dated(value): workspace.drafts.filter { $0.year == value }
@@ -153,7 +153,7 @@ struct BlogView: View {
         }
     }
 
-    private func options(_ draft: BlogWorkspace.Draft, selection: BlogSelection) -> some View {
+    private func options(_ draft: BlogPost, selection: BlogSelection) -> some View {
         let catalog = BlogCatalog(attempt: draft.attempt, locale: text.language.locale)
         return VStack(alignment: .leading, spacing: 10) {
             Text(draft.article.title).font(.headline)

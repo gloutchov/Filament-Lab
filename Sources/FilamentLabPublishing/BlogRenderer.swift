@@ -24,7 +24,7 @@ package enum BlogRenderer {
             "blog-logo.png": try BlogAssets.data("blog-logo", type: "png")
         ]
         let ordered = inputs.sorted {
-            ($0.article.createdAt ?? .distantPast) > ($1.article.createdAt ?? .distantPast)
+            ($0.post.datePrinted ?? .distantPast) > ($1.post.datePrinted ?? .distantPast)
         }
         var remaining = limits.editionBytes - files.values.reduce(0, { $0 + $1.count })
         var cards: [String] = []
@@ -39,7 +39,7 @@ package enum BlogRenderer {
             try Task.checkCancellation()
             let number = index + 1
             let filename = "post-\(number).html"
-            let article = input.article
+            let article = input.post.article
             let captions = Dictionary(uniqueKeysWithValues: article.photos.map { ($0.id, $0.caption) })
             let positions = article.story.runs.compactMap { run -> UUID? in
                 if case let .image(id) = run { return id }
@@ -74,7 +74,7 @@ package enum BlogRenderer {
             let title = try BlogMarkup.copy(article.title)
             let body = try BlogMarkup.story(article.story, captions: captions, images: images)
             let sheet = try input.sheet.map(BlogMarkup.technicalSheet) ?? ""
-            let date = pages.date(article.createdAt)
+            let date = pages.date(input.post.datePrinted)
             try store(filename, Data(pages.post(title: title, date: date, body: body, sheet: sheet).utf8))
             let excerpt = try BlogMarkup.excerpt(article.story.plainText)
             cards.append(pages.card(title: title, date: date, excerpt: excerpt, cover: cover,
@@ -82,9 +82,9 @@ package enum BlogRenderer {
         }
         try store("index.html", Data(pages.index(cards: cards).utf8))
         if !omissions.isEmpty {
-            let ordered = omissions.sorted { ($0.createdAt ?? .distantPast) > ($1.createdAt ?? .distantPast) }
+            let ordered = omissions.sorted { ($0.datePrinted ?? .distantPast) > ($1.datePrinted ?? .distantPast) }
             let entries = try ordered.map {
-                (title: try BlogMarkup.copy($0.title), date: pages.date($0.createdAt, showUnknown: true))
+                (title: try BlogMarkup.copy($0.title), date: pages.date($0.datePrinted, showUnknown: true))
             }
             try store("missed.html", Data(pages.missed(entries).utf8))
         }

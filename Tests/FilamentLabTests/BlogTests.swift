@@ -38,7 +38,7 @@ struct BlogTests {
         selection.includePrintData = true
         let nozzle = try #require(catalog.visible(for: selection).first { $0.label == "Nozzle" })
         selection.omittedFields = Set(catalog.visible(for: selection).map(\.id)).subtracting([nozzle.id])
-        let input = BlogInput(article: article, images: [StoryPhoto(id: selected, data: bytes),
+        let input = BlogInput(post: BlogPost(article: article, attempt: attempt), images: [StoryPhoto(id: selected, data: bytes),
                                                          StoryPhoto(id: second, data: bytes)],
                               catalog: catalog, selection: selection)
         let limits = Configuration.defaults.blogLimits
@@ -87,11 +87,11 @@ struct BlogTests {
         article.story = StoryDocument(runs: [.text("At /Use", .init()), .text("rs/demo/private", .init())])
         let limits = Configuration.defaults.blogLimits
         #expect(throws: BlogError.privateText) {
-            try BlogRenderer.render([BlogInput(article: article, images: [], catalog: catalog, selection: .init())],
+            try BlogRenderer.render([BlogInput(post: BlogPost(article: article, attempt: attempt), images: [], catalog: catalog, selection: .init())],
                                     italian: false, limits: limits)
         }
         article.story = StoryDocument(runs: [.text("A safe paragraph", .init())])
-        let edition = try BlogRenderer.render([BlogInput(article: article, images: [], catalog: catalog, selection: .init())],
+        let edition = try BlogRenderer.render([BlogInput(post: BlogPost(article: article, attempt: attempt), images: [], catalog: catalog, selection: .init())],
                                              italian: false, limits: limits)
         for url in ["https://edition/index.html", "file:///index.html", "filament-preview://other/index.html",
                     "filament-preview://edition/%69ndex.html", "filament-preview://edition/../index.html",
@@ -133,7 +133,7 @@ struct BlogTests {
         #expect(catalog.sheet(for: selection) == nil)
     }
 
-    @Test func indexHighlightsLatestAndTheOptionalListOnlyExposesTitlesAndDates() throws {
+    @Test func indexHighlightsLatestPrintAndTheOptionalListOnlyExposesTitlesAndDates() throws {
         let limits = Configuration.defaults.blogLimits
         let now = Date(timeIntervalSince1970: 1_798_281_600)
         let old = now.addingTimeInterval(-8_640_000)
@@ -143,21 +143,22 @@ struct BlogTests {
         #expect(BlogAuthorLink.url("http://author.example.org/") == nil)
 
         func input(_ title: String, _ date: Date) -> BlogInput {
-            let attempt = PrintAttempt(modelID: UUID())
+            var attempt = PrintAttempt(modelID: UUID())
+            attempt.date = date
             var article = Article(attemptID: attempt.id, title: title)
-            article.createdAt = date
+            article.createdAt = date == now ? old : now
             article.story = StoryDocument(runs: [
                 .text("A few words for the homepage. " + String(repeating: "Material test. ", count: 40) + "FULL-ARTICLE-END", .init())
             ])
             let catalog = BlogCatalog(attempt: attempt, locale: Locale(identifier: "en_US"))
-            return BlogInput(article: article, images: [], catalog: catalog, selection: .init())
+            return BlogInput(post: BlogPost(article: article, attempt: attempt), images: [], catalog: catalog, selection: .init())
         }
         let inputs = [input("Earlier post", old), input("Newest post", now)]
         let defaults = try BlogRenderer.render(inputs, italian: false, limits: limits)
         #expect(defaults.files["missed.html"] == nil)
         #expect(defaults.files["index.html"]?.asText.contains("What you missed") == false)
-        let edition = try BlogRenderer.render(inputs, omissions: [.init(title: "One omitted post", createdAt: old),
-                                                                  .init(title: "<Older unavailable>", createdAt: nil)],
+        let edition = try BlogRenderer.render(inputs, omissions: [.init(title: "One omitted post", datePrinted: old),
+                                                                  .init(title: "<Older unavailable>", datePrinted: nil)],
                                               authorURL: publicURL, italian: false, limits: limits)
         let home = try #require(edition.files["index.html"]).asText
         #expect(home.contains(#"class="card featured"#))
@@ -186,6 +187,74 @@ struct BlogTests {
         #expect(!edition.allowsNavigation(to: publicURL))
     }
 
+    @Test func blogUsesTheLatestSuccessfulAttemptForEachModel() throws {
+        let modelID = UUID()
+        let early = Date(timeIntervalSince1970: 1_718_452_800)
+        let successDate = Date(timeIntervalSince1970: 1_750_075_200)
+        let later = Date(timeIntervalSince1970: 1_781_611_200)
+
+        func attempt(_ outcome: PrintOutcome, date: Date?) -> PrintAttempt {
+            var attempt = PrintAttempt(modelID: modelID)
+            attempt.date = date
+            attempt.outcome = outcome
+            return attempt
+        }
+
+        let first = attempt(.succeeded, date: early)
+        var success = attempt(.succeeded, date: successDate)
+        success.nozzleCelsius = 205
+        let failed = attempt(.failed, date: later)
+        let undated = attempt(.succeeded, date: nil)
+        let withoutArticle = attempt(.succeeded, date: later)
+        let articles = [
+            Article(attemptID: first.id, title: "Older successful print"),
+            Article(attemptID: success.id, title: "Successful print"),
+            Article(attemptID: failed.id, title: "Newer failure"),
+            Article(attemptID: undated.id, title: "Undated success")
+        ]
+        let posts = BlogPost.candidates(articles: articles, attempts: [first, success, failed, undated, withoutArticle])
+        #expect(posts.count == 1)
+        let selected = try #require(posts.first)
+        #expect(selected.attempt == success)
+        #expect(selected.datePrinted == successDate)
+        #expect(selected.year == 2025)
+        let catalog = BlogCatalog(attempt: selected.attempt, locale: Locale(identifier: "en_US"))
+        var selection = BlogSelection()
+        selection.includePrintData = true
+        let input = BlogInput(post: selected, images: [], catalog: catalog, selection: selection)
+        let edition = try BlogRenderer.render([input], italian: false, limits: Configuration.defaults.blogLimits)
+        let post = try #require(edition.files["post-1.html"]).asText
+        #expect(post.contains("Successful print"))
+        #expect(post.contains("205 °C"))
+        #expect(post.contains("2025-"))
+        #expect(!post.contains("Newer failure"))
+    }
+
+    @Test func blogRetainsAnArticleWhenNoAttemptSucceededAndKeepsUnknownDates() throws {
+        let existing = UUID()
+        var failed = PrintAttempt(modelID: existing)
+        failed.outcome = .failed
+        failed.date = Date(timeIntervalSince1970: 1_718_452_800)
+        var partial = PrintAttempt(modelID: existing)
+        partial.outcome = .partial
+        partial.date = Date(timeIntervalSince1970: 1_750_075_200)
+        var later = PrintAttempt(modelID: existing)
+        later.date = Date(timeIntervalSince1970: 1_781_611_200)
+        var successWithoutStory = PrintAttempt(modelID: existing)
+        successWithoutStory.outcome = .succeeded
+        let separate = PrintAttempt(modelID: UUID())
+        let posts = [
+            Article(attemptID: failed.id, title: "Previous attempt"),
+            Article(attemptID: partial.id, title: "Latest article"),
+            Article(attemptID: separate.id, title: "Story without date")
+        ]
+        let projected = BlogPost.candidates(articles: posts, attempts: [failed, partial, later, separate])
+        #expect(projected.map(\.attempt.id) == [partial.id, separate.id])
+        #expect(projected.last?.year == nil)
+        let afterSuccess = BlogPost.candidates(articles: posts, attempts: [failed, partial, later, separate, successWithoutStory])
+        #expect(afterSuccess.map(\.attempt.id) == [separate.id])
+    }
+
     @Test func articleAndCoverImagesHaveSeparatePixelAndByteBudgets() throws {
         let original = try makePhoto(width: 1580, height: 980, noisy: true)
         let attempt = PrintAttempt(modelID: UUID())
@@ -193,7 +262,7 @@ struct BlogTests {
         let photo = UUID()
         article.photos = [.init(id: photo, caption: "Test texture")]
         article.story = StoryDocument(runs: [.image(photo)])
-        let input = BlogInput(article: article, images: [.init(id: photo, data: original)],
+        let input = BlogInput(post: BlogPost(article: article, attempt: attempt), images: [.init(id: photo, data: original)],
                               catalog: BlogCatalog(attempt: attempt, locale: .current), selection: .init())
         let limits = Configuration.defaults.blogLimits
         let edition = try BlogRenderer.render([input], italian: true, limits: limits)
