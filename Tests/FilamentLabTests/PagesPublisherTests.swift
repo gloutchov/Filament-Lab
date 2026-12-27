@@ -101,11 +101,11 @@ struct PagesPublisherTests {
         let fixture = GitHubFixture()
         let publisher = try makePublisher(fixture)
         let edition = try makeEdition()
-        await fixture.rejectAccess(true)
-        await #expect(throws: BlogError.authorization) {
+        await fixture.rejectAccess(method: "GET", path: "/pages", status: 403)
+        await #expect(throws: BlogError.pagesAccess(.readSite, status: 403)) {
             try await publisher.prepare(edition, history: [])
         }
-        await fixture.rejectAccess(false)
+        await fixture.allowAccess()
         let plan = try await publisher.prepare(edition, history: [])
         await fixture.moveOnCommit()
         await #expect(throws: BlogError.destinationChanged) {
@@ -113,6 +113,41 @@ struct PagesPublisherTests {
         }
         #expect(await fixture.writes.contains("POST /git/commits"))
         #expect(await !fixture.writes.contains("PATCH /git/refs/heads/site/review"))
+    }
+
+    @Test func distinguishesATokenRejectionFromAMissingBranch() async throws {
+        let fixture = GitHubFixture()
+        let publisher = try makePublisher(fixture)
+        let edition = try makeEdition()
+        await fixture.rejectAccess(method: "GET", path: "/pages", status: 401)
+        await #expect(throws: BlogError.pagesAccess(.readSite, status: 401)) {
+            try await publisher.prepare(edition, history: [])
+        }
+        await fixture.rejectAccess(method: "GET", path: "/git/ref/heads/site/review", status: 404)
+        await #expect(throws: BlogError.pagesAccess(.readBranch, status: 404)) {
+            try await publisher.prepare(edition, history: [])
+        }
+        #expect(await fixture.writes.isEmpty)
+    }
+
+    @Test func distinguishesDeniedUploadFromDeniedBuildStatusAfterSubmission() async throws {
+        let fixture = GitHubFixture()
+        let publisher = try makePublisher(fixture)
+        let edition = try makeEdition()
+        let plan = try await publisher.prepare(edition, history: [])
+        let log = Receipts()
+        await fixture.rejectAccess(method: "POST", path: "/git/blobs", status: 403)
+        await #expect(throws: BlogError.pagesAccess(.uploadEdition, status: 403)) {
+            try await publisher.publish(edition, plan: plan) { await log.insert($0) }
+        }
+        #expect(await log.states.isEmpty)
+        await fixture.allowAccess()
+        let receipt = try await publisher.publish(edition, plan: plan) { await log.insert($0) }
+        await fixture.rejectAccess(method: "GET", path: "/pages/builds", status: 404)
+        await #expect(throws: BlogError.pagesAccess(.readBuilds, status: 404)) {
+            try await publisher.refresh(receipt)
+        }
+        #expect(await log.states == [.staged, .submitted])
     }
 
     @Test func interruptedRefUpdateKeepsReceiptAndRecoversOnStatusCheck() async throws {
@@ -162,7 +197,7 @@ private actor GitHubFixture {
     private var current: String?
     private var unknownDocs = false
     private var placeholder = false
-    private var denied = false
+    private var denied: (method: String, path: String, status: Int)?
     private var concurrent = false
     private var lost = false
     private var build: [String: String]?
@@ -173,7 +208,8 @@ private actor GitHubFixture {
 
     func setUnknownDocs(_ enabled: Bool) { unknownDocs = enabled }
     func setPlaceholder(_ enabled: Bool) { placeholder = enabled }
-    func rejectAccess(_ enabled: Bool) { denied = enabled }
+    func rejectAccess(method: String, path: String, status: Int) { denied = (method, path, status) }
+    func allowAccess() { denied = nil }
     func moveOnCommit() { concurrent = true }
     func loseRefResponse() { lost = true }
     func setBuild(commit: String, status: String) { build = ["commit": commit, "status": status] }
@@ -185,7 +221,7 @@ private actor GitHubFixture {
         let path = String(url.path.dropFirst("/repos/synthetic-owner/sample-project".count))
         let method = request.httpMethod ?? ""
         if method != "GET" { writes.append(method + " " + path) }
-        if denied { return (403, Data()) }
+        if let denied, denied.method == method, denied.path == path { return (denied.status, Data()) }
         switch (method, path) {
         case ("GET", "/pages"):
             return try json(["html_url": "https://sandbox.example.org/sample-project/",

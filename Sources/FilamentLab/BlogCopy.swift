@@ -98,6 +98,45 @@ extension InterfaceText {
         return language.usesItalian ? copy.0 : copy.1
     }
 
+    private func pagesAccessError(_ operation: PagesOperation, status: Int) -> (String, String) {
+        if status == 401 {
+            return ("GitHub ha rifiutato il token (HTTP 401). Verifica che sia attivo e salvalo in Impostazioni → GitHub Pages.",
+                    "GitHub rejected the token (HTTP 401). Check that it is active and save it under Settings → GitHub Pages.")
+        }
+        let stage: (String, String) = switch operation {
+        case .readSite: ("Leggere la configurazione Pages", "Read the Pages configuration")
+        case .readBranch: ("Leggere il branch", "Read the branch")
+        case .readRepository: ("Leggere i file del repository", "Read the repository files")
+        case .uploadEdition: ("Caricare i file dell’edizione", "Upload the edition files")
+        case .createCommit: ("Creare il commit", "Create the commit")
+        case .updateBranch: ("Aggiornare il branch", "Update the branch")
+        case .readBuilds: ("Leggere lo stato della build Pages", "Read the Pages build status")
+        case .retryBuild: ("Richiedere una nuova build Pages", "Request another Pages build")
+        }
+        let guidance: (String, String) = switch operation {
+        case .readSite:
+            ("Controlla che Pages sia attivo e che il token includa il repository con Pages in lettura.",
+             "Check that Pages is enabled and that the token includes the repository with Pages read access.")
+        case .readBranch, .readRepository:
+            ("Controlla branch, accesso al repository e permesso Contents.",
+             "Check the branch, repository access, and Contents permission.")
+        case .uploadEdition, .createCommit:
+            ("Il token deve includere il repository con Contents in lettura e scrittura.",
+             "The token must include the repository with Contents read and write access.")
+        case .updateBranch:
+            ("Controlla Contents in scrittura e le regole del branch. Consulta la cronologia prima di riprovare.",
+             "Check Contents write access and branch rules. Check the publication history before retrying.")
+        case .readBuilds:
+            ("Controlla Pages in lettura e la cronologia. Il commit potrebbe essere già stato inviato.",
+             "Check Pages read access and the publication history. The commit may already have been submitted.")
+        case .retryBuild:
+            ("Il token deve avere Pages in scrittura.",
+             "The token needs Pages write access.")
+        }
+        return ("GitHub, HTTP \(status), operazione «\(stage.0)». \(guidance.0)",
+                "GitHub, HTTP \(status), operation “\(stage.1)”. \(guidance.1)")
+    }
+
     func blogError(_ error: Error) -> String {
         let copy: (String, String) = switch error as? BlogError {
         case .empty: ("Scegli almeno un articolo.", "Choose at least one article.")
@@ -114,8 +153,9 @@ extension InterfaceText {
                                    "The Pages source or branch changed. Check the destination and try again.")
         case .unmanagedFiles: ("La cartella contiene file fuori dalla cronologia di Filament Lab. Scegli una sorgente vuota dedicata.",
                                "The folder contains files outside Filament Lab history. Choose an empty dedicated source.")
-        case .authorization: ("GitHub non consente l’accesso. Controlla token, permessi e destinazione.",
-                              "GitHub denied access. Check the token, permissions, and destination.")
+        case .authorization: ("Controlla il token salvato in Impostazioni → GitHub Pages.",
+                              "Check the token saved under Settings → GitHub Pages.")
+        case let .pagesAccess(operation, status): pagesAccessError(operation, status: status)
         case .service, .network: ("GitHub non ha confermato l’operazione. Controlla lo stato prima di riprovare.",
                                   "GitHub did not confirm the operation. Check its status before trying again.")
         case nil where error is LocalCredential.Failure:

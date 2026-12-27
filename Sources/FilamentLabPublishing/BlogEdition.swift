@@ -2,9 +2,14 @@ import CryptoKit
 import Foundation
 import FilamentLabCore
 
+package enum PagesOperation: Equatable, Sendable {
+    case readSite, readBranch, readRepository, uploadEdition, createCommit, updateBranch, readBuilds, retryBuild
+}
+
 package enum BlogError: Error, Equatable {
     case empty, tooLarge, photo, privateText, stale, invalidDestination, destinationChanged
     case unmanagedFiles, authorization, service, network
+    case pagesAccess(PagesOperation, status: Int)
 }
 
 package struct BlogSelection: Equatable, Sendable {

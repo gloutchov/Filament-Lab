@@ -49,7 +49,7 @@ struct GitHubPagesAPI: Sendable {
     }
 
     func site() async throws -> URL {
-        let site: Site = try await request("/pages")
+        let site: Site = try await request("/pages", operation: .readSite)
         guard site.build_type != "workflow", site.source?.branch == destination.branch,
               site.source?.path == destination.folder.rawValue,
               let raw = site.html_url, let website = URL(string: raw), Self.validWebsite(website)
@@ -63,36 +63,38 @@ struct GitHubPagesAPI: Sendable {
     }
 
     func head() async throws -> String {
-        let reference: Reference = try await request("/git/ref/heads/" + destination.branch)
+        let reference: Reference = try await request("/git/ref/heads/" + destination.branch, operation: .readBranch)
         return try checked(reference)
     }
 
     func root(at head: String) async throws -> String {
-        let commit: Commit = try await request("/git/commits/" + head)
+        let commit: Commit = try await request("/git/commits/" + head, operation: .readRepository)
         return try Self.sha(commit.tree.sha)
     }
 
     func tree(_ id: String) async throws -> [Entry] {
-        let response: Tree = try await request("/git/trees/" + Self.sha(id))
+        let response: Tree = try await request("/git/trees/" + Self.sha(id), operation: .readRepository)
         guard !response.truncated else { throw BlogError.unmanagedFiles }
         return response.tree
     }
 
     func blob(_ data: Data) async throws -> String {
         struct Payload: Encodable { let content: String; let encoding = "base64" }
-        let hash: Hash = try await request("/git/blobs", method: "POST", body: Payload(content: data.base64EncodedString()))
+        let hash: Hash = try await request("/git/blobs", operation: .uploadEdition, method: "POST",
+                                          body: Payload(content: data.base64EncodedString()))
         return try Self.sha(hash.sha)
     }
 
     func tree(entries: [Entry], basedOn base: String? = nil) async throws -> String {
         struct Payload: Encodable { let base_tree: String?; let tree: [Entry] }
-        let hash: Hash = try await request("/git/trees", method: "POST", body: Payload(base_tree: base, tree: entries))
+        let hash: Hash = try await request("/git/trees", operation: .uploadEdition, method: "POST",
+                                          body: Payload(base_tree: base, tree: entries))
         return try Self.sha(hash.sha)
     }
 
     func commit(tree: String, parent: String, edition: String) async throws -> String {
         struct Payload: Encodable { let message: String; let tree: String; let parents: [String] }
-        let hash: Hash = try await request("/git/commits", method: "POST", body: Payload(
+        let hash: Hash = try await request("/git/commits", operation: .createCommit, method: "POST", body: Payload(
             message: "Publish Filament Lab edition \(edition)", tree: tree, parents: [parent]
         ))
         return try Self.sha(hash.sha)
@@ -100,18 +102,19 @@ struct GitHubPagesAPI: Sendable {
 
     func update(to commit: String) async throws {
         struct Payload: Encodable { let sha: String; let force = false }
-        let updated: Reference = try await request("/git/refs/heads/" + destination.branch, method: "PATCH",
+        let updated: Reference = try await request("/git/refs/heads/" + destination.branch, operation: .updateBranch,
+                                                   method: "PATCH",
                                                    body: Payload(sha: commit))
         guard try checked(updated) == commit else { throw BlogError.destinationChanged }
     }
 
     func requestBuild() async throws {
         struct Queued: Decodable { let status: String }
-        let _: Queued = try await request("/pages/builds", method: "POST")
+        let _: Queued = try await request("/pages/builds", operation: .retryBuild, method: "POST")
     }
 
     func recentBuilds() async throws -> [Build] {
-        try await request("/pages/builds", query: [URLQueryItem(name: "per_page", value: "20")])
+        try await request("/pages/builds", operation: .readBuilds, query: [URLQueryItem(name: "per_page", value: "20")])
     }
 
     private func checked(_ ref: Reference) throws -> String {
@@ -125,7 +128,8 @@ struct GitHubPagesAPI: Sendable {
         return raw
     }
 
-    private func request<Response: Decodable>(_ path: String, method: String = "GET",
+    private func request<Response: Decodable>(_ path: String, operation: PagesOperation,
+                                              method: String = "GET",
                                               body: (any Encodable)? = nil,
                                               query: [URLQueryItem]? = nil) async throws -> Response {
         guard destination.isValid, (1...2048).contains(token.utf8.count),
@@ -158,7 +162,7 @@ struct GitHubPagesAPI: Sendable {
         case 200...299:
             guard let value = try? JSONDecoder().decode(Response.self, from: data) else { throw BlogError.service }
             return value
-        case 401, 403, 404: throw BlogError.authorization
+        case 401, 403, 404: throw BlogError.pagesAccess(operation, status: status)
         case 409: throw BlogError.destinationChanged
         case 422 where method == "PATCH": throw BlogError.destinationChanged
         default: throw BlogError.service

@@ -68,6 +68,8 @@ To publish, prepare a dedicated repository with an initialized branch. In GitHub
 
 In **Settings → GitHub Pages**, enter the user or organization, repository, branch, and folder. For **Repository**, you can enter its name, `owner/repository`, or its GitHub repository URL. The **User or organization** field is optional when the Repository field already specifies the owner. If you fill in both fields, the owners must match. **Blog → GitHub Pages** shows destination issues and token status separately. Save a GitHub token limited to that repository in Keychain, with **Contents** write and **Pages** read access. Requesting another build from the app also requires **Pages** write access. Return to **Blog → GitHub Pages**, choose **Check destination…**, review the URL and the edition fingerprint, and confirm with **Publish**. The site can be public even when the repository is private. Check what is visible in the photos and that you have the right to publish the contents.
 
+If GitHub rejects a request, the window shows the operation and HTTP status. For 401, check that the token is active. For 403 or 404, check repository access and the permission shown for that operation. If the problem occurs while checking the build, check the history before publishing again.
+
 The history shows status by commit. Use **Check status** for a pending build or unconfirmed submission. If a build failed and its commit is still current, use **Request another build…**. If the branch changes concurrently, check the destination again. History stays in the app’s local profile. Keep that installation or its history to update a source that it already manages.
 
 ## 7. Backup and help
