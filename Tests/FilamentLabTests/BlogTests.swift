@@ -15,7 +15,7 @@ struct BlogTests {
         attempt.cost = 71
         attempt.notes = "PRIVATE-ATTEMPT-NOTES"
         let selected = UUID()
-        let omitted = UUID()
+        let second = UUID()
         var article = Article(attemptID: attempt.id, title: "Test bracket & jig")
         var invalidLink = StoryStyle()
         invalidLink.link = "javascript:alert(123)"
@@ -25,29 +25,29 @@ struct BlogTests {
             .text("<script>alert(456)</script>", invalidLink),
             .text("Example", validLink),
             .note(.init(text: "PRIVATE-INLINE-NOTE")),
-            .image(selected), .image(omitted)
+            .image(selected), .image(second)
         ], imagePlacements: [selected: .left])
         article.photos = [.init(id: selected, caption: "Retained caption"),
-                          .init(id: omitted, caption: "PRIVATE-OMITTED-CAPTION")]
+                          .init(id: second, caption: "Second included caption")]
         var source = ArticleSource()
         source.title = "PRIVATE-SOURCE-TITLE"
         article.sources = [source]
         let bytes = try makePhoto()
         let catalog = BlogCatalog(attempt: attempt, locale: Locale(identifier: "en_US"))
         var selection = BlogSelection()
-        selection.excludedPhotos.insert(omitted)
         selection.includePrintData = true
         let nozzle = try #require(catalog.visible(for: selection).first { $0.label == "Nozzle" })
-        selection.fields.insert(nozzle.id)
+        selection.omittedFields = Set(catalog.visible(for: selection).map(\.id)).subtracting([nozzle.id])
         let input = BlogInput(article: article, images: [StoryPhoto(id: selected, data: bytes),
-                                                         StoryPhoto(id: omitted, data: bytes)],
+                                                         StoryPhoto(id: second, data: bytes)],
                               catalog: catalog, selection: selection)
         let limits = Configuration.defaults.blogLimits
         let edition = try BlogRenderer.render([input], italian: false, limits: limits)
         let repeated = try BlogRenderer.render([input], italian: false, limits: limits)
         #expect(edition.fingerprint == repeated.fingerprint)
         #expect(edition.files == repeated.files)
-        #expect(Set(edition.files.keys) == [".nojekyll", "index.html", "edition.json", "theme.css", "photo-1-1.jpg"])
+        #expect(Set(edition.files.keys) == [".nojekyll", "index.html", "edition.json", "theme.css", "blog-logo.png",
+                                           "post-1.html", "photo-1-1.jpg", "photo-1-2.jpg"])
         let manifest = try #require(edition.files["edition.json"])
         #expect(BlogEdition.digest(manifest) == edition.fingerprint)
         for resource in try JSONDecoder().decode([BlogEdition.Resource].self, from: manifest) {
@@ -55,11 +55,12 @@ struct BlogTests {
             #expect(BlogEdition.digest(contents) == resource.sha256)
             #expect(contents.count == resource.bytes)
         }
-        let html = try #require(edition.files["index.html"]).asText
+        let html = try #require(edition.files["post-1.html"]).asText
         #expect(html.contains("Test bracket &amp; jig"))
         #expect(html.contains("&lt;script&gt;"))
         #expect(html.contains("layer=1&amp;mode=2"))
         #expect(html.contains("Retained caption"))
+        #expect(html.contains("Second included caption"))
         #expect(html.contains("photo-left"))
         #expect(html.contains("205 °C"))
         #expect(!html.contains("<script>"))
@@ -123,16 +124,121 @@ struct BlogTests {
         #expect(visible.contains { $0.value.contains("print") && $0.value.contains("205") })
         #expect(visible.allSatisfy { !$0.value.contains("PRIVATE") })
         selection.includePrintData = true
+        #expect(catalog.sheet(for: selection)?.lines.count == 3)
+        selection.omittedFields.insert(visible[0].id)
+        #expect(catalog.sheet(for: selection)?.lines.count == 2)
+        selection.includeEmpty = true
+        #expect(catalog.sheet(for: selection)?.lines.count == 10)
+        selection.includePrintData = false
         #expect(catalog.sheet(for: selection) == nil)
     }
 
-    private func makePhoto() throws -> Data {
+    @Test func indexHighlightsLatestAndTheOptionalListOnlyExposesTitlesAndDates() throws {
+        let limits = Configuration.defaults.blogLimits
+        let now = Date(timeIntervalSince1970: 1_798_281_600)
+        let old = now.addingTimeInterval(-8_640_000)
+        let publicURL = try #require(BlogAuthorLink.url("https://author.example.org/home"))
+        #expect(BlogAuthorLink.url("file:///private/blog") == nil)
+        #expect(BlogAuthorLink.url("https://user:pass@author.example.org") == nil)
+        #expect(BlogAuthorLink.url("http://author.example.org/") == nil)
+
+        func input(_ title: String, _ date: Date) -> BlogInput {
+            let attempt = PrintAttempt(modelID: UUID())
+            var article = Article(attemptID: attempt.id, title: title)
+            article.createdAt = date
+            article.story = StoryDocument(runs: [
+                .text("A few words for the homepage. " + String(repeating: "Material test. ", count: 40) + "FULL-ARTICLE-END", .init())
+            ])
+            let catalog = BlogCatalog(attempt: attempt, locale: Locale(identifier: "en_US"))
+            return BlogInput(article: article, images: [], catalog: catalog, selection: .init())
+        }
+        let inputs = [input("Earlier post", old), input("Newest post", now)]
+        let defaults = try BlogRenderer.render(inputs, italian: false, limits: limits)
+        #expect(defaults.files["missed.html"] == nil)
+        #expect(defaults.files["index.html"]?.asText.contains("What you missed") == false)
+        let edition = try BlogRenderer.render(inputs, omissions: [.init(title: "One omitted post", createdAt: old),
+                                                                  .init(title: "<Older unavailable>", createdAt: nil)],
+                                              authorURL: publicURL, italian: false, limits: limits)
+        let home = try #require(edition.files["index.html"]).asText
+        #expect(home.contains(#"class="card featured"#))
+        #expect(home.contains(#"href="post-1.html">Newest post"#))
+        #expect(home.contains(#"href="post-2.html">Earlier post"#))
+        #expect(home.contains(#"href="https://author.example.org/home""#))
+        #expect(home.contains("2 published posts"))
+        #expect(home.contains("missed.html"))
+        #expect(!home.contains("FULL-ARTICLE-END"))
+        #expect(!home.contains("One omitted post"))
+        let post = try #require(edition.files["post-1.html"]).asText
+        #expect(post.contains("FULL-ARTICLE-END"))
+        #expect(post.contains("index.html"))
+        let missed = try #require(edition.files["missed.html"]).asText
+        #expect(missed.contains("One omitted post"))
+        #expect(missed.contains("&lt;Older unavailable&gt;"))
+        #expect(missed.contains("<time "))
+        #expect(missed.contains("Date unavailable"))
+        #expect(!missed.contains("FULL-ARTICLE-END"))
+        #expect(!missed.contains("post-1.html"))
+        for path in ["index.html", "post-1.html", "missed.html"] {
+            let url = try #require(URL(string: "filament-preview://edition/" + path))
+            #expect(edition.allowsNavigation(to: url))
+            #expect(edition.resource(at: url)?.1 == "text/html")
+        }
+        #expect(!edition.allowsNavigation(to: publicURL))
+    }
+
+    @Test func articleAndCoverImagesHaveSeparatePixelAndByteBudgets() throws {
+        let original = try makePhoto(width: 1580, height: 980, noisy: true)
+        let attempt = PrintAttempt(modelID: UUID())
+        var article = Article(attemptID: attempt.id, title: "Textured fixture")
+        let photo = UUID()
+        article.photos = [.init(id: photo, caption: "Test texture")]
+        article.story = StoryDocument(runs: [.image(photo)])
+        let input = BlogInput(article: article, images: [.init(id: photo, data: original)],
+                              catalog: BlogCatalog(attempt: attempt, locale: .current), selection: .init())
+        let limits = Configuration.defaults.blogLimits
+        let edition = try BlogRenderer.render([input], italian: true, limits: limits)
+        let post = try #require(edition.files["photo-1-1.jpg"])
+        let cover = try #require(edition.files["cover-1.jpg"])
+        #expect(post.count <= limits.imageBytes)
+        #expect(cover.count <= limits.coverBytes)
+        #expect(cover.count < post.count)
+        let (width, height) = try dimensions(cover)
+        #expect(max(width, height) <= limits.coverSide)
+        let (detailWidth, detailHeight) = try dimensions(post)
+        #expect(max(detailWidth, detailHeight) <= limits.imageSide)
+        #expect(edition.files["index.html"]?.asText.contains("cover-1.jpg") == true)
+        #expect(edition.files["index.html"]?.asText.contains("photo-1-1.jpg") == false)
+        #expect(edition.files["post-1.html"]?.asText.contains("photo-1-1.jpg") == true)
+    }
+
+    private func dimensions(_ bytes: Data) throws -> (Int, Int) {
+        let source = try #require(CGImageSourceCreateWithData(bytes as CFData, nil))
+        let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+        let width = try #require(properties[kCGImagePropertyPixelWidth] as? Int)
+        let height = try #require(properties[kCGImagePropertyPixelHeight] as? Int)
+        return (width, height)
+    }
+
+    private func makePhoto(width: Int = 16, height: Int = 8, noisy: Bool = false) throws -> Data {
         let space = CGColorSpace(name: CGColorSpace.sRGB)!
-        let context = try #require(CGContext(data: nil, width: 16, height: 8, bitsPerComponent: 8,
+        let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
                                              bytesPerRow: 0, space: space,
                                              bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
         context.setFillColor(red: 0.4, green: 0.65, blue: 0.52, alpha: 1)
-        context.fill(CGRect(x: 0, y: 0, width: 16, height: 8))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        if noisy {
+            let pixels = try #require(context.data?.assumingMemoryBound(to: UInt8.self))
+            var state: UInt32 = 1
+            for y in 0..<height {
+                for x in 0..<width {
+                    state = 1_664_525 &* state &+ 1_013_904_223
+                    let pixel = y * context.bytesPerRow + x * 4
+                    pixels[pixel] = UInt8(truncatingIfNeeded: state >> 24)
+                    pixels[pixel + 1] = UInt8(truncatingIfNeeded: state >> 16)
+                    pixels[pixel + 2] = UInt8(truncatingIfNeeded: state >> 8)
+                }
+            }
+        }
         let output = NSMutableData()
         let jpeg = try #require(CGImageDestinationCreateWithData(output, UTType.jpeg.identifier as CFString, 1, nil))
         CGImageDestinationAddImage(jpeg, try #require(context.makeImage()), [

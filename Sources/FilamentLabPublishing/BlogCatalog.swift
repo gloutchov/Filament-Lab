@@ -41,7 +41,7 @@ package struct BlogCatalog: Sendable {
 
     func sheet(for selection: BlogSelection) -> StorySheet? {
         guard selection.includePrintData else { return nil }
-        let rows = visible(for: selection).filter { selection.fields.contains($0.id) }
+        let rows = visible(for: selection).filter { !selection.omittedFields.contains($0.id) }
         guard !rows.isEmpty else { return nil }
         return StorySheet(heading: heading, lines: rows.map { .init(label: $0.label, value: $0.value) })
     }

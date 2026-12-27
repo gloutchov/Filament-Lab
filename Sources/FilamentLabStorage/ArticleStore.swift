@@ -17,9 +17,11 @@ extension PrintStore {
         guard try contents().attempts.contains(where: { $0.id == draft.attemptID }) else {
             throw ArchiveError.invalidEntry
         }
-        try draft.validate(attemptPhotoIDs: Set(photos(for: draft.attemptID).map(\.id)), limits: configuration.editorial)
         var saved = draft
         saved.revision = UUID()
+        // Archives created before this field existed cannot supply an original date.
+        saved.createdAt = current == nil ? .now : current?.createdAt
+        try saved.validate(attemptPhotoIDs: Set(photos(for: draft.attemptID).map(\.id)), limits: configuration.editorial)
         try transaction {
             try putArticle(saved)
             try checkBackupCapacity()

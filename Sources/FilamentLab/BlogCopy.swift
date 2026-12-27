@@ -2,7 +2,9 @@ import Foundation
 import FilamentLabPublishing
 
 enum BlogKey {
-    case blog, articles, noArticles, selectArticle, moreReadings, photo, photos
+    case blog, noArticles, selectArticle, moreReadings, year, allYears, undated, selectAll, includeOmissions, omissionsHint
+    case authorHomepage, authorHomepageURL, authorHomepageHint, invalidAuthorHomepage, saveBlogSettings
+    case openSettings, pagesSettingsHint
     case preview, previewHint, buildingPreview, export, exported, pages
     case destination, owner, repository, branch, folder, accessToken, saveToken, forgetToken, tokenSaved, tokenMissing
     case history, noHistory, checkStatus, retryBuild, checkingPages, checkDestination, reviewBeforePages
@@ -13,12 +15,25 @@ extension InterfaceText {
     func blog(_ key: BlogKey) -> String {
         let copy: (String, String) = switch key {
         case .blog: ("Blog", "Blog")
-        case .articles: ("Articoli salvati", "Saved articles")
         case .noArticles: ("Nessun articolo salvato", "No saved articles")
         case .selectArticle: ("Seleziona un articolo da includere.", "Select an article to include.")
         case .moreReadings: ("Mostra altre rilevazioni", "Show other readings")
-        case .photo: ("Foto", "Photo")
-        case .photos: ("Foto e didascalie", "Photos and captions")
+        case .year: ("Anno", "Year")
+        case .allYears: ("Tutti gli anni", "All years")
+        case .undated: ("Data non disponibile", "Date unavailable")
+        case .selectAll: ("Seleziona tutto", "Select all")
+        case .includeOmissions: ("Includi «Cosa ti sei perso…»", "Include “What you missed…”")
+        case .omissionsHint: ("Mostra nel blog titolo e data di creazione dei post non selezionati.",
+                             "Show the titles and creation dates of unselected posts on the blog.")
+        case .authorHomepage: ("Pagina dell’autore", "Author homepage")
+        case .authorHomepageURL: ("URL della pagina", "Homepage URL")
+        case .authorHomepageHint: ("Il link è visibile dalla casetta nell’intestazione del blog.",
+                                   "The home icon in the blog header links to this page.")
+        case .invalidAuthorHomepage: ("Inserisci un indirizzo HTTPS valido.", "Enter a valid HTTPS address.")
+        case .saveBlogSettings: ("Salva", "Save")
+        case .openSettings: ("Apri Impostazioni", "Open Settings")
+        case .pagesSettingsHint: ("Configura destinazione e token nella scheda GitHub Pages delle Impostazioni.",
+                                  "Set up a destination and access token in the GitHub Pages tab in Settings.")
         case .preview: ("Anteprima", "Preview")
         case .previewHint: ("Scegli gli articoli e genera l’anteprima del sito.", "Choose articles and generate the site preview.")
         case .buildingPreview: ("Preparazione dell’anteprima…", "Preparing preview…")

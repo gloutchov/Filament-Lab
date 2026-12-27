@@ -39,6 +39,7 @@ public struct Article: Codable, Equatable, Identifiable, Sendable {
     public var photos: [ArticlePhoto] = []
     public var sources: [ArticleSource] = []
     public var revision = UUID()
+    package var createdAt: Date?
 
     public init(attemptID: UUID, title: String) {
         self.attemptID = attemptID
@@ -49,6 +50,7 @@ public struct Article: Codable, Equatable, Identifiable, Sendable {
         let photoIDs = Set(photos.map(\.id))
         guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               title.utf8.count <= 500, !title.contains("\0"),
+              createdAt?.timeIntervalSinceReferenceDate.isFinite != false,
               photoIDs.count == photos.count, photoIDs.isSubset(of: attemptPhotoIDs),
               Set(sources.map(\.id)).count == sources.count, sources.count <= 12,
               photos.allSatisfy({ $0.caption.utf8.count <= 1_000 && !$0.caption.contains("\0") }) else {

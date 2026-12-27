@@ -6,6 +6,12 @@ import FilamentLabPublishing
 struct BlogView: View {
     let text: InterfaceText
     @State private var workspace: BlogWorkspace
+    private enum Year: Hashable {
+        case all, dated(Int), unknown
+    }
+
+    private var preferences = BlogPreferences()
+    @State private var year: Year = .all
     @State private var focused: UUID?
     @State private var busy = false
     @State private var issue: String?
@@ -45,6 +51,11 @@ struct BlogView: View {
                 focused = workspace.drafts.first?.id
             } catch { issue = text.error(error) }
         }
+        .onChange(of: preferences.authorURL) { _, _ in workspace.invalidate() }
+        .onChange(of: text.language) { _, _ in workspace.invalidate() }
+        .onChange(of: year) { _, _ in
+            if !visibleDrafts.contains(where: { $0.id == focused }) { focused = visibleDrafts.first?.id }
+        }
         .sheet(isPresented: $pages) { BlogPagesView(workspace: workspace, text: text) }
         .fileExporter(isPresented: $exporting, document: site, contentType: .folder,
                       defaultFilename: "Filament-Lab-Blog") { result in
@@ -59,15 +70,47 @@ struct BlogView: View {
         } message: { Text(issue ?? "") }
     }
 
+    private var visibleDrafts: [BlogWorkspace.Draft] {
+        switch year {
+        case .all: workspace.drafts
+        case let .dated(value): workspace.drafts.filter { $0.year == value }
+        case .unknown: workspace.drafts.filter { $0.year == nil }
+        }
+    }
+
+    private var availableYears: [Int] { Set(workspace.drafts.compactMap(\.year)).sorted(by: >) }
+
     private var composition: some View {
         VSplitView {
             if workspace.drafts.isEmpty {
                 ContentUnavailableView(text.blog(.noArticles), systemImage: "doc.text")
                     .frame(minHeight: 140)
             } else {
-                List(selection: $focused) {
-                    Section(text.blog(.articles)) {
-                        ForEach(workspace.drafts) { draft in
+                VStack(spacing: 0) {
+                    Picker(text.blog(.year), selection: $year) {
+                        Text(text.blog(.allYears)).tag(Year.all)
+                        ForEach(availableYears, id: \.self) { value in
+                            Text(String(value)).tag(Year.dated(value))
+                        }
+                        if workspace.drafts.contains(where: { $0.year == nil }) {
+                            Text(text.blog(.undated)).tag(Year.unknown)
+                        }
+                    }.padding([.horizontal, .top])
+                    Toggle(text.blog(.selectAll), isOn: Binding(
+                        get: { !visibleDrafts.isEmpty && visibleDrafts.allSatisfy { workspace.choices[$0.id] != nil } },
+                        set: { select in
+                            var choices = workspace.choices
+                            for draft in visibleDrafts {
+                                choices[draft.id] = select ? (choices[draft.id] ?? BlogSelection()) : nil
+                            }
+                            workspace.choices = choices
+                            exported = false
+                        }
+                    ))
+                    .toggleStyle(.checkbox)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding()
+                    List(selection: $focused) {
+                        ForEach(visibleDrafts) { draft in
                             Toggle(draft.article.title, isOn: Binding(
                                 get: { workspace.choices[draft.id] != nil },
                                 set: { include in
@@ -81,18 +124,30 @@ struct BlogView: View {
                         }
                     }
                 }
-                .frame(minHeight: 140)
+                .frame(minHeight: 190)
             }
 
             ScrollView {
-                if let draft = workspace.drafts.first(where: { $0.id == focused }),
-                   let selection = workspace.choices[draft.id] {
-                    options(draft, selection: selection)
-                        .padding()
-                } else {
-                    Text(text.blog(.selectArticle)).foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading).padding()
+                VStack(alignment: .leading, spacing: 12) {
+                    if workspace.canIncludeOmissions {
+                        @Bindable var workspace = workspace
+                        Toggle(isOn: $workspace.includeOmissions) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(text.blog(.includeOmissions))
+                                Text(text.blog(.omissionsHint)).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                        .toggleStyle(.checkbox)
+                        Divider()
+                    }
+                    if let draft = visibleDrafts.first(where: { $0.id == focused }),
+                       let selection = workspace.choices[draft.id] {
+                        options(draft, selection: selection)
+                    } else {
+                        Text(text.blog(.selectArticle)).foregroundStyle(.secondary)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading).padding()
             }
             .frame(minHeight: 180)
         }
@@ -102,24 +157,14 @@ struct BlogView: View {
         let catalog = BlogCatalog(attempt: draft.attempt, locale: text.language.locale)
         return VStack(alignment: .leading, spacing: 10) {
             Text(draft.article.title).font(.headline)
-            if !draft.article.photos.isEmpty {
-                DisclosureGroup(text.blog(.photos)) {
-                    ForEach(Array(draft.article.photos.enumerated()), id: \.element.id) { index, photo in
-                        Toggle(photo.caption.isEmpty ? "\(text.blog(.photo)) \(index + 1)" : photo.caption,
-                               isOn: option(draft.id, get: { !$0.excludedPhotos.contains(photo.id) }) {
-                            if $1 { $0.excludedPhotos.remove(photo.id) } else { $0.excludedPhotos.insert(photo.id) }
-                        })
-                    }
-                }
-            }
             Toggle(text(.includePrintData), isOn: option(draft.id, \.includePrintData))
             if selection.includePrintData {
-                Toggle(text(.includeEmptyFields), isOn: option(draft.id, \.includeEmpty))
-                Toggle(text.blog(.moreReadings), isOn: option(draft.id, \.showReadings))
+                Toggle(text(.includeEmptyFields), isOn: option(draft.id, \.includeEmpty, using: catalog))
+                Toggle(text.blog(.moreReadings), isOn: option(draft.id, \.showReadings, using: catalog))
                 Divider()
                 ForEach(catalog.visible(for: selection)) { row in
-                    Toggle(isOn: option(draft.id, get: { $0.fields.contains(row.id) }) {
-                        if $1 { $0.fields.insert(row.id) } else { $0.fields.remove(row.id) }
+                    Toggle(isOn: option(draft.id, get: { !$0.omittedFields.contains(row.id) }) {
+                        if $1 { $0.omittedFields.remove(row.id) } else { $0.omittedFields.insert(row.id) }
                     }) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(row.label)
@@ -133,8 +178,21 @@ struct BlogView: View {
         .toggleStyle(.checkbox)
     }
 
+    private func option(_ id: UUID, _ key: WritableKeyPath<BlogSelection, Bool>, using catalog: BlogCatalog) -> Binding<Bool> {
+        option(id, get: { $0[keyPath: key] }) { selection, value in
+            let previous = Set(catalog.visible(for: selection).map(\.id))
+            selection[keyPath: key] = value
+            if value {
+                selection.omittedFields.subtract(Set(catalog.visible(for: selection).map(\.id)).subtracting(previous))
+            }
+        }
+    }
+
     private func option(_ id: UUID, _ key: WritableKeyPath<BlogSelection, Bool>) -> Binding<Bool> {
-        option(id, get: { $0[keyPath: key] }, set: { $0[keyPath: key] = $1 })
+        option(id, get: { $0[keyPath: key] }) { selection, value in
+            selection[keyPath: key] = value
+            if value { selection.omittedFields.removeAll() }
+        }
     }
 
     private func option(_ id: UUID, get: @escaping (BlogSelection) -> Bool,
@@ -165,14 +223,14 @@ struct BlogView: View {
                 exported = false
                 Task {
                     defer { busy = false }
-                    do { try await workspace.render(text: text) }
+                    do { try await workspace.render(text: text, authorURL: preferences.authorURL) }
                     catch { issue = text.blogError(error) }
                 }
             }
             .disabled(workspace.choices.isEmpty || busy)
             Button(text.blog(.export)) {
                 do {
-                    site = BlogSiteFile(edition: try workspace.currentEdition(text: text))
+                    site = BlogSiteFile(edition: try workspace.currentEdition(text: text, authorURL: preferences.authorURL))
                     exporting = true
                 } catch { issue = text.blogError(error) }
             }.disabled(workspace.edition == nil || busy)

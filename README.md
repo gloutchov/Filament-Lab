@@ -12,7 +12,7 @@ Versione di collaudo `0.3.0`, licenza [Apache-2.0](LICENSE). Build Review per Ap
 
 ### 2. Primo avvio
 
-Aprire **Filament Lab Review** e scegliere **Nuova stampa**. Inserire un modello o selezionarne uno esistente, aggiungere un tentativo con eventuali foto e file. I G-code e 3MF compatibili possono precompilare i parametri. Confermare i metadati degli allegati e salvare. Al salvataggio si apre l’articolo del tentativo. Per riaprirlo, usa **Articolo** nella scheda della stampa. Apri **Blog** dalla barra strumenti per selezionare gli articoli salvati e vedere l’anteprima del sito. Preferenze di lingua e tema si regolano da **Impostazioni**. Per installazione, uso dell’editor, provider compatibili e ripristino consultare il [manuale italiano](ISTRUZIONI.md).
+Aprire **Filament Lab Review** e scegliere **Nuova stampa**. Inserire un modello o selezionarne uno esistente, aggiungere un tentativo con eventuali foto e file. I G-code e 3MF compatibili possono precompilare i parametri. Confermare i metadati degli allegati e salvare. Al salvataggio si apre l’articolo del tentativo. Per riaprirlo, usa **Articolo** nella scheda della stampa. Apri **Blog** dalla barra strumenti per selezionare gli articoli anche per anno e vedere l’anteprima della home e dei singoli post. Le schede **Blog** e **GitHub Pages** delle Impostazioni contengono le rispettive configurazioni. Per installazione, uso dell’editor, provider compatibili e ripristino consultare il [manuale italiano](ISTRUZIONI.md).
 
 ### 3. Sviluppo
 
@@ -38,7 +38,7 @@ Review version `0.3.0`, under the [Apache-2.0 license](LICENSE). The Review buil
 
 ### 2. Getting started
 
-Open **Filament Lab Review** and choose **New print**. Create or select a model, add an attempt with optional photographs and files. Compatible G-code and 3MF files can prefill print settings. Confirm the attachment metadata and save. Saving opens the article for the attempt. Use **Article** on the attempt row to reopen it. Open **Blog** from the toolbar to select saved articles and preview the site. Change language and appearance in **Settings**. For installation, editing, compatible providers, and restore, see the [English user guide](INSTRUCTIONS.md).
+Open **Filament Lab Review** and choose **New print**. Create or select a model, add an attempt with optional photographs and files. Compatible G-code and 3MF files can prefill print settings. Confirm the attachment metadata and save. Saving opens the article for the attempt. Use **Article** on the attempt row to reopen it. Open **Blog** from the toolbar to select articles by year and preview the homepage and individual posts. The **Blog** and **GitHub Pages** tabs in Settings contain their respective settings. For installation, editing, compatible providers, and restore, see the [English user guide](INSTRUCTIONS.md).
 
 ### 3. Development
 

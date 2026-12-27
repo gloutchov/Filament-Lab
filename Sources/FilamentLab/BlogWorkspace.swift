@@ -10,18 +10,32 @@ final class BlogWorkspace {
         let article: Article
         let attempt: PrintAttempt
         var id: UUID { article.id }
+        var year: Int? {
+            article.createdAt.map { Calendar(identifier: .gregorian).component(.year, from: $0) }
+        }
     }
 
     let store: PrintStore
     let limits: BlogLimits
     var drafts: [Draft] = []
     var choices: [UUID: BlogSelection] = [:] {
-        didSet { if choices != oldValue { edition = nil } }
+        didSet {
+            if choices != oldValue { invalidate() }
+            if Set(choices.keys) != Set(oldValue.keys) { includeOmissions = false }
+        }
+    }
+    var includeOmissions = false {
+        didSet { if includeOmissions != oldValue { invalidate() } }
     }
     private(set) var edition: BlogEdition?
     private(set) var receipts: [PagesReceipt] = []
     private var editionDrafts: [Draft] = []
+    private var editionOmissions: [UUID: BlogOmission]?
+    private var editionAuthorURL: URL?
     private var italian = false
+    private var generation: UInt64 = 0
+
+    var canIncludeOmissions: Bool { !choices.isEmpty && choices.count < drafts.count }
 
     init(store: PrintStore, limits: BlogLimits) {
         self.store = store
@@ -33,9 +47,17 @@ final class BlogWorkspace {
         drafts = try store.articles().compactMap { article in
             attempts[article.attemptID].map { Draft(article: article, attempt: $0) }
         }.sorted {
+            let lhs = $0.article.createdAt ?? .distantPast
+            let rhs = $1.article.createdAt ?? .distantPast
+            if lhs != rhs { return lhs > rhs }
             let order = $0.article.title.localizedStandardCompare($1.article.title)
             return order == .orderedSame ? $0.id.uuidString < $1.id.uuidString : order == .orderedAscending
         }
+    }
+
+    func invalidate() {
+        edition = nil
+        generation &+= 1
     }
 
     func loadReceipts() throws {
@@ -46,7 +68,8 @@ final class BlogWorkspace {
         }
     }
 
-    func render(text: InterfaceText) async throws {
+    func render(text: InterfaceText, authorURL: URL?) async throws {
+        let currentGeneration = generation
         let selection = choices
         let selected = drafts.filter { selection[$0.id] != nil }
         guard !selected.isEmpty else { throw BlogError.empty }
@@ -58,38 +81,58 @@ final class BlogWorkspace {
                   attempts[draft.attempt.id] == draft.attempt else { throw BlogError.stale }
             let photos = try store.photos(for: draft.attempt.id)
             let byID = Dictionary(uniqueKeysWithValues: photos.map { ($0.id, $0) })
-            let images = try draft.article.photos.compactMap { item -> StoryPhoto? in
-                guard !choice.excludedPhotos.contains(item.id) else { return nil }
+            let images = try draft.article.photos.map { item in
                 guard let photo = byID[item.id] else { throw BlogError.photo }
                 return StoryPhoto(id: photo.id, data: photo.bytes)
             }
             let catalog = BlogCatalog(attempt: draft.attempt, locale: text.language.locale)
             return BlogInput(article: draft.article, images: images, catalog: catalog, selection: choice)
         }
+        let withOmissions = includeOmissions && canIncludeOmissions
+        let omitted = withOmissions ? omissions(in: drafts.map(\.article), except: Set(selection.keys)) : nil
+        let sortedOmissions = drafts.compactMap { omitted?[$0.id] }
         let italian = text.language.usesItalian
         let limits = limits
-        let task = Task.detached(priority: .userInitiated) { try BlogRenderer.render(inputs, italian: italian, limits: limits) }
+        let task = Task.detached(priority: .userInitiated) {
+            try BlogRenderer.render(inputs, omissions: sortedOmissions, authorURL: authorURL, italian: italian, limits: limits)
+        }
         let result = try await withTaskCancellationHandler(operation: {
             try await task.value
         }, onCancel: { task.cancel() })
         try Task.checkCancellation()
-        guard choices == selection else { throw BlogError.stale }
+        guard generation == currentGeneration else { throw BlogError.stale }
         editionDrafts = selected
+        editionOmissions = omitted
+        editionAuthorURL = authorURL
         self.italian = italian
         edition = result
     }
 
-    func currentEdition(text: InterfaceText) throws -> BlogEdition {
-        guard let edition, italian == text.language.usesItalian else { throw BlogError.stale }
+    func currentEdition(text: InterfaceText, authorURL: URL?) throws -> BlogEdition {
+        guard let edition, italian == text.language.usesItalian, editionAuthorURL == authorURL else {
+            invalidate()
+            throw BlogError.stale
+        }
         let attempts = Dictionary(uniqueKeysWithValues: try store.contents().attempts.map { ($0.id, $0) })
         for draft in editionDrafts {
             guard try store.article(for: draft.attempt.id)?.revision == draft.article.revision,
                   attempts[draft.attempt.id] == draft.attempt else {
-                self.edition = nil
+                invalidate()
                 throw BlogError.stale
             }
         }
+        if let editionOmissions,
+           try omissions(in: store.articles(), except: Set(choices.keys)) != editionOmissions {
+            invalidate()
+            throw BlogError.stale
+        }
         return edition
+    }
+
+    private func omissions(in articles: [Article], except selected: Set<UUID>) -> [UUID: BlogOmission] {
+        Dictionary(uniqueKeysWithValues: articles.filter { !selected.contains($0.id) }.map {
+            ($0.id, BlogOmission(title: $0.title, createdAt: $0.createdAt))
+        })
     }
 
     func record(_ receipt: PagesReceipt) throws {

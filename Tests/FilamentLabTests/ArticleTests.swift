@@ -3,7 +3,7 @@ import PDFKit
 import Testing
 import FilamentLabCore
 import FilamentLabImport
-import FilamentLabStorage
+@testable import FilamentLabStorage
 @testable import FilamentLabDocument
 
 @MainActor
@@ -20,6 +20,7 @@ struct ArticleTests {
         let attempt = PrintAttempt(modelID: model.id)
         let photo = try PrintPhoto(bytes: ImportFixtures.jpeg(), configuration: .defaults)
         let saved = try writeArticle(root: root, model: model, attempt: attempt, photo: photo)
+        let created = try #require(saved.createdAt)
         do {
             let reopened = try PrintStore(root: root, configuration: .defaults)
             #expect(try reopened.article(for: attempt.id) == saved)
@@ -34,11 +35,37 @@ struct ArticleTests {
             try target.restore(preview)
             #expect(try target.article(for: attempt.id) == saved)
             #expect(try target.photos(for: attempt.id).first?.bytes == photo.bytes)
+            var revision = saved
+            revision.title = "Updated after creation"
+            revision.createdAt = created.addingTimeInterval(100)
+            let edited = try reopened.saveArticle(revision, previousRevision: saved.revision)
+            #expect(edited.createdAt == created)
+            #expect(try reopened.article(for: attempt.id)?.createdAt == created)
             let empty = Article(attemptID: attempt.id, title: "Different article")
             #expect(throws: ArticleError.staleRevision) {
                 try target.saveArticle(empty, previousRevision: saved.revision)
             }
         }
+    }
+
+    @Test func legacyArticleKeepsUnknownCreationDateWhenEdited() throws {
+        let root = try ImportFixtures.temp()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = try PrintStore(root: root, configuration: .defaults)
+        var model = PrintModel()
+        model.title = "Legacy fixture"
+        var attempt = PrintAttempt(modelID: model.id)
+        attempt.date = Date(timeIntervalSince1970: 1_700_000_000)
+        try store.save(model: model, attempt: attempt, photos: [])
+        let original = Article(attemptID: attempt.id, title: "Legacy article")
+        let bytes = try PropertyListEncoder().encode(original)
+        let decoded = try PropertyListDecoder().decode(Article.self, from: bytes)
+        try store.restoreArticles([decoded])
+        let restored = try store.article(for: attempt.id)
+        var draft = try #require(restored)
+        #expect(draft.createdAt == nil)
+        draft.title = "Updated legacy article"
+        #expect(try store.saveArticle(draft, previousRevision: decoded.revision).createdAt == nil)
     }
 
     private func writeArticle(root: URL, model: PrintModel, attempt: PrintAttempt, photo: PrintPhoto) throws -> Article {

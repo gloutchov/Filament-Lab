@@ -5,11 +5,8 @@ struct BlogPagesView: View {
     let workspace: BlogWorkspace
     let text: InterfaceText
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("blog.pages.owner") private var owner = ""
-    @AppStorage("blog.pages.repository") private var repository = ""
-    @AppStorage("blog.pages.branch") private var branch = ""
-    @AppStorage("blog.pages.folder") private var folder = PagesDestination.Folder.docs
-    @State private var key = ""
+    private var preferences = PagesPreferences()
+    private var blogPreferences = BlogPreferences()
     @State private var hasKey = false
     @State private var busy = false
     @State private var historyAvailable = false
@@ -18,12 +15,7 @@ struct BlogPagesView: View {
     @State private var confirming = false
     @State private var retrying: PagesReceipt?
     @State private var confirmingRetry = false
-    @State private var confirmingForget = false
-
-    private let credential = LocalCredential(service: "blog-pages", account: "github.com")
-    private var destination: PagesDestination? {
-        try? PagesDestination(owner: owner, repository: repository, branch: branch, folder: folder)
-    }
+    private var destination: PagesDestination? { preferences.destination }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -35,28 +27,11 @@ struct BlogPagesView: View {
             Divider()
             Form {
                 Section(text.blog(.destination)) {
-                    TextField(text.blog(.owner), text: $owner)
-                    TextField(text.blog(.repository), text: $repository)
-                    TextField(text.blog(.branch), text: $branch)
-                    Picker(text.blog(.folder), selection: $folder) {
-                        ForEach(PagesDestination.Folder.allCases) { choice in Text(choice.rawValue).tag(choice) }
+                    if let destination { Text(destination.label).textSelection(.enabled) }
+                    if destination == nil || !hasKey {
+                        Text(text.blog(.pagesSettingsHint)).foregroundStyle(.secondary)
+                        SettingsLink { Text(text.blog(.openSettings)) }
                     }
-                }
-                Section(text.blog(.accessToken)) {
-                    SecureField(text.blog(.accessToken), text: $key)
-                    HStack {
-                        Button(text.blog(.saveToken)) {
-                            do {
-                                try credential.save(key)
-                                key = ""
-                                hasKey = true
-                            } catch { issue = text.blogError(error) }
-                        }.disabled(key.isEmpty)
-                        if hasKey {
-                            Button(text.blog(.forgetToken)) { confirmingForget = true }
-                        }
-                    }
-                    Text(text.blog(hasKey ? .tokenSaved : .tokenMissing)).foregroundStyle(.secondary)
                 }
                 Section(text.blog(.history)) {
                     if workspace.receipts.isEmpty { Text(text.blog(.noHistory)).foregroundStyle(.secondary) }
@@ -96,7 +71,7 @@ struct BlogPagesView: View {
         .frame(width: 560, height: 610)
         .interactiveDismissDisabled(busy)
         .onAppear {
-            hasKey = credential.exists
+            hasKey = PagesPreferences.credential.exists
             do {
                 try workspace.loadReceipts()
                 historyAvailable = true
@@ -117,14 +92,13 @@ struct BlogPagesView: View {
         } message: { receipt in
             Text(receipt.destination.label + "\n" + receipt.website.absoluteString + "\n" + receipt.commit)
         }
-        .confirmationDialog(text.blog(.forgetToken), isPresented: $confirmingForget, titleVisibility: .visible) {
-            Button(text.blog(.forgetToken), role: .destructive) {
-                do {
-                    try credential.forget()
-                    hasKey = false
-                } catch { issue = text.blogError(error) }
-            }
-            Button(text(.cancel), role: .cancel) {}
+        .onChange(of: destination) { _, _ in
+            approval = nil
+            confirming = false
+            hasKey = PagesPreferences.credential.exists
+        }
+        .onReceive(NotificationCenter.default.publisher(for: PagesPreferences.credentialChanged)) { _ in
+            hasKey = PagesPreferences.credential.exists
         }
         .alert(text(.operationFailed), isPresented: Binding(get: { issue != nil }, set: { if !$0 { issue = nil } })) {
             Button(text(.close)) { issue = nil }
@@ -134,7 +108,7 @@ struct BlogPagesView: View {
     private func prepare() {
         perform {
             guard let destination else { throw BlogError.invalidDestination }
-            let edition = try workspace.currentEdition(text: text)
+            let edition = try workspace.currentEdition(text: text, authorURL: blogPreferences.authorURL)
             let publisher = try publisher(for: destination)
             approval = try await publisher.prepare(edition, history: workspace.receipts)
             confirming = true
@@ -145,7 +119,7 @@ struct BlogPagesView: View {
         approval = nil
         perform {
             guard destination == plan.destination else { throw BlogError.destinationChanged }
-            let edition = try workspace.currentEdition(text: text)
+            let edition = try workspace.currentEdition(text: text, authorURL: blogPreferences.authorURL)
             let publisher = try publisher(for: plan.destination)
             let receipt = try await publisher.publish(edition, plan: plan) { receipt in
                 try await workspace.record(receipt)
@@ -168,7 +142,7 @@ struct BlogPagesView: View {
     }
 
     private func publisher(for destination: PagesDestination) throws -> PagesPublisher {
-        guard let token = try credential.value() else { throw BlogError.authorization }
+        guard let token = try PagesPreferences.credential.value() else { throw BlogError.authorization }
         return PagesPublisher(destination: destination, token: token, seconds: workspace.limits.networkSeconds)
     }
 

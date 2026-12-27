@@ -44,7 +44,8 @@ struct BlogPreview: NSViewRepresentable {
 
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                      decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void) {
-            let allowed = action.targetFrame?.isMainFrame == true && action.request.url == Self.home
+            let allowed = action.targetFrame?.isMainFrame == true
+                && action.request.url.map { edition?.allowsNavigation(to: $0) == true } == true
             decisionHandler(allowed ? .allow : .cancel)
         }
     }

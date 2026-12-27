@@ -11,7 +11,7 @@ let package = Package(
         .target(name: "FilamentLabStorage", dependencies: ["FilamentLabCore", "FilamentLabImport"]),
         .target(name: "FilamentLabDocument", dependencies: ["FilamentLabCore"]),
         .target(name: "FilamentLabAI", dependencies: ["FilamentLabCore"]),
-        .target(name: "FilamentLabPublishing", dependencies: ["FilamentLabCore"]),
+        .target(name: "FilamentLabPublishing", dependencies: ["FilamentLabCore"], resources: [.process("Resources")]),
         .executableTarget(
             name: "FilamentLab",
             dependencies: ["FilamentLabCore", "FilamentLabStorage", "FilamentLabImport", "FilamentLabDocument", "FilamentLabAI", "FilamentLabPublishing"],

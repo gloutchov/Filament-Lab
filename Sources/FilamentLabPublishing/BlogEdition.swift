@@ -11,8 +11,7 @@ package struct BlogSelection: Equatable, Sendable {
     package var includePrintData = false
     package var includeEmpty = false
     package var showReadings = false
-    package var fields: Set<String> = []
-    package var excludedPhotos: Set<UUID> = []
+    package var omittedFields: Set<String> = []
     package init() {}
 }
 
@@ -23,8 +22,29 @@ package struct BlogInput: Sendable {
 
     package init(article: Article, images: [StoryPhoto], catalog: BlogCatalog, selection: BlogSelection) {
         self.article = article
-        self.images = images.filter { !selection.excludedPhotos.contains($0.id) }
+        self.images = images
         self.sheet = catalog.sheet(for: selection)
+    }
+}
+
+package struct BlogOmission: Equatable, Sendable {
+    let title: String
+    let createdAt: Date?
+
+    package init(title: String, createdAt: Date?) {
+        self.title = title
+        self.createdAt = createdAt
+    }
+}
+
+package enum BlogAuthorLink {
+    package static func url(_ input: String) -> URL? {
+        guard let url = StoryWebLink.url(input), url.scheme?.lowercased() == "https",
+              let host = url.host?.lowercased(), host.contains("."), host.contains(where: \.isLetter),
+              !host.hasSuffix(".local"), !host.hasSuffix(".localhost"), !host.contains(":"),
+              host != "localhost", url.port == nil,
+              url.query == nil, url.fragment == nil else { return nil }
+        return url
     }
 }
 
@@ -58,20 +78,26 @@ package struct BlogEdition: Sendable {
         self.fingerprint = Self.digest(manifest)
     }
 
+    package func allowsNavigation(to url: URL) -> Bool {
+        guard let key = key(from: url), Self.isPage(key) else { return false }
+        return files[key] != nil
+    }
+
     package func resource(at url: URL) -> (Data, String)? {
+        guard let key = key(from: url), Self.validPath(key), let contents = files[key] else { return nil }
+        if Self.isPage(key) { return (contents, "text/html") }
+        if key == "theme.css" { return (contents, "text/css") }
+        if key == "blog-logo.png" { return (contents, "image/png") }
+        if Self.isImage(key) { return (contents, "image/jpeg") }
+        return nil
+    }
+
+    private func key(from url: URL) -> String? {
         guard url.scheme == "filament-preview", url.host == "edition", url.query == nil,
               url.user == nil, url.password == nil, url.port == nil,
               let path = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath,
               path.hasPrefix("/") else { return nil }
-        let key = String(path.dropFirst())
-        guard Self.validPath(key), let contents = files[key] else { return nil }
-        let type = switch key {
-        case "index.html": "text/html"
-        case "theme.css": "text/css"
-        default: "image/jpeg"
-        }
-        guard key == "index.html" || key == "theme.css" || key.hasPrefix("photo-") else { return nil }
-        return (contents, type)
+        return String(path.dropFirst())
     }
 
     static func digest(_ data: Data) -> String {
@@ -79,7 +105,15 @@ package struct BlogEdition: Sendable {
     }
 
     private static func validPath(_ name: String) -> Bool {
-        [".nojekyll", "index.html", "edition.json", "theme.css"].contains(name)
-            || name.range(of: #"^photo-[0-9]+-[0-9]+\.jpg$"#, options: .regularExpression) != nil
+        [".nojekyll", "edition.json", "theme.css", "blog-logo.png"].contains(name) || isPage(name) || isImage(name)
+    }
+
+    private static func isPage(_ name: String) -> Bool {
+        ["index.html", "missed.html"].contains(name)
+            || name.range(of: #"^post-[0-9]+\.html$"#, options: .regularExpression) != nil
+    }
+
+    private static func isImage(_ name: String) -> Bool {
+        name.range(of: #"^(?:photo-[0-9]+-[0-9]+|cover-[0-9]+)\.jpg$"#, options: .regularExpression) != nil
     }
 }

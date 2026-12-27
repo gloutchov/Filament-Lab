@@ -12,10 +12,10 @@ Filament-Lab/
 |   |-- FilamentLabImport/     # Staging e lettori di formato con limiti
 |   |-- FilamentLabStorage/    # SwiftData, migrazione, eliminazione, originali, articoli e backup
 |   |-- FilamentLabDocument/   # Editor AppKit, layout testo/foto, correzione e PDF
-|   |-- FilamentLabPublishing/ # Edizioni, JPEG pubblici, manifesto e GitHub Pages
+|   |-- FilamentLabPublishing/ # Edizioni, pagine e stili del sito, logo, JPEG e GitHub Pages
 |   |-- FilamentLabAI/         # Richieste testuali, client AI e cataloghi
 |   `-- FilamentLab/           # App SwiftUI, modali, contenuto PDF, impostazioni AI, localizzazione, Keychain e risorse
-|-- Tests/FilamentLabTests/    # Test sintetici per dominio, storage, backup, PDF contratti AI, Blog e simulazioni Pages
+|-- Tests/FilamentLabTests/    # Test sintetici per dominio, storage, backup, PDF, contratti AI, Blog e simulazioni Pages
 |-- docs/                     # Landing bilingue e asset sintetici
 |-- config/                   # Info.plist ed entitlements per Review
 |-- scripts/                  # Disegno icona e packaging ZIP/DMG arm64
@@ -36,7 +36,7 @@ Filament-Lab/
 `-- .local/                    # Nota M0 e verifiche locali, ignorate
 ```
 
-`Sources/FilamentLab/Resources/app.config.json` è la configurazione canonica. Il packaging Review copia solo binario, configurazione, icona, licenza e attribuzioni. Dati di avvio, backup e cronologia Pages sono esterni al repository.
+`Sources/FilamentLab/Resources/app.config.json` è la configurazione canonica. Il packaging Review copia solo binario, configurazione, icona, logo e stile del blog, licenza e attribuzioni. Dati di avvio, backup e cronologia Pages sono esterni al repository.
 
 ## English
 
@@ -50,7 +50,7 @@ Filament-Lab/
 |   |-- FilamentLabImport/     # Staging and bounded format readers
 |   |-- FilamentLabStorage/    # SwiftData, migration, deletion, originals, articles, and backup
 |   |-- FilamentLabDocument/   # AppKit editor, text/photo layout, proofreading, and PDF
-|   |-- FilamentLabPublishing/ # Editions, public JPEGs, manifest, and GitHub Pages
+|   |-- FilamentLabPublishing/ # Blog pages, styles, logo, JPEGs, and GitHub Pages
 |   |-- FilamentLabAI/         # Text requests, AI clients, and catalogs
 |   `-- FilamentLab/           # SwiftUI app, sheets, PDF content, AI settings, localization, Keychain, resources
 |-- Tests/FilamentLabTests/    # Synthetic domain, storage, backup, PDF, AI contracts, Blog, and simulated Pages
@@ -74,4 +74,4 @@ Filament-Lab/
 `-- .local/                    # Git-ignored M0 notes and local checks
 ```
 
-`Sources/FilamentLab/Resources/app.config.json` is the canonical configuration. Review packaging copies only the binary, configuration, icon, license, and attribution. Runtime data, backups, and Pages history live outside the repository.
+`Sources/FilamentLab/Resources/app.config.json` is the canonical configuration. Review packaging copies only the binary, configuration, icon, blog logo and stylesheet, license, and attribution. Runtime data, backups, and Pages history live outside the repository.

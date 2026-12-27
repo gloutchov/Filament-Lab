@@ -30,6 +30,10 @@ struct FilamentLabApp: App {
                     .tabItem { Label(text(.localAI), systemImage: "desktopcomputer") }
                 AISettingsPane(mode: .cloud, config: library.config, text: text)
                     .tabItem { Label(text(.cloudAI), systemImage: "cloud") }
+                BlogSettingsView(text: text)
+                    .tabItem { Label(text.blog(.blog), systemImage: "globe") }
+                PagesSettingsView(text: text)
+                    .tabItem { Label(text.blog(.pages), systemImage: "network") }
             }
             .frame(width: 580, height: 465)
             .environment(aiPreferences)

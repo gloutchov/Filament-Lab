@@ -45,3 +45,6 @@ xcuserdata/
 !/docs/assets/favicon.png
 !/docs/assets/blog-workspace.jpg
 !/docs/assets/exported-edition.jpg
+
+# Logo dell'app esportato dal blog mediante risorsa dedicata
+!/Sources/FilamentLabPublishing/Resources/blog-logo.png

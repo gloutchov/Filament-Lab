@@ -19,12 +19,14 @@
     "secondsPerFile": 45
   },
   "blog": {
-    "articles": 12,
-    "imageSide": 1440,
-    "imageQuality": 0.82,
-    "imageBytes": 2097152,
+    "articles": 30,
+    "imageSide": 1200,
+    "imageQuality": 0.76,
+    "imageBytes": 262144,
+    "coverSide": 720,
+    "coverBytes": 81920,
     "editionBytes": 67108864,
-    "assets": 120,
+    "assets": 260,
     "networkSeconds": 30
   },
   "story": {

@@ -4,11 +4,41 @@ import UniformTypeIdentifiers
 import FilamentLabCore
 
 enum BlogImage {
-    static func jpeg(_ bytes: Data, limits: BlogLimits) throws -> Data {
+    struct Asset {
+        let bytes: Data
+        let width: Int
+        let height: Int
+    }
+
+    static func jpeg(_ bytes: Data, side: Int, quality: Double, budget: Int) throws -> Asset {
         guard let source = CGImageSourceCreateWithData(bytes as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
-              CGImageSourceGetCount(source) == 1,
-              let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [
-                kCGImageSourceThumbnailMaxPixelSize: limits.imageSide,
+              CGImageSourceGetCount(source) == 1 else { throw BlogError.photo }
+
+        var size = side
+        while size >= 160 {
+            try Task.checkCancellation()
+            let pixels = try raster(source, side: size)
+            for compression in [quality, quality * 0.80, quality * 0.62] {
+                let output = NSMutableData()
+                guard let destination = CGImageDestinationCreateWithData(output, UTType.jpeg.identifier as CFString, 1, nil)
+                else { throw BlogError.photo }
+                CGImageDestinationAddImage(destination, pixels, [
+                    kCGImageDestinationLossyCompressionQuality: compression
+                ] as CFDictionary)
+                guard CGImageDestinationFinalize(destination) else { throw BlogError.photo }
+                let result = try removeApplicationSegments(output as Data)
+                guard result.count <= budget else { continue }
+                guard verifiesMetadata(result) else { throw BlogError.photo }
+                return Asset(bytes: result, width: pixels.width, height: pixels.height)
+            }
+            size = size == 160 ? 0 : max(160, size * 3 / 4)
+        }
+        throw BlogError.photo
+    }
+
+    private static func raster(_ source: CGImageSource, side: Int) throws -> CGImage {
+        guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                kCGImageSourceThumbnailMaxPixelSize: side,
                 kCGImageSourceCreateThumbnailFromImageAlways: true,
                 kCGImageSourceCreateThumbnailWithTransform: true
               ] as CFDictionary),
@@ -22,17 +52,8 @@ enum BlogImage {
         canvas.setFillColor(red: 1, green: 1, blue: 1, alpha: 1)
         canvas.fill(bounds)
         canvas.draw(thumbnail, in: bounds)
-        let output = NSMutableData()
-        guard let pixels = canvas.makeImage(),
-              let destination = CGImageDestinationCreateWithData(output, UTType.jpeg.identifier as CFString, 1, nil)
-        else { throw BlogError.photo }
-        CGImageDestinationAddImage(destination, pixels, [
-            kCGImageDestinationLossyCompressionQuality: limits.imageQuality
-        ] as CFDictionary)
-        guard CGImageDestinationFinalize(destination), output.length <= limits.imageBytes else { throw BlogError.photo }
-        let result = try removeApplicationSegments(output as Data)
-        guard verifiesMetadata(result) else { throw BlogError.photo }
-        return result
+        guard let image = canvas.makeImage() else { throw BlogError.photo }
+        return image
     }
 
     private static func verifiesMetadata(_ bytes: Data) -> Bool {
