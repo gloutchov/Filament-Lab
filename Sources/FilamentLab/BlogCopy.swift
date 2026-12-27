@@ -4,9 +4,9 @@ import FilamentLabPublishing
 enum BlogKey {
     case blog, noArticles, selectArticle, moreReadings, year, allYears, undated, selectAll, includeOmissions, omissionsHint
     case authorHomepage, authorHomepageURL, authorHomepageHint, invalidAuthorHomepage, saveBlogSettings
-    case openSettings, pagesSettingsHint
+    case openPagesSettings
     case preview, previewHint, buildingPreview, export, exported, pages
-    case destination, owner, repository, branch, folder, accessToken, saveToken, forgetToken, tokenSaved, tokenMissing
+    case destination, owner, repository, branch, folder, accessToken, saveToken, forgetToken
     case history, noHistory, checkStatus, retryBuild, checkingPages, checkDestination, reviewBeforePages
     case confirmPublish, publish, publishMessage
 }
@@ -31,9 +31,7 @@ extension InterfaceText {
                                    "The home icon in the blog header links to this page.")
         case .invalidAuthorHomepage: ("Inserisci un indirizzo HTTPS valido.", "Enter a valid HTTPS address.")
         case .saveBlogSettings: ("Salva", "Save")
-        case .openSettings: ("Apri Impostazioni", "Open Settings")
-        case .pagesSettingsHint: ("Configura destinazione e token nella scheda GitHub Pages delle Impostazioni.",
-                                  "Set up a destination and access token in the GitHub Pages tab in Settings.")
+        case .openPagesSettings: ("Apri Impostazioni GitHub Pages", "Open GitHub Pages Settings")
         case .preview: ("Anteprima", "Preview")
         case .previewHint: ("Scegli gli articoli e genera l’anteprima del sito.", "Choose articles and generate the site preview.")
         case .buildingPreview: ("Preparazione dell’anteprima…", "Preparing preview…")
@@ -48,8 +46,6 @@ extension InterfaceText {
         case .accessToken: ("Token di accesso", "Access token")
         case .saveToken: ("Salva nel portachiavi", "Save to Keychain")
         case .forgetToken: ("Rimuovi token…", "Remove token…")
-        case .tokenSaved: ("Token presente nel portachiavi.", "Token is in Keychain.")
-        case .tokenMissing: ("Aggiungi un token per il repository scelto.", "Add a token for the selected repository.")
         case .history: ("Cronologia delle pubblicazioni", "Publication history")
         case .noHistory: ("Nessuna pubblicazione registrata", "No recorded publications")
         case .checkStatus: ("Aggiorna stato", "Check status")
@@ -61,6 +57,32 @@ extension InterfaceText {
         case .publish: ("Pubblica", "Publish")
         case .publishMessage: ("Controlla destinazione e contenuti. Le versioni inviate possono restare nella cronologia del repository.",
                                "Check the destination and content. Published versions can remain in repository history.")
+        }
+        return language.usesItalian ? copy.0 : copy.1
+    }
+
+    func pagesSettingsIssue(_ issue: PagesDestination.SettingsIssue) -> String {
+        let copy: (String, String) = switch issue {
+        case .ownerMissing: ("Indica il proprietario o usa il formato proprietario/repository.",
+                             "Enter the owner or use the owner/repository format.")
+        case .ownerInvalid: ("Il campo Utente o organizzazione richiede il nome del proprietario su GitHub.",
+                             "Enter the GitHub owner name in the User or organization field.")
+        case .repositoryMissing: ("Indica il repository da pubblicare.", "Enter the repository to publish.")
+        case .repositoryInvalid: ("Usa il nome del repository, proprietario/repository o l’URL del repository su github.com.",
+                                  "Use the repository name, owner/repository, or the repository URL on github.com.")
+        case .ownerMismatch: ("Il proprietario indicato è diverso da quello nel campo Repository.",
+                              "The owner differs from the one in the Repository field.")
+        case .branchMissing: ("Indica il branch configurato in GitHub Pages.", "Enter the branch configured in GitHub Pages.")
+        case .branchInvalid: ("Il nome del branch non è valido.", "The branch name is invalid.")
+        }
+        return language.usesItalian ? copy.0 : copy.1
+    }
+
+    func pagesCredentialStatus(_ presence: LocalCredential.Presence) -> String {
+        let copy: (String, String) = switch presence {
+        case .present: ("Token presente nel portachiavi.", "Token is in Keychain.")
+        case .missing: ("Salva un token per il repository nel portachiavi.", "Save a token for the repository in Keychain.")
+        case .unavailable: ("Il portachiavi non è accessibile.", "Keychain is unavailable.")
         }
         return language.usesItalian ? copy.0 : copy.1
     }

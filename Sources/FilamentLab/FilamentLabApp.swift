@@ -1,11 +1,16 @@
 import SwiftUI
 
+enum SettingsSection: String {
+    case general, localAI, cloudAI, blog, pages
+}
+
 @main @MainActor
 struct FilamentLabApp: App {
     @State private var library: LibraryState
     @State private var aiPreferences: ArticleAIPreferences
     @AppStorage("language") private var language = InterfaceLanguage.automatic
     @AppStorage("theme") private var theme = InterfaceTheme.automatic
+    @AppStorage("settings.selectedSection") private var settingsSection = SettingsSection.general
 
     init() {
         let library = LibraryState()
@@ -23,17 +28,22 @@ struct FilamentLabApp: App {
 
         Settings {
             let text = InterfaceText(language: language)
-            TabView {
+            TabView(selection: $settingsSection) {
                 GeneralPreferences(language: $language, theme: $theme)
                     .tabItem { Label(text(.generalSettings), systemImage: "gearshape") }
+                    .tag(SettingsSection.general)
                 AISettingsPane(mode: .local, config: library.config, text: text)
                     .tabItem { Label(text(.localAI), systemImage: "desktopcomputer") }
+                    .tag(SettingsSection.localAI)
                 AISettingsPane(mode: .cloud, config: library.config, text: text)
                     .tabItem { Label(text(.cloudAI), systemImage: "cloud") }
+                    .tag(SettingsSection.cloudAI)
                 BlogSettingsView(text: text)
                     .tabItem { Label(text.blog(.blog), systemImage: "globe") }
+                    .tag(SettingsSection.blog)
                 PagesSettingsView(text: text)
                     .tabItem { Label(text.blog(.pages), systemImage: "network") }
+                    .tag(SettingsSection.pages)
             }
             .frame(width: 580, height: 465)
             .environment(aiPreferences)

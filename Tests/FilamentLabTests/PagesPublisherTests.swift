@@ -5,6 +5,55 @@ import Testing
 
 @Suite("GitHub Pages publishing without network")
 struct PagesPublisherTests {
+    @Test(arguments: [
+        "sample-project", "Synthetic-Owner/Sample-Project", "https://github.com/Synthetic-Owner/Sample-Project/",
+        "https://github.com/synthetic-owner/sample-project.git"
+    ])
+    func acceptsRepositorySettingsWithoutChangingTheTarget(_ input: String) throws {
+        let destination = try PagesDestination.resolve(owner: "synthetic-owner", repository: input,
+                                                       branch: "site/review", folder: .docs)
+        #expect(destination.owner == "synthetic-owner")
+        #expect(destination.repository == "sample-project")
+        #expect(destination.branch == "site/review")
+        #expect(destination.folder == .docs)
+    }
+
+    @Test func reportsTheSettingThatNeedsCorrection() throws {
+        let inferred = try PagesDestination.resolve(owner: "", repository: "synthetic-owner/.github",
+                                                    branch: "main", folder: .root)
+        #expect(inferred.owner == "synthetic-owner")
+        #expect(inferred.repository == ".github")
+        #expect(throws: PagesDestination.SettingsIssue.ownerMismatch) {
+            try PagesDestination.resolve(owner: "different-owner", repository: "synthetic-owner/sample-project",
+                                         branch: "main", folder: .docs)
+        }
+        #expect(throws: PagesDestination.SettingsIssue.ownerMissing) {
+            try PagesDestination.resolve(owner: "", repository: "sample-project", branch: "main", folder: .docs)
+        }
+        #expect(throws: PagesDestination.SettingsIssue.branchMissing) {
+            try PagesDestination.resolve(owner: "synthetic-owner", repository: "sample-project", branch: "", folder: .docs)
+        }
+        for invalid in ["https://example.org/org/repo", "https://github.com@other.example.org/org/repo",
+                        "https://github.com/org/repo/tree/main", "https://github.com/org/repo?note=1", "org/../repo"] {
+            #expect(throws: PagesDestination.SettingsIssue.repositoryInvalid) {
+                try PagesDestination.resolve(owner: "synthetic-owner", repository: invalid, branch: "main", folder: .docs)
+            }
+        }
+    }
+
+    @Test func savedOwnerAndQualifiedRepositoryReachTheNormalPagesPreflight() async throws {
+        let fixture = GitHubFixture()
+        let destination = try PagesDestination.resolve(owner: "synthetic-owner",
+                                                       repository: "synthetic-owner/sample-project",
+                                                       branch: "site/review", folder: .docs)
+        let publisher = PagesPublisher(destination: destination, token: "fixture-token", seconds: 5,
+                                       transport: { try await fixture.send($0) })
+        let plan = try await publisher.prepare(makeEdition(), history: [])
+        #expect(plan.destination == destination)
+        #expect(plan.website.absoluteString == "https://sandbox.example.org/sample-project/")
+        #expect(await fixture.writes.isEmpty)
+    }
+
     @Test func preflightDoesNotUploadAndExactBuildControlsPublishedStatus() async throws {
         let fixture = GitHubFixture()
         let publisher = try makePublisher(fixture)

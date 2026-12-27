@@ -3,6 +3,7 @@ import Security
 
 struct LocalCredential {
     enum Failure: Error { case keychain }
+    enum Presence: Equatable { case present, missing, unavailable }
 
     let service: String
     let account: String
@@ -17,7 +18,15 @@ struct LocalCredential {
         ]
     }
 
-    var exists: Bool { SecItemCopyMatching(query as CFDictionary, nil) == errSecSuccess }
+    var exists: Bool { presence == .present }
+
+    var presence: Presence {
+        switch SecItemCopyMatching(query as CFDictionary, nil) {
+        case errSecSuccess: .present
+        case errSecItemNotFound: .missing
+        default: .unavailable
+        }
+    }
 
     func value() throws -> String? {
         var request = query

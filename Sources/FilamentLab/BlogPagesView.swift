@@ -5,9 +5,11 @@ struct BlogPagesView: View {
     let workspace: BlogWorkspace
     let text: InterfaceText
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openSettings) private var openSettings
+    @AppStorage("settings.selectedSection") private var settingsSection = SettingsSection.general
     private var preferences = PagesPreferences()
     private var blogPreferences = BlogPreferences()
-    @State private var hasKey = false
+    @State private var keyPresence: LocalCredential.Presence = .missing
     @State private var busy = false
     @State private var historyAvailable = false
     @State private var issue: String?
@@ -15,7 +17,8 @@ struct BlogPagesView: View {
     @State private var confirming = false
     @State private var retrying: PagesReceipt?
     @State private var confirmingRetry = false
-    private var destination: PagesDestination? { preferences.destination }
+    private var destination: PagesDestination? { try? preferences.resolution.get() }
+    private var hasKey: Bool { keyPresence == .present }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -27,10 +30,16 @@ struct BlogPagesView: View {
             Divider()
             Form {
                 Section(text.blog(.destination)) {
-                    if let destination { Text(destination.label).textSelection(.enabled) }
+                    switch preferences.resolution {
+                    case let .success(destination): Text(destination.label).textSelection(.enabled)
+                    case let .failure(issue): Text(text.pagesSettingsIssue(issue)).foregroundStyle(.secondary)
+                    }
+                    Text(text.pagesCredentialStatus(keyPresence)).foregroundStyle(.secondary)
                     if destination == nil || !hasKey {
-                        Text(text.blog(.pagesSettingsHint)).foregroundStyle(.secondary)
-                        SettingsLink { Text(text.blog(.openSettings)) }
+                        Button(text.blog(.openPagesSettings)) {
+                            settingsSection = .pages
+                            openSettings()
+                        }
                     }
                 }
                 Section(text.blog(.history)) {
@@ -71,7 +80,7 @@ struct BlogPagesView: View {
         .frame(width: 560, height: 610)
         .interactiveDismissDisabled(busy)
         .onAppear {
-            hasKey = PagesPreferences.credential.exists
+            keyPresence = PagesPreferences.credential.presence
             do {
                 try workspace.loadReceipts()
                 historyAvailable = true
@@ -95,10 +104,10 @@ struct BlogPagesView: View {
         .onChange(of: destination) { _, _ in
             approval = nil
             confirming = false
-            hasKey = PagesPreferences.credential.exists
+            keyPresence = PagesPreferences.credential.presence
         }
         .onReceive(NotificationCenter.default.publisher(for: PagesPreferences.credentialChanged)) { _ in
-            hasKey = PagesPreferences.credential.exists
+            keyPresence = PagesPreferences.credential.presence
         }
         .alert(text(.operationFailed), isPresented: Binding(get: { issue != nil }, set: { if !$0 { issue = nil } })) {
             Button(text(.close)) { issue = nil }

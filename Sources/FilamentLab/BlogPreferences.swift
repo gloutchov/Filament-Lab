@@ -15,9 +15,11 @@ struct PagesPreferences: DynamicProperty {
     static let credentialChanged = Notification.Name("FilamentLab.PagesCredentialChanged")
     static let credential = LocalCredential(service: "blog-pages", account: "github.com")
 
-    var destination: PagesDestination? {
-        try? PagesDestination(owner: owner, repository: repository, branch: branch, folder: folder)
+    var resolution: Result<PagesDestination, PagesDestination.SettingsIssue> {
+        do { return .success(try PagesDestination.resolve(owner: owner, repository: repository, branch: branch, folder: folder)) }
+        catch { return .failure(error) }
     }
+
 }
 
 struct BlogSettingsView: View {
@@ -55,7 +57,7 @@ struct PagesSettingsView: View {
     let text: InterfaceText
     private var preferences = PagesPreferences()
     @State private var key = ""
-    @State private var hasKey = false
+    @State private var keyPresence: LocalCredential.Presence = .missing
     @State private var confirmingForget = false
     @State private var issue: String?
 
@@ -68,6 +70,9 @@ struct PagesSettingsView: View {
                 Picker(text.blog(.folder), selection: preferences.$folder) {
                     ForEach(PagesDestination.Folder.allCases) { choice in Text(choice.rawValue).tag(choice) }
                 }
+                if case let .failure(issue) = preferences.resolution {
+                    Text(text.pagesSettingsIssue(issue)).foregroundStyle(.secondary)
+                }
             }
             Section(text.blog(.accessToken)) {
                 SecureField(text.blog(.accessToken), text: $key)
@@ -76,22 +81,22 @@ struct PagesSettingsView: View {
                         do {
                             try PagesPreferences.credential.save(key)
                             key = ""
-                            hasKey = true
+                            keyPresence = .present
                             NotificationCenter.default.post(name: PagesPreferences.credentialChanged, object: nil)
                         } catch { issue = text.blogError(error) }
                     }.disabled(key.isEmpty)
-                    if hasKey { Button(text.blog(.forgetToken)) { confirmingForget = true } }
+                    if keyPresence == .present { Button(text.blog(.forgetToken)) { confirmingForget = true } }
                 }
-                Text(text.blog(hasKey ? .tokenSaved : .tokenMissing)).foregroundStyle(.secondary)
+                Text(text.pagesCredentialStatus(keyPresence)).foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
-        .onAppear { hasKey = PagesPreferences.credential.exists }
+        .onAppear { keyPresence = PagesPreferences.credential.presence }
         .confirmationDialog(text.blog(.forgetToken), isPresented: $confirmingForget, titleVisibility: .visible) {
             Button(text.blog(.forgetToken), role: .destructive) {
                 do {
                     try PagesPreferences.credential.forget()
-                    hasKey = false
+                    keyPresence = .missing
                     NotificationCenter.default.post(name: PagesPreferences.credentialChanged, object: nil)
                 } catch { issue = text.blogError(error) }
             }
