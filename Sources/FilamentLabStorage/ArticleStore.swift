@@ -27,7 +27,7 @@ extension PrintStore {
         return saved
     }
 
-    func articles() throws -> [Article] {
+    public func articles() throws -> [Article] {
         let decoder = PropertyListDecoder()
         return try context.fetch(FetchDescriptor<Record>()).map { try decoder.decode(Article.self, from: $0.payload) }
     }

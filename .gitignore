@@ -40,3 +40,8 @@ xcuserdata/
 *.[gG][cC][oO][dD][eE]
 *.[bB][gG][cC][oO][dD][eE]
 *.[gG][cC][oO]
+
+# Asset della landing generati con contenuti sintetici
+!/docs/assets/favicon.png
+!/docs/assets/blog-workspace.jpg
+!/docs/assets/exported-edition.jpg

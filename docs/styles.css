@@ -1,0 +1,77 @@
+:root {
+  color-scheme: light;
+  --canvas: #f3f4ed;
+  --surface: #e7ece0;
+  --ink: #17241d;
+  --secondary: #42564a;
+  --accent: #205744;
+  --action: #154d3b;
+  --on-action: #f7fff8;
+  --rule: #a7b6a8;
+  --shadow: #19302628;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #171f1a;
+  --surface: #25332b;
+  --ink: #f1f3eb;
+  --secondary: #b7c9bd;
+  --accent: #a4d6b2;
+  --action: #bee6c8;
+  --on-action: #17271d;
+  --rule: #64746a;
+  --shadow: #090f0b55;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --canvas: #171f1a;
+    --surface: #25332b;
+    --ink: #f1f3eb;
+    --secondary: #b7c9bd;
+    --accent: #a4d6b2;
+    --action: #bee6c8;
+    --on-action: #17271d;
+    --rule: #64746a;
+    --shadow: #090f0b55;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas); color: var(--ink); font: 1.05rem/1.6 system-ui, sans-serif; }
+a { color: var(--accent); text-underline-offset: .25em; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.masthead, main, footer { width: min(100% - 2.2rem, 76rem); margin-inline: auto; }
+.masthead { display: flex; justify-content: space-between; align-items: center; padding: 1.1rem 0; border-bottom: 1px solid var(--rule); gap: .55rem; }
+.brand { display: flex; align-items: center; gap: .5rem; color: var(--ink); font-weight: 720; text-decoration: none; white-space: nowrap; }
+nav { display: flex; gap: .32rem; }
+nav button, .home { min-width: 2.4rem; min-height: 2.4rem; border: 1px solid var(--rule); border-radius: .26rem; cursor: pointer; color: var(--ink); background: transparent; display: grid; place-items: center; text-decoration: none; }
+nav button:hover, .home:hover { background: var(--surface); }
+#language { font: 700 .8rem system-ui; }
+#theme, .home { font: 1.18rem system-ui; }
+.hero { display: grid; justify-items: start; padding: clamp(2.6rem, 7vw, 6.8rem) 0 clamp(2rem, 5vw, 4rem); }
+.position { display: flex; align-items: center; gap: .55rem; font: 650 .82rem ui-monospace, monospace; color: var(--accent); }
+.indicator { width: .56rem; height: .56rem; border-radius: 50%; background: var(--accent); }
+h1, h2 { font-family: Georgia, serif; font-weight: 400; line-height: 1.04; text-wrap: balance; overflow-wrap: break-word; }
+h1 { margin: .25em 0; font-size: clamp(3rem, 9.5vw, 7.25rem); letter-spacing: -.066em; max-width: 13ch; }
+.lead { font-size: clamp(1.09rem, 1.85vw, 1.43rem); max-width: 42ch; color: var(--secondary); margin: 0 0 1.55rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.15rem; }
+.actions a { font-weight: 650; }
+.primary { display: inline-block; padding: .67rem 1rem; border-radius: .32rem; text-decoration: none; background: var(--action); color: var(--on-action); }
+.primary:hover { opacity: .9; }
+.availability { margin: .7rem 0 0; font-size: .83rem; color: var(--secondary); }
+figure { margin: 0; min-width: 0; }
+.hero-image { padding: clamp(.55rem, 3.2vw, 2.45rem); background: var(--surface); border-radius: .5rem; }
+figure img { width: 100%; height: auto; display: block; border-radius: .32rem; box-shadow: 0 10px 24px var(--shadow); }
+figcaption { font-size: .86rem; color: var(--secondary); margin-top: .65rem; }
+.features { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(.9rem, 5vw, 4rem); margin: clamp(2rem, 6vw, 5rem) 0; }
+.features div, .sample { border-top: 1px solid var(--rule); padding-top: 1.05rem; }
+h2 { font-size: clamp(1.85rem, 3vw, 2.65rem); margin: .25em 0; }
+.features p, .sample p { margin: .65rem 0 0; color: var(--secondary); }
+.sample { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.8fr); gap: clamp(1rem, 5vw, 4rem); align-items: start; }
+.sample > div { padding-top: .4rem; }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .45rem; border-top: 1px solid var(--rule); padding: 1.2rem 0 2.5rem; margin-top: clamp(2rem, 6vw, 5rem); font-size: .88rem; color: var(--secondary); }
+@media (max-width: 720px) {
+  .features, .sample { grid-template-columns: 1fr; }
+  .features { gap: 1.15rem; }
+  .masthead, main, footer { width: calc(100% - 1.6rem); }
+}

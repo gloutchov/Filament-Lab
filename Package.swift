@@ -11,11 +11,12 @@ let package = Package(
         .target(name: "FilamentLabStorage", dependencies: ["FilamentLabCore", "FilamentLabImport"]),
         .target(name: "FilamentLabDocument", dependencies: ["FilamentLabCore"]),
         .target(name: "FilamentLabAI", dependencies: ["FilamentLabCore"]),
+        .target(name: "FilamentLabPublishing", dependencies: ["FilamentLabCore"]),
         .executableTarget(
             name: "FilamentLab",
-            dependencies: ["FilamentLabCore", "FilamentLabStorage", "FilamentLabImport", "FilamentLabDocument", "FilamentLabAI"],
+            dependencies: ["FilamentLabCore", "FilamentLabStorage", "FilamentLabImport", "FilamentLabDocument", "FilamentLabAI", "FilamentLabPublishing"],
             resources: [.process("Resources")]
         ),
-        .testTarget(name: "FilamentLabTests", dependencies: ["FilamentLabCore", "FilamentLabStorage", "FilamentLabImport", "FilamentLabDocument", "FilamentLabAI"])
+        .testTarget(name: "FilamentLabTests", dependencies: ["FilamentLabCore", "FilamentLabStorage", "FilamentLabImport", "FilamentLabDocument", "FilamentLabAI", "FilamentLabPublishing"])
     ]
 )

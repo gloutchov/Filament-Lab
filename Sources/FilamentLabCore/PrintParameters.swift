@@ -108,9 +108,20 @@ package struct ImportedPrintSetting: Equatable, Sendable {
     package let source: Source
 
     package static func candidates(from attachments: [PrintAttachment], calendar: Calendar = .current) -> [Self] {
+        let groups = Dictionary(grouping: readings(from: attachments, calendar: calendar), by: \.field)
+        let order = [.date] + PrintAttemptTextField.allCases.map(PrintParameter.attemptText)
+            + PrintMeasurement.allCases.map(PrintParameter.measurement) + [.supports]
+        return order.compactMap { field in
+            guard let matches = groups[field], let first = matches.first,
+                  matches.allSatisfy({ $0.value == first.value }) else { return nil }
+            return first
+        }
+    }
+
+    package static func readings(from attachments: [PrintAttachment], calendar: Calendar = .current) -> [Self] {
         let unsafe: Set<ImportWarning> = [.truncated, .malformed, .damagedArchive,
                                           .unknownFormat, .empty, .limitExceeded]
-        var groups: [PrintParameter: [Self]] = [:]
+        var results: [Self] = []
         for attachment in attachments where attachment.role == .instructions || attachment.role == .project {
             guard unsafe.isDisjoint(with: attachment.report.warnings) else { continue }
             let readings = attachment.report.observations
@@ -121,7 +132,7 @@ package struct ImportedPrintSetting: Equatable, Sendable {
                 let source = Source(attachmentID: attachment.id, format: attachment.report.format,
                                     kind: .fileModification, scope: "", isCorrection: false,
                                     observationID: "fileModification", value: value)
-                groups[.date, default: []].append(Self(field: .date, value: value, source: source))
+                results.append(Self(field: .date, value: value, source: source))
             }
             let scopes = Set(readings.compactMap { observation -> String? in
                 guard observation.scope.hasPrefix("plate ") else { return nil }
@@ -132,16 +143,10 @@ package struct ImportedPrintSetting: Equatable, Sendable {
                 // A 3MF geometry extension or nested archive is independent of the scanned slicer profile.
                 if partialVariant && (attachment.report.format != .threeMF || observation.kind != .profile) { continue }
                 guard let candidate = candidate(observation, attachment: attachment, multiplePlates: multiplePlates) else { continue }
-                groups[candidate.field, default: []].append(candidate)
+                results.append(candidate)
             }
         }
-        let order = [.date] + PrintAttemptTextField.allCases.map(PrintParameter.attemptText)
-            + PrintMeasurement.allCases.map(PrintParameter.measurement) + [.supports]
-        return order.compactMap { field in
-            guard let matches = groups[field], let first = matches.first,
-                  matches.allSatisfy({ $0.value == first.value }) else { return nil }
-            return first
-        }
+        return results
     }
 
     private static func candidate(_ observation: MetadataObservation, attachment: PrintAttachment,

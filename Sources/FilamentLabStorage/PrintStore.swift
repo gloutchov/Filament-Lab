@@ -43,7 +43,7 @@ public final class PrintStore {
     private typealias AttemptRecord = ArchiveSchema.AttemptRecord
     private typealias PhotoRecord = ArchiveSchema.PhotoRecord
 
-    private let root: URL
+    let root: URL
     let configuration: Configuration
     private let lock: ArchiveLock
     private let originals: OriginalArchive

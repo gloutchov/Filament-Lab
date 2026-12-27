@@ -1,0 +1,90 @@
+import Foundation
+import FilamentLabPublishing
+
+enum BlogKey {
+    case blog, articles, noArticles, selectArticle, moreReadings, photo, photos
+    case preview, previewHint, buildingPreview, export, exported, pages
+    case destination, owner, repository, branch, folder, accessToken, saveToken, forgetToken, tokenSaved, tokenMissing
+    case history, noHistory, checkStatus, retryBuild, checkingPages, checkDestination, reviewBeforePages
+    case confirmPublish, publish, publishMessage
+}
+
+extension InterfaceText {
+    func blog(_ key: BlogKey) -> String {
+        let copy: (String, String) = switch key {
+        case .blog: ("Blog", "Blog")
+        case .articles: ("Articoli salvati", "Saved articles")
+        case .noArticles: ("Nessun articolo salvato", "No saved articles")
+        case .selectArticle: ("Seleziona un articolo da includere.", "Select an article to include.")
+        case .moreReadings: ("Mostra altre rilevazioni", "Show other readings")
+        case .photo: ("Foto", "Photo")
+        case .photos: ("Foto e didascalie", "Photos and captions")
+        case .preview: ("Anteprima", "Preview")
+        case .previewHint: ("Scegli gli articoli e genera l’anteprima del sito.", "Choose articles and generate the site preview.")
+        case .buildingPreview: ("Preparazione dell’anteprima…", "Preparing preview…")
+        case .export: ("Esporta sito…", "Export site…")
+        case .exported: ("Sito esportato", "Site exported")
+        case .pages: ("GitHub Pages", "GitHub Pages")
+        case .destination: ("Destinazione", "Destination")
+        case .owner: ("Utente o organizzazione", "User or organization")
+        case .repository: ("Repository", "Repository")
+        case .branch: ("Branch", "Branch")
+        case .folder: ("Cartella Pages", "Pages folder")
+        case .accessToken: ("Token di accesso", "Access token")
+        case .saveToken: ("Salva nel portachiavi", "Save to Keychain")
+        case .forgetToken: ("Rimuovi token…", "Remove token…")
+        case .tokenSaved: ("Token presente nel portachiavi.", "Token is in Keychain.")
+        case .tokenMissing: ("Aggiungi un token per il repository scelto.", "Add a token for the selected repository.")
+        case .history: ("Cronologia delle pubblicazioni", "Publication history")
+        case .noHistory: ("Nessuna pubblicazione registrata", "No recorded publications")
+        case .checkStatus: ("Aggiorna stato", "Check status")
+        case .retryBuild: ("Richiedi nuova build…", "Request another build…")
+        case .checkingPages: ("Verifica in corso", "Checking")
+        case .checkDestination: ("Verifica destinazione…", "Check destination…")
+        case .reviewBeforePages: ("Genera prima l’anteprima dell’edizione.", "Generate the edition preview first.")
+        case .confirmPublish: ("Pubblicare questa edizione?", "Publish this edition?")
+        case .publish: ("Pubblica", "Publish")
+        case .publishMessage: ("Controlla destinazione e contenuti. Le versioni inviate possono restare nella cronologia del repository.",
+                               "Check the destination and content. Published versions can remain in repository history.")
+        }
+        return language.usesItalian ? copy.0 : copy.1
+    }
+
+    func pagesStatus(_ status: PagesReceipt.Status) -> String {
+        let copy: (String, String) = switch status {
+        case .staged: ("Invio del commit da verificare", "Commit submission unconfirmed")
+        case .submitted: ("Commit inviato, build in attesa", "Commit submitted, build pending")
+        case .published: ("Pubblicato", "Published")
+        case .failed: ("Build non riuscita", "Build failed")
+        case .conflict: ("Branch modificato, invio non confermato", "Branch changed, submission unconfirmed")
+        }
+        return language.usesItalian ? copy.0 : copy.1
+    }
+
+    func blogError(_ error: Error) -> String {
+        let copy: (String, String) = switch error as? BlogError {
+        case .empty: ("Scegli almeno un articolo.", "Choose at least one article.")
+        case .tooLarge: ("L’edizione supera i limiti di articoli, immagini o dimensione. Riduci la selezione.",
+                         "The edition exceeds its article, image, or size limit. Reduce the selection.")
+        case .photo: ("Una foto non può essere preparata per il sito. Verificala o deselezionala.",
+                      "A photo could not be prepared for the site. Check or deselect it.")
+        case .privateText: ("Un contenuto selezionato contiene un percorso locale. Correggi l’articolo o modifica la selezione.",
+                            "Selected content contains a local path. Edit the article or change the selection.")
+        case .stale: ("L’edizione è cambiata. Genera una nuova anteprima.", "The edition changed. Generate a new preview.")
+        case .invalidDestination: ("Controlla utente, repository, branch e cartella Pages.",
+                                   "Check the owner, repository, branch, and Pages folder.")
+        case .destinationChanged: ("La sorgente Pages o il branch è cambiato. Controlla la destinazione e riprova.",
+                                   "The Pages source or branch changed. Check the destination and try again.")
+        case .unmanagedFiles: ("La cartella contiene file fuori dalla cronologia di Filament Lab. Scegli una sorgente vuota dedicata.",
+                               "The folder contains files outside Filament Lab history. Choose an empty dedicated source.")
+        case .authorization: ("GitHub non consente l’accesso. Controlla token, permessi e destinazione.",
+                              "GitHub denied access. Check the token, permissions, and destination.")
+        case .service, .network: ("GitHub non ha confermato l’operazione. Controlla lo stato prima di riprovare.",
+                                  "GitHub did not confirm the operation. Check its status before trying again.")
+        case nil where error is LocalCredential.Failure:
+            ("Accesso al portachiavi non riuscito.", "Keychain access failed.")
+        case nil: (self.error(error), self.error(error))
+        }
+        return language.usesItalian ? copy.0 : copy.1
+    }
+}

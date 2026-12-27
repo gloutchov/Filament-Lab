@@ -1,12 +1,12 @@
 # Filament Lab · User guide
 
-A guide to the M2 Review build for archiving, importing, and writing about prints.
+A guide to the M3 Review build for archiving, importing, and writing about prints.
 
-[Installation](#1-installation) · [Archive](#2-archive) · [Import](#3-import) · [Article and PDF](#4-article-and-pdf) · [AI drafting and proofreading](#5-ai-drafting-and-proofreading) · [Backup and help](#6-backup-and-help)
+[Installation](#1-installation) · [Archive](#2-archive) · [Import](#3-import) · [Article and PDF](#4-article-and-pdf) · [AI drafting and proofreading](#5-ai-drafting-and-proofreading) · [Blog and GitHub Pages](#6-blog-and-github-pages) · [Backup and help](#7-backup-and-help)
 
 ## 1. Installation
 
-The `0.2.0` Review build is for Apple Silicon and targets macOS 14. Check the ZIP or DMG against `SHA256SUMS.txt`. Extract the app from the ZIP or copy it from the DMG to a folder of your choice, then open **Filament Lab Review.app**. The package is ad hoc signed and may trigger a Gatekeeper warning. Use only packages whose origin and hash you have verified. To remove the app, export a backup if needed, then move the app bundle to the Trash. The local archive stays in the separate Review container.
+The `0.3.0` Review build is for Apple Silicon and targets macOS 14. Check the ZIP or DMG against `SHA256SUMS.txt`. Extract the app from the ZIP or copy it from the DMG to a folder of your choice, then open **Filament Lab Review.app**. The package is ad hoc signed and may trigger a Gatekeeper warning. Use only packages whose origin and hash you have verified. To remove the app, export a backup if needed, then move the app bundle to the Trash. The local archive stays in the separate Review container.
 
 ## 2. Archive
 
@@ -52,8 +52,22 @@ Both actions send text only. You can discard any suggestion. Once applied, use *
 | Local | Ollama, LM Studio, Unsloth Studio, Colibrì, Strata |
 | Cloud | OpenAI, Gemini, Claude, Grok |
 
-## 6. Backup and help
+## 6. Blog and GitHub Pages
+
+Open **Blog** from the archive toolbar. Check the saved articles to include. Each selected article includes its photos and captions. Open **Photos and captions** to omit a photo from this edition. The private content remains available in the editor.
+
+For each article you can enable **Include print data** and select individual fields. **Show empty fields** and **Show other readings** make more values available for selection. Readings display their format, kind, and scope when available. The Blog and PDF have independent selections.
+
+Select **Preview** and review the text, photos, captions, links, and technical sheet. Generate another preview after changing the selection. With **Export site…**, choose a name and a destination folder. Open `index.html` from disk and keep the stylesheet, images, `edition.json`, and `.nojekyll` beside it. Export needs no account.
+
+To publish, prepare a dedicated repository with an initialized branch. In GitHub Pages, choose **Deploy from a branch** and select the branch and `/docs`. For the first submission, use an absent or empty `docs` folder, or initialize it with a zero-byte `docs/.gitkeep`. For the `/` source, the same requirements apply to the entire Git tree. The app preserves files outside `/docs`. If the destination folder contains unrelated files or external edits, use a new dedicated source.
+
+In **GitHub Pages**, enter the user or organization, repository, branch, and folder. Save a GitHub token limited to that repository in Keychain, with **Contents** write and **Pages** read access. Requesting another build from the app also requires **Pages** write access. Use **Check destination…**, review the URL and the edition fingerprint, and confirm with **Publish**. The site can be public even when the repository is private. Check what is visible in the photos and that you have the right to publish the contents.
+
+The history shows status by commit. Use **Check status** for a pending build or unconfirmed submission. If a build failed and its commit is still current, use **Request another build…**. If the branch changes concurrently, check the destination again. History stays in the app’s local profile. Keep that installation or its history to update a source that it already manages.
+
+## 7. Backup and help
 
 Use **Backup** to export a `.filamentbackup` file to a private folder. To restore it, choose **Restore from backup…**, review the counts, and confirm the replacement. The app saves a copy of the previous archive before replacing it. The recovery copies named `before-restore-*.filamentbackup` are in the app data folder at **Library/Application Support/Filament Lab Review** inside the Review container.
 
-Backup v3 includes records, original photos, attachments, corrections, and articles. The M2 Review build can restore v1 and v2 backups. Before updating the Review build, keep a backup from the previous version in case you return to M1. If a file is corrupt or unsupported, validation prevents restore. If the archive is already open, close any other instance. See the [security model](SECURITY_MODEL.md) and [roadmap](PLAN.md).
+Backup v3 includes records, original photos, attachments, corrections, and articles. The M3 Review build can restore v1 and v2 backups. Before updating the Review build, keep a backup from the previous version in case you return to M1. If a file is corrupt or unsupported, validation prevents restore. If the archive is already open, close any other instance. See the [security model](SECURITY_MODEL.md) and [roadmap](PLAN.md).

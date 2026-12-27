@@ -4,10 +4,20 @@ package struct StorySheet: Equatable, Sendable {
     package struct Line: Equatable, Sendable {
         package let label: String
         package let value: String
+
+        package init(label: String, value: String) {
+            self.label = label
+            self.value = value
+        }
     }
 
     package let heading: String
     package let lines: [Line]
+
+    package init(heading: String, lines: [Line]) {
+        self.heading = heading
+        self.lines = lines
+    }
 }
 
 package struct PrintDataSelection: Equatable, Sendable {

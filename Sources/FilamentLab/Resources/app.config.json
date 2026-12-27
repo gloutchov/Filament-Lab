@@ -18,6 +18,15 @@
     "metadataBytes": 4194304,
     "secondsPerFile": 45
   },
+  "blog": {
+    "articles": 12,
+    "imageSide": 1440,
+    "imageQuality": 0.82,
+    "imageBytes": 2097152,
+    "editionBytes": 67108864,
+    "assets": 120,
+    "networkSeconds": 30
+  },
   "story": {
     "documentBytes": 1048576,
     "noteBytes": 16384,

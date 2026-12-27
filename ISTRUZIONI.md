@@ -1,12 +1,12 @@
 # Filament Lab · Manuale utente
 
-Guida alla Review di M2 per l’archivio, l'importazione e gli articoli delle stampe.
+Guida alla Review di M3 per l’archivio, l'importazione e gli articoli delle stampe.
 
-[Installazione](#1-installazione) · [Archivio](#2-archivio) · [Importazione](#3-importazione) · [Articolo e PDF](#4-articolo-e-pdf) · [AI per bozza e correzione](#5-ai-per-bozza-e-correzione) · [Backup e assistenza](#6-backup-e-assistenza)
+[Installazione](#1-installazione) · [Archivio](#2-archivio) · [Importazione](#3-importazione) · [Articolo e PDF](#4-articolo-e-pdf) · [AI per bozza e correzione](#5-ai-per-bozza-e-correzione) · [Blog e GitHub Pages](#6-blog-e-github-pages) · [Backup e assistenza](#7-backup-e-assistenza)
 
 ## 1. Installazione
 
-La build Review `0.2.0` è per Apple Silicon con target macOS 14. Verifica lo ZIP o il DMG rispetto a `SHA256SUMS.txt`. Estrai l’app dallo ZIP o copiala dal DMG in una cartella a tua scelta, quindi apri **Filament Lab Review.app**. Il pacchetto ha firma ad hoc e può essere segnalato da Gatekeeper. Usa soltanto pacchetti di cui hai verificato provenienza e hash. Per rimuovere l'app, sposta il bundle nel Cestino dopo aver esportato l'eventuale backup. L'archivio locale è nel container Review e resta distinto dall'app.
+La build Review `0.3.0` è per Apple Silicon con target macOS 14. Verifica lo ZIP o il DMG rispetto a `SHA256SUMS.txt`. Estrai l’app dallo ZIP o copiala dal DMG in una cartella a tua scelta, quindi apri **Filament Lab Review.app**. Il pacchetto ha firma ad hoc e può essere segnalato da Gatekeeper. Usa soltanto pacchetti di cui hai verificato provenienza e hash. Per rimuovere l'app, sposta il bundle nel Cestino dopo aver esportato l'eventuale backup. L'archivio locale è nel container Review e resta distinto dall'app.
 
 ## 2. Archivio
 
@@ -52,8 +52,22 @@ Entrambe le azioni inviano solo testo. Puoi scartare qualsiasi suggerimento. Dop
 | Locale | Ollama, LM Studio, Unsloth Studio, Colibrì, Strata |
 | Cloud | OpenAI, Gemini, Claude, Grok |
 
-## 6. Backup e assistenza
+## 6. Blog e GitHub Pages
+
+Apri **Blog** dalla barra dell’archivio. Spunta gli articoli salvati da includere. Con l’articolo entrano le sue foto e didascalie. Apri **Foto e didascalie** per escludere una foto da questa edizione. Il contenuto privato resta disponibile nell’editor.
+
+Per ciascun articolo puoi attivare **Includi dati di stampa** e selezionare i singoli campi. **Mostra campi vuoti** e **Mostra altre rilevazioni** rendono disponibili altri valori per la scelta. Le rilevazioni mostrano formato, tipo e ambito quando disponibili. Il Blog e il PDF hanno selezioni indipendenti.
+
+Premi **Anteprima** e controlla testo, foto, didascalie, link e scheda tecnica. Se cambi la selezione, genera una nuova anteprima. Con **Esporta sito…** scegli il nome e la destinazione della cartella. Apri `index.html` da disco e conserva accanto foglio di stile, immagini, `edition.json` e `.nojekyll`. Per l’export non serve un account.
+
+Per pubblicare, prepara un repository dedicato con un branch inizializzato. In GitHub Pages scegli **Deploy from a branch** e seleziona il branch e `/docs`. Per il primo invio usa una cartella `docs` assente o vuota, oppure crea `docs/.gitkeep` con zero byte per inizializzarla. Per la radice `/` valgono gli stessi requisiti sull’intero albero Git. L’app preserva i file fuori da `/docs`. Se la cartella di destinazione contiene file estranei o modifiche esterne, usa una nuova sorgente dedicata.
+
+In **GitHub Pages** inserisci utente o organizzazione, repository, branch e cartella. Salva nel portachiavi un token GitHub limitato al repository, con **Contents** in scrittura e **Pages** in lettura. Per richiedere una nuova build dall’app occorre anche **Pages** in scrittura. Usa **Verifica destinazione…**, controlla URL e impronta dell’edizione e conferma con **Pubblica**. Il sito può diventare pubblico anche se il repository è privato. Verifica ciò che appare nelle foto e i diritti sui contenuti.
+
+La cronologia mostra l’esito per commit. Usa **Aggiorna stato** quando una build è in attesa o l’invio risulta da verificare. Per una build non riuscita sul commit ancora corrente puoi usare **Richiedi nuova build…**. In caso di conflitto aggiorna la destinazione e rifai la verifica. La cronologia resta nel profilo locale dell’app. Conserva la stessa installazione o la relativa cronologia per aggiornare una sorgente già gestita.
+
+## 7. Backup e assistenza
 
 Usa il menu **Backup** per esportare un file `.filamentbackup` in una cartella privata. Per ripristinarlo, scegli **Ripristina da backup…**, controlla i conteggi e conferma la sostituzione. L'app salva una copia dell'archivio precedente prima di sostituirlo. Le copie di recupero `before-restore-*.filamentbackup` si trovano nella cartella dati dell'app, dentro **Library/Application Support/Filament Lab Review** nel container Review.
 
-I backup v3 includono dati, foto originali, allegati, correzioni e articoli. Puoi recuperare i backup v1 e v2 nella Review M2. Prima di aggiornare la Review, conserva un backup della versione precedente in caso di ritorno a M1. Se un file è corrotto o non supportato, la verifica blocca il ripristino. Chiudi eventuali altre istanze se l'archivio risulta già aperto. Vedi il [modello di sicurezza](SECURITY_MODEL.md) e il [piano](PLAN.md).
+I backup v3 includono dati, foto originali, allegati, correzioni e articoli. Puoi recuperare i backup v1 e v2 nella Review M3. Prima di aggiornare la Review, conserva un backup della versione precedente in caso di ritorno a M1. Se un file è corrotto o non supportato, la verifica blocca il ripristino. Chiudi eventuali altre istanze se l'archivio risulta già aperto. Vedi il [modello di sicurezza](SECURITY_MODEL.md) e il [piano](PLAN.md).

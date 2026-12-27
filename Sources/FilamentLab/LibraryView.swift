@@ -19,6 +19,7 @@ struct LibraryView: View {
     @State private var editingModel: PrintModel?
     @State private var editingArticle: ArticleEntry?
     @State private var queuedArticle: ArticleEntry?
+    @State private var showingBlog = false
 
     private var groupedAttempts: [UUID: [PrintAttempt]] {
         Dictionary(grouping: library.attempts, by: \.modelID)
@@ -62,6 +63,11 @@ struct LibraryView: View {
         .sheet(item: $editingArticle) { entry in
             if let store = library.store {
                 ArticleEditor(entry: entry, store: store, config: library.config, text: text)
+            }
+        }
+        .sheet(isPresented: $showingBlog) {
+            if let store = library.store {
+                BlogView(store: store, config: library.config, text: text)
             }
         }
         .sheet(item: $editingModel) { model in
@@ -196,6 +202,12 @@ struct LibraryView: View {
                         Label(text(.backup), systemImage: "externaldrive")
                     }
                     .disabled(validatingBackup)
+                }
+                ToolbarItem {
+                    Button { showingBlog = true } label: {
+                        Label(text.blog(.blog), systemImage: "globe")
+                    }
+                    .help(text.blog(.blog))
                 }
                 ToolbarItem { filters }
             }

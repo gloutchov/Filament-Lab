@@ -153,7 +153,7 @@ extension InterfaceText {
 
     func aiError(_ error: Error) -> String {
         if let article = error as? ArticleError { return articleError(article) }
-        if error is ArticleAICredentials.Failure { return self(.keychainFailure) }
+        if error is LocalCredential.Failure { return self(.keychainFailure) }
         if let local = error as? LocalAIError {
             switch local {
             case .credential, .inferenceKeyRequired: return self(.aiCredential)

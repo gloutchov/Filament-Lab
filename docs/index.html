@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Filament Lab is a macOS archive and publishing workspace for 3D prints.">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Filament Lab</title>
+  <link rel="icon" href="assets/favicon.ico" sizes="any">
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="./" aria-label="Filament Lab"><img src="assets/favicon.png" width="32" height="32" alt="">Filament Lab</a>
+    <nav aria-label="Preferences" data-a11y="preferences">
+      <button id="language" type="button" aria-label="Passa all’italiano">IT</button>
+      <button id="theme" type="button" aria-label="Change appearance"><span aria-hidden="true">☾</span></button>
+      <a class="home" href="https://glaucosilvestri.it" aria-label="Personal homepage" data-a11y="home"><span aria-hidden="true">⌂</span></a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="position"><span class="indicator"></span><span data-copy="platform">macOS · Apple Silicon</span></div>
+      <h1 data-copy="title">A journal for your 3D prints.</h1>
+      <p class="lead" data-copy="lead">Keep your models, print settings and photos together. Write about the process, export a PDF or publish an edition of your print journal.</p>
+      <div class="actions">
+        <a class="primary" href="https://github.com/gloutchov/Filament-Lab/releases" data-copy="download">Downloads on GitHub ↗</a>
+        <a id="manual" href="https://github.com/gloutchov/Filament-Lab/blob/main/INSTRUCTIONS.md" data-copy="manual">User guide ↗</a>
+      </div>
+      <p class="availability" data-copy="availability">Review 0.3.0 · Packages become available on GitHub with the first release.</p>
+    </section>
+    <figure class="hero-image">
+      <img src="assets/blog-workspace.jpg" width="2100" height="1400" alt="The Blog workspace with an article selected and the edition preview beside it" data-alt="workspace">
+      <figcaption data-copy="workspaceCaption">The Blog workspace with a synthetic project selected for preview.</figcaption>
+    </figure>
+    <section class="features" aria-label="Features" data-a11y="features">
+      <div>
+        <h2 data-copy="archive">Archive each attempt</h2>
+        <p data-copy="archiveBody">Record what you printed, including failed attempts. Attach photos and read available settings from compatible G-code and 3MF files.</p>
+      </div>
+      <div>
+        <h2 data-copy="write">Write with photos</h2>
+        <p data-copy="writeBody">Keep an article for each attempt, add captions and export a PDF with the print fields you choose.</p>
+      </div>
+      <div>
+        <h2 data-copy="share">Publish an edition</h2>
+        <p data-copy="shareBody">Preview your articles, export a static site offline or publish it to a GitHub Pages destination you configure.</p>
+      </div>
+    </section>
+    <section class="sample">
+      <div>
+        <h2 data-copy="edition">From article to print journal</h2>
+        <p data-copy="editionBody">An edition includes the selected articles, their photos and captions, and the print settings you explicitly select for the site.</p>
+      </div>
+      <figure>
+        <img src="assets/exported-edition.jpg" width="860" height="1260" loading="lazy"
+             alt="Static edition showing a synthetic print article and its technical sheet" data-alt="export">
+        <figcaption data-copy="editionCaption">An exported edition opened from disk.</figcaption>
+      </figure>
+    </section>
+  </main>
+  <footer>
+    <span>Filament Lab · Apache-2.0</span>
+    <a href="https://github.com/gloutchov/Filament-Lab" data-copy="source">Source code ↗</a>
+  </footer>
+</body>
+</html>

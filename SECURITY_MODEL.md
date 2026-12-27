@@ -2,9 +2,9 @@
 
 ## Italiano
 
-La Review di M2 gestisce dati, foto, allegati e articoli in locale. L'AI è facoltativa.
+La Review di M3 gestisce dati, foto, allegati e articoli in locale. L'AI è facoltativa.
 
-[Archivio](#1-archivio) · [Foto e backup](#2-foto-e-backup) · [Rete e verifiche](#3-rete-e-verifiche)
+[Archivio](#1-archivio) · [Foto e backup](#2-foto-e-backup) · [Rete e verifiche](#3-rete-e-verifiche) · [Edizioni pubbliche](#4-edizioni-pubbliche)
 
 ### 1. Archivio
 
@@ -34,19 +34,29 @@ Per bozza e correzione la revisione è attiva inizialmente per AI locale e cloud
 
 I limiti iniziali sono 16.000 byte di testo JSON, 60 frammenti per correzione, 256 KiB di risposta e 120 secondi per la generazione. L'AI non apre link, non abilita strumenti e non consulta il web. Rivedi le informazioni prodotte prima di salvarle. Gli errori sono sanitizzati e i client non registrano payload o chiavi. I test sintetici coprono migrazione, PDF, payload testuali, validazione e conservazione della formattazione durante la correzione. Campioni e note locali sono esclusi da Git e dai pacchetti. Per piattaforme e limiti consultare il [piano](PLAN.md).
 
+### 4. Edizioni pubbliche
+
+Blog, anteprima ed export usano soltanto titolo, testo, link web ammessi, copie delle foto scelte, didascalie e parametri selezionati. Le note dell’editor, la raccolta privata delle fonti, gli originali, i nomi degli allegati e gli identificativi dell’archivio non entrano nel sito. L’HTML è escapato e il renderer rifiuta i percorsi locali comuni anche quando la formattazione divide il testo. Un controllo manuale resta necessario per ciò che è scritto nel testo o visibile nelle immagini. Le foto vengono orientate e ricodificate in JPEG da pixel sRGB. Voci EXIF/GPS, XMP, IPTC, profili originali e miniature sono scartati e i byte del derivato sono verificati.
+
+WebKit usa uno store effimero, JavaScript disattivato, uno schema locale che serve soltanto i file previsti e navigazione esterna bloccata. La politica dei contenuti impedisce caricamenti esterni nell’anteprima. L’export usa il salvataggio coordinato di una cartella tramite macOS. Il manifesto include nomi generati, byte e SHA-256. L’impronta lega l’anteprima, l’export e la conferma di pubblicazione. Cambi alla selezione e alle revisioni richiedono un’anteprima aggiornata. I limiti iniziali sono 12 articoli, 120 risorse, 64 MiB per edizione, con immagini fino a 1440 pixel sul lato maggiore e 2 MiB per JPEG.
+
+GitHub Pages è facoltativo. La destinazione parte vuota, è salvata nelle preferenze locali e il token è nel portachiavi senza sincronizzazione, con servizio separato dall’AI. La verifica invia il token all’host fisso `api.github.com` e legge la destinazione e le relative referenze. Il trasporto usa HTTPS, rifiuta redirect, limita le risposte a 2 MiB, ha un timeout iniziale di 30 secondi per richiesta e una finestra di cinque minuti per preparare un invio e non registra token, payload o messaggi remoti. Solo dopo un’azione di conferma invia i file dell’edizione, costruisce il commit e aggiorna il branch senza forzature. Variazioni di sorgente o branch e cartelle gestite da altri vengono rifiutate. Confermare il contenuto sostituisce la precedente edizione gestita. I contenuti precedenti possono restare nella cronologia pubblica o in copie di terzi.
+
+Le ricevute locali registrano destinazione, impronta, commit e stato separatamente dall’archivio e dai backup dell’app. Una ricevuta viene salvata prima di aggiornare il branch. Un’interruzione può lasciare oggetti Git sul server o un commit già inviato. L’app mostra «Pubblicato» soltanto dopo aver trovato una build riuscita per l’esatto commit. La cronologia gestisce gli ultimi 200 invii. I test sintetici coprono la ricodifica, i percorsi, il manifesto, la gestione di commit concorrenti e il recupero degli stati. Le verifiche su GitHub reale richiedono una destinazione di prova autorizzata.
+
 ## English
 
-The M2 Review build stores archive records, photos, attachments, and articles locally. AI is optional.
+The M3 Review build stores archive records, photos, attachments, and articles locally. AI is optional.
 
-[Archive](#4-archive) · [Photos and backups](#5-photos-and-backups) · [Network and verification](#6-network-and-verification)
+[Archive](#5-archive) · [Photos and backups](#6-photos-and-backups) · [Network and verification](#7-network-and-verification) · [Public editions](#8-public-editions)
 
-### 4. Archive
+### 5. Archive
 
 The Review build has a separate bundle ID and App Sandbox container. The archive root must be a private directory owned by the user. A lock prevents multiple writers and SQLite/SwiftData uses a local store with CloudKit disabled. The app checks store files and sidecars, rejects links, and uses transactions for saves and restores. Cancelling manual entry discards the draft.
 
 Deleting a model requires confirmation for the model and all its attempts, including archived ones. The model, attempts, associated photos, and articles are deleted in one transaction. The app checks the model and attempt set again before proceeding. Deleting a single attempt also requires confirmation. The transaction removes the attempt, photos, and article. The app rechecks the attempt, linked photos, and article revision before proceeding. Cleanup removes only unreferenced managed copies. Shared copies, external originals, and existing backups remain available.
 
-### 5. Photos and backups
+### 6. Photos and backups
 
 The macOS picker grants access to selected files. Reads reject non-regular files and final symlinks and count bytes. Image I/O checks format, image count, and dimensions before creating a thumbnail. Initial limits are 16 MiB and 60 megapixels per photo, 12 photos per attempt, and 320 MiB per backup file. The archive budget reserves space for metadata and serialization. Configuration is validated at launch. The app indicates when missing or corrupt configuration causes it to use defaults.
 
@@ -58,7 +68,7 @@ Saving promotes an original into the archive and links it to an attempt. Identic
 
 Prefilling in New print and Edit attempt uses unambiguous values and known units from compatible G-code and 3MF files. The suggested date comes from the last modification time of the file opened via its read-only descriptor. The timestamp and its provenance stay in the private archive and backups. A 3MF variant warning still permits prefilling from independently validated profile settings. Incomplete, damaged, or malformed reads are excluded. The archive and backup retain the provenance of each copied value. Replacing an entered setting requires separate confirmation. Preview and PDF export default to article content. Print settings from the form are included only after they are enabled and selected.
 
-### 6. Network and verification
+### 7. Network and verification
 
 The Review build uses App Sandbox, user-selected file access, and outbound networking for AI providers. The archive, editor, PDF, and backup work offline. The local and cloud switches are independent and start disabled. Provider, model, port, and length preferences stay local. Keys are in Keychain under a service scoped to the bundle and provider, with syncing disabled. Keys, requests, and unapplied suggestions are excluded from backups.
 
@@ -67,3 +77,13 @@ Local clients use only `127.0.0.1` with proxies and redirects disabled. Ollama r
 Request review for drafting and proofreading starts enabled for both local and cloud AI. It shows the destination, model, instructions, and actual text. Edits to instructions and text apply to a single request, obey size limits, and are checked for local paths and fragment IDs. When review is off, the destination appears on the same screen as the send button and sending requires an explicit action. The payload is text-only and omits photos, captions, attachments, and credentials. Common local path roots are filtered. Free text can still contain personal information, so review it before sending. Source excerpts and titles require separate selection and consent. Proofreading sends only editable fragments in the chosen scope and blocks fragments containing recognized local paths. Corrections can be applied after reviewing the differences. If the document changes, the correction is rejected. Cancelling before confirmation sends zero text requests. After sending, the recipient may already have received the payload.
 
 Initial limits are 16,000 bytes of JSON text, 60 fragments per proofreading request, a 256 KiB response, and 120 seconds for generation. AI does not open links, enable tools, or browse the web. Review generated information before saving. Errors are sanitized and clients do not log payloads or keys. Synthetic tests cover migration, PDF, text-only payloads, response validation, and preservation of formatting during corrections. Samples and local notes are excluded from Git and packages. See the [roadmap](PLAN.md) for platforms and limitations.
+
+### 8. Public editions
+
+Blog preview and export use only the title, text, permitted web links, selected photo derivatives and captions, and selected print fields. Editor notes, private source records, originals, attachment names, and archive IDs are excluded. The renderer escapes HTML and rejects common local paths even when formatting splits their text. Review what the text says and what is visible in the images before publication. Photos are oriented and re-encoded as JPEG from sRGB pixels. EXIF/GPS, XMP, IPTC, source color profiles, and thumbnails are removed, and the derivative bytes are checked.
+
+WebKit uses an ephemeral data store, disabled JavaScript, a local scheme serving only expected resources, and blocks external navigation. The content policy blocks external loads during preview. Export uses macOS coordinated folder saving. The manifest contains generated names, byte lengths, and SHA-256 hashes. The fingerprint links preview, export, and publication approval. Changes to selections and revisions require a fresh preview. Initial limits are 12 articles, 120 resources, and 64 MiB per edition, with up to 1440 pixels on the longest image side and 2 MiB per JPEG.
+
+GitHub Pages is optional. The destination starts blank and stays in local preferences. Its token is stored in a separate non-syncing Keychain service. Verification sends the token only to the fixed `api.github.com` host and reads the destination and its refs. Transport uses HTTPS, rejects redirects, bounds responses to 2 MiB, sets a 30-second initial request timeout and a five-minute submission preparation window, and discards remote error bodies without logging tokens or payloads. After explicit confirmation the app sends the edition files, creates a commit, and updates the branch without a force update. Source or branch changes and unmanaged folders are rejected. Confirmation replaces the previous managed edition. Earlier content can remain in repository history or third-party copies.
+
+Local receipts retain the destination, fingerprint, commit, and status outside the app backup. A receipt is saved before the branch update. An interruption may leave Git objects on the server or a submitted commit. The app reports Published only after a successful build for that exact commit. The history keeps the last 200 submissions. Synthetic tests cover image encoding, paths, the manifest, concurrent commits, and status recovery. A live GitHub check requires an authorized test destination.
