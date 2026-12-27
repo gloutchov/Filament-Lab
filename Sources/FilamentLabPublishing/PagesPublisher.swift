@@ -33,9 +33,10 @@ package struct PagesPublisher: Sendable {
             case .root: rootEntries
             case .docs: try await api.tree(managed)
             }
-            guard entries.isEmpty || (entries.count == 1 && entries.allSatisfy({
-                $0.path == ".gitkeep" && $0.type == "blob" && $0.mode == "100644" && $0.size == 0
-            })) else { throw BlogError.unmanagedFiles }
+            guard entries.allSatisfy({ entry in
+                [".gitkeep", ".nojekyll"].contains(entry.path)
+                    && entry.type == "blob" && entry.mode == "100644" && entry.size == 0
+            }) else { throw BlogError.unmanagedFiles }
         }
         return PagesPlan(destination: api.destination, website: website, fingerprint: edition.fingerprint,
                          base: head, managedTree: managed, rootTree: root)

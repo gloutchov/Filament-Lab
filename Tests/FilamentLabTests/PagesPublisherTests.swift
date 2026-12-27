@@ -88,11 +88,45 @@ struct PagesPublisherTests {
             try await publisher.prepare(edition, history: [])
         }
         await fixture.setUnknownDocs(false)
-        await fixture.setPlaceholder(true)
+        await fixture.setPlaceholders([".gitkeep"])
         let plan = try await publisher.prepare(edition, history: [])
         let different = try makeEdition(title: "Changed")
         await #expect(throws: BlogError.stale) {
             try await publisher.publish(different, plan: plan) { _ in }
+        }
+        #expect(await fixture.writes.isEmpty)
+    }
+
+    @Test(arguments: [[".nojekyll"], [".gitkeep", ".nojekyll"]])
+    func permitsAnEmptyNoJekyllInAnUnmanagedSource(_ names: [String]) async throws {
+        let fixture = GitHubFixture()
+        await fixture.setPlaceholders(names)
+        let publisher = try makePublisher(fixture)
+        let edition = try BlogEdition(files: [".nojekyll": Data(), "index.html": Data("Approved".utf8)],
+                                      limits: Configuration.defaults.blogLimits)
+        let plan = try await publisher.prepare(edition, history: [])
+        #expect(await fixture.writes.isEmpty)
+        let receipt = try await publisher.publish(edition, plan: plan) { _ in }
+        #expect(receipt.status == .submitted)
+        #expect(await fixture.uploads.contains(Data()))
+    }
+
+    @Test func rejectsNonemptyOrNonregularNoJekyllAndOtherUnmanagedFiles() async throws {
+        let fixture = GitHubFixture()
+        let publisher = try makePublisher(fixture)
+        let edition = try makeEdition()
+
+        await fixture.setPlaceholders([".nojekyll"], size: 12)
+        await #expect(throws: BlogError.unmanagedFiles) {
+            try await publisher.prepare(edition, history: [])
+        }
+        await fixture.setPlaceholders([".nojekyll"], mode: "120000")
+        await #expect(throws: BlogError.unmanagedFiles) {
+            try await publisher.prepare(edition, history: [])
+        }
+        await fixture.setPlaceholders([".nojekyll", "index.html"])
+        await #expect(throws: BlogError.unmanagedFiles) {
+            try await publisher.prepare(edition, history: [])
         }
         #expect(await fixture.writes.isEmpty)
     }
@@ -196,7 +230,9 @@ private actor GitHubFixture {
     private let unknownTree = String(repeating: "7", count: 40)
     private var current: String?
     private var unknownDocs = false
-    private var placeholder = false
+    private var placeholders: [String] = []
+    private var placeholderSize = 0
+    private var placeholderMode = "100644"
     private var denied: (method: String, path: String, status: Int)?
     private var concurrent = false
     private var lost = false
@@ -207,7 +243,11 @@ private actor GitHubFixture {
     private(set) var preservedRoot = false
 
     func setUnknownDocs(_ enabled: Bool) { unknownDocs = enabled }
-    func setPlaceholder(_ enabled: Bool) { placeholder = enabled }
+    func setPlaceholders(_ names: [String], size: Int = 0, mode: String = "100644") {
+        placeholders = names
+        placeholderSize = size
+        placeholderMode = mode
+    }
     func rejectAccess(method: String, path: String, status: Int) { denied = (method, path, status) }
     func allowAccess() { denied = nil }
     func moveOnCommit() { concurrent = true }
@@ -234,14 +274,16 @@ private actor GitHubFixture {
             return try json(["tree": ["sha": nextRoot]])
         case ("GET", "/git/trees/" + root):
             let entries = if unknownDocs { [entry("docs", id: unknownTree)] }
-                else if placeholder { [entry("docs", id: placeholderTree)] }
+                else if !placeholders.isEmpty { [entry("docs", id: placeholderTree)] }
                 else { [entry("other", id: base)] }
             return try json(["tree": entries, "truncated": false])
         case ("GET", "/git/trees/" + unknownTree):
             return try json(["tree": [entry("outside", id: base)], "truncated": false])
         case ("GET", "/git/trees/" + placeholderTree):
-            let keeper: [String: Any] = ["path": ".gitkeep", "sha": base, "mode": "100644", "type": "blob", "size": 0]
-            return try json(["tree": [keeper], "truncated": false])
+            let files: [[String: Any]] = placeholders.map { name in
+                ["path": name, "sha": base, "mode": placeholderMode, "type": "blob", "size": placeholderSize]
+            }
+            return try json(["tree": files, "truncated": false])
         case ("GET", "/git/trees/" + nextRoot):
             return try json(["tree": [entry("docs", id: site)], "truncated": false])
         case ("POST", "/git/blobs"):
