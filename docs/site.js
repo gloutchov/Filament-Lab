@@ -12,6 +12,8 @@ const translations = {
     news: "Novità",
     geometryNewsTitle: "Anteprima 3D interattiva dei modelli",
     geometryNewsBody: "Apri un allegato STL, OBJ o GLB compatibile sul tuo Mac. Ruota il modello, usa lo zoom, controlla gli ingombri e lo stato della mesh e consulta il volume stimato quando la mesh lo consente.",
+    geometryPreview: "Un ingranaggio dimostrativo nell’anteprima 3D dell’app, accanto agli ingombri e ai dati della mesh",
+    geometryCaption: "Un modello dimostrativo nell’anteprima 3D di Filament Lab.",
     newsTitle: "Memoria 3D e chat AI",
     newsBody: "Collega articoli, tag e dati di stampa in una mappa 3D. Apri i tentativi dai nodi o chiedi alla chat AI locale di rispondere usando la wiki. Nel blog puoi includere gli articoli dei tentativi precedenti.",
     wikiPreview: "Mappa tridimensionale con nodi per stampe, tag, articoli e dati tecnici",
@@ -57,6 +59,8 @@ const translations = {
     news: "What’s new",
     geometryNewsTitle: "Interactive 3D model preview",
     geometryNewsBody: "Open a compatible STL, OBJ, or GLB attachment on your Mac. Rotate and zoom the model, check its dimensions and mesh, and see an estimated volume when the mesh supports it.",
+    geometryPreview: "A sample gear in the app’s 3D preview, beside its dimensions and mesh details",
+    geometryCaption: "A sample model in Filament Lab’s 3D preview.",
     newsTitle: "3D memory and AI chat",
     newsBody: "Connect articles, tags, and print data in a 3D map. Open print attempts from the nodes or ask the local AI chat to answer from the wiki. Include articles about previous attempts in your blog.",
     wikiPreview: "Three-dimensional map with nodes for prints, tags, articles, and technical data",
@@ -96,6 +100,7 @@ const translations = {
 const root = document.documentElement;
 const archivePreview = document.querySelector("#archive-preview");
 const wikiPreview = document.querySelector("#wiki-preview");
+const geometryPreview = document.querySelector("#geometry-preview");
 const languageButton = document.querySelector("#language");
 const themeButton = document.querySelector("#theme");
 const manualLink = document.querySelector("#manual-link");
@@ -138,6 +143,8 @@ function updateLanguage() {
   if (archivePreview.getAttribute("src") !== image) archivePreview.src = image;
   const wikiImage = "assets/wiki-" + language + ".png";
   if (wikiPreview.getAttribute("src") !== wikiImage) wikiPreview.src = wikiImage;
+  const geometryImage = "assets/geometry-" + language + ".png";
+  if (geometryPreview.getAttribute("src") !== geometryImage) geometryPreview.src = geometryImage;
   manualLink.href = new URL(strings.manualFile, manualLink.href).href;
   manualLink.hreflang = language;
   languageButton.textContent = language === "it" ? "EN" : "IT";

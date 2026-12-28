@@ -20,7 +20,7 @@ Filament-Lab/
 |   |-- CNAME                 # Dominio della landing su GitHub Pages
 |   |-- index.html           # Presentazione, novità, funzionalità, AI Inside e Privacy First
 |   |-- site.js, styles.css   # Lingua, tema, navigazione e layout responsive
-|   `-- assets/               # Schermate IT/EN con dati sintetici, esempi del blog e favicon
+|   `-- assets/               # Schermate IT/EN di archivio, mappa e anteprima 3D con dati sintetici, esempi del blog e favicon
 |-- config/                   # Template Info.plist ed entitlements App Sandbox
 |-- scripts/                  # Icona e build-review.sh per Review e release arm64
 |-- README.md                 # Avvio e sviluppo
@@ -62,7 +62,7 @@ Filament-Lab/
 |   |-- CNAME                 # Landing domain on GitHub Pages
 |   |-- index.html           # Introduction, what’s new, features, AI Inside, and Privacy First
 |   |-- site.js, styles.css   # Language, theme, navigation, and responsive layout
-|   `-- assets/               # IT/EN screenshots with sample data, blog examples, and favicons
+|   `-- assets/               # IT/EN screenshots of the archive, map and 3D preview with sample data, blog examples, and favicons
 |-- config/                   # Info.plist template and App Sandbox entitlements
 |-- scripts/                  # Icon renderer and build-review.sh for arm64 Review and release
 |-- README.md                 # Getting started and development
