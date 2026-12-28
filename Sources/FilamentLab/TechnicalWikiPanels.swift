@@ -168,6 +168,7 @@ struct WikiIngestView: View {
 struct WikiNoteEditor: View {
     let note: WikiNote
     let sources: [WikiSource]
+    let saved: Set<WikiReference>
     let text: InterfaceText
     let save: (WikiNote) throws -> Void
     @Environment(\.dismiss) private var dismiss
@@ -176,9 +177,11 @@ struct WikiNoteEditor: View {
     @State private var selected: Set<WikiReference>
     @State private var failure: String?
 
-    init(note: WikiNote, sources: [WikiSource], text: InterfaceText, save: @escaping (WikiNote) throws -> Void) {
+    init(note: WikiNote, sources: [WikiSource], saved: Set<WikiReference>, text: InterfaceText,
+         save: @escaping (WikiNote) throws -> Void) {
         self.note = note
         self.sources = sources
+        self.saved = saved
         self.text = text
         self.save = save
         _title = State(initialValue: note.title)
@@ -204,7 +207,8 @@ struct WikiNoteEditor: View {
             HStack {
                 Spacer()
                 Button(text(.cancel)) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(text(.save)) { commit() }.keyboardShortcut(.defaultAction)
+                Button(selected.isSubset(of: saved) ? text(.save) : text.wiki(.saveSources)) { commit() }
+                    .keyboardShortcut(.defaultAction)
             }
         }.padding(18).frame(width: 560, height: 420)
     }
@@ -214,7 +218,9 @@ struct WikiNoteEditor: View {
             try save(WikiNote(id: note.id, title: title, body: bodyText,
                               sources: sources.map(\.reference).filter(selected.contains)))
             dismiss()
-        } catch { failure = text.error(error) }
+        } catch {
+            failure = error is WikiWorkspaceError ? text.wiki(.stale) : text.error(error)
+        }
     }
 }
 

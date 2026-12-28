@@ -26,12 +26,12 @@ struct TechnicalWikiTests {
         let duplicate = try store.ingestTechnicalSources(modelID: model.id, selected: Set(sources.map(\.reference)))
         #expect(initial == duplicate)
         let current = Dictionary(uniqueKeysWithValues: sources.map { ($0.record.attemptID, $0) })
-        let result = try WikiSearch.search("Quali durate sono riportate nei tentativi?", wiki: initial, current: current, limits: limits)
+        let result = try WikiSearch.search("Quali durate sono riportate nei tentativi?", sources: sources, limits: limits)
         #expect(Set(result.hits.map(\.fact.basis)) == [.measured, .estimate])
         #expect(result.differingTopics == [.duration])
         #expect(result.hits.allSatisfy { $0.fact.unit == "min" })
-        #expect(try WikiSearch.search("Humidity?", wiki: initial, current: current, limits: limits).hits.isEmpty)
-        let comparison = try WikiSearch.search("confronto", wiki: initial, current: current, limits: limits)
+        #expect(try WikiSearch.search("Humidity?", sources: sources, limits: limits).hits.isEmpty)
+        let comparison = try WikiSearch.search("confronto", sources: sources, limits: limits)
         #expect(comparison.references.count == 2)
 
         var wiki = initial
@@ -55,9 +55,7 @@ struct TechnicalWikiTests {
         wiki = try store.ingestTechnicalSources(modelID: model.id, selected: [revisedSource.reference])
         #expect(wiki.sources.contains(previous) && wiki.sources.contains(revisedSource))
         #expect(wiki.notes.first?.sources.contains(previous.reference) == true)
-        let revisedResult = try WikiSearch.search("duration", wiki: wiki,
-                                                  current: Dictionary(uniqueKeysWithValues: live.map { ($0.record.attemptID, $0) }),
-                                                  limits: limits)
+        let revisedResult = try WikiSearch.search("duration", sources: live, limits: limits)
         #expect(!revisedResult.references.contains(previous.reference))
         #expect(revisedResult.references.contains(revisedSource.reference))
 
@@ -84,6 +82,38 @@ struct TechnicalWikiTests {
         #expect(try target.technicalWiki(for: model.id).sources.isEmpty)
     }
 
+    @Test func chatSearchesExistingAttemptsBeforeAnySourcesAreIntegrated() throws {
+        let root = try ImportFixtures.temp()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = try PrintStore(root: root, configuration: .defaults)
+        let (model, attempts) = Self.fixture()
+        for attempt in attempts { try store.save(model: model, attempt: attempt, photos: []) }
+        #expect(try store.technicalWiki(for: model.id).sources.isEmpty)
+        let active = try store.technicalSources(for: model.id)
+        let duration = try WikiSearch.search("Quanto ci ha messo?", sources: active, limits: limits)
+        #expect(duration.hasActiveEvidence)
+        #expect(Set(duration.hits.map(\.fact.basis)) == [.measured, .estimate])
+        #expect(duration.requestedTopics == [.duration])
+        let specific = try WikiSearch.search("How long did Printer B take?", sources: active, limits: limits)
+        #expect(specific.references.map(\.attemptID) == [attempts[1].id])
+        #expect(specific.hits.map(\.fact.value) == ["30.0"])
+        let overview = try WikiSearch.search("Riassumi i tentativi", sources: active, limits: limits)
+        #expect(Set(overview.hits.map { $0.source.record.attemptID }) == Set(attempts.map(\.id)))
+        #expect(overview.hits.contains { $0.fact.topic == .observation })
+        let outcomes = try WikiSearch.search("Come è andata?", sources: active, limits: limits)
+        #expect(outcomes.hits.contains { $0.fact.topic == .outcome })
+        let missing = try WikiSearch.search("Humidity on Printer B?", sources: active, limits: limits)
+        #expect(missing.hasActiveEvidence && missing.hits.isEmpty)
+        let empty = try WikiSearch.search("Duration?", sources: [], limits: limits)
+        #expect(!empty.hasActiveEvidence && empty.hits.isEmpty)
+
+        try store.archive(attempts[1], archived: true)
+        let afterArchive = try store.technicalSources(for: model.id)
+        let filtered = try WikiSearch.search("Quanto ci ha messo?", sources: afterArchive, limits: limits)
+        #expect(filtered.references.map(\.attemptID) == [attempts[0].id])
+        #expect(try store.technicalWiki(for: model.id).sources.isEmpty)
+    }
+
     @Test func invalidLinksAndContextLimitsAreEnforced() throws {
         let (model, attempts) = Self.fixture()
         let first = try WikiSource(model: model, attempt: attempts[0], comparison: nil)
@@ -100,13 +130,10 @@ struct TechnicalWikiTests {
         var attempt = attempts[0]
         attempt.notes = String(repeating: "bridging ", count: 800)
         let long = try WikiSource(model: model, attempt: attempt, comparison: nil)
-        var wiki = TechnicalWiki(modelID: model.id)
-        wiki.ingest([long])
-        let current = [attempt.id: long]
         #expect(throws: ArchiveError.invalidEntry) {
-            _ = try WikiSearch.search(String(repeating: "a", count: 121), wiki: wiki, current: current, limits: limit)
+            _ = try WikiSearch.search(String(repeating: "a", count: 121), sources: [long], limits: limit)
         }
-        let found = try WikiSearch.search("bridging", wiki: wiki, current: current, limits: limit)
+        let found = try WikiSearch.search("bridging", sources: [long], limits: limit)
         #expect(found.hits.count == 1)
         #expect(throws: WikiAssistantError.emptyEvidence) {
             _ = try WikiAIRequest(question: "bridging", result: found, limits: limit, italian: false)
@@ -116,12 +143,9 @@ struct TechnicalWikiTests {
     @Test func loopbackChatAcceptsOnlyKnownCitationsAndHonorsCancellation() async throws {
         let (model, attempts) = Self.fixture()
         let sources = try attempts.map { try WikiSource(model: model, attempt: $0, comparison: nil) }
-        var wiki = TechnicalWiki(modelID: model.id)
-        wiki.ingest(sources)
-        let result = try WikiSearch.search("duration", wiki: wiki,
-                                          current: Dictionary(uniqueKeysWithValues: sources.map { ($0.record.attemptID, $0) }),
-                                          limits: limits)
+        let result = try WikiSearch.search("duration", sources: sources, limits: limits)
         let request = try WikiAIRequest(question: "duration", result: result, limits: limits, italian: false)
+        #expect(request.input.contains(#""requestedFields":["duration"]"#))
         #expect(!request.input.contains(attempts[0].id.uuidString))
         #expect(throws: WikiAssistantError.invalidSelection) { _ = try request.resolve(#"{"sources":["invented"]}"#) }
         #expect(throws: WikiAssistantError.invalidSelection) { _ = try request.resolve(#"{"sources":["F1","F1"]}"#) }

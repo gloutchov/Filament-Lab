@@ -52,6 +52,10 @@ final class TechnicalWikiWorkspace {
         return available.filter { !saved.contains($0.reference) }
     }
 
+    var citationSources: [WikiSource] {
+        journal.sources + uncollected.filter { !$0.record.archived }
+    }
+
     func ingest(_ selected: Set<WikiReference>) throws {
         journal = try store.ingestTechnicalSources(modelID: model.id, selected: selected)
         try reloadCurrent()
@@ -65,8 +69,9 @@ final class TechnicalWikiWorkspace {
     @discardableResult
     func search(_ question: String) throws -> Turn {
         try reloadCurrent()
-        let result = try WikiSearch.search(question, wiki: journal, current: current, limits: limits)
-        try persist { $0.record(.query, sources: result.references) }
+        let result = try WikiSearch.search(question, sources: available, limits: limits)
+        let saved = Set(journal.sources.map(\.reference))
+        try persist { $0.record(.query, sources: result.references.filter(saved.contains)) }
         let turn = Turn(question: question, result: result)
         turns.append(turn)
         return turn
@@ -84,7 +89,17 @@ final class TechnicalWikiWorkspace {
         turns[index].generationLimited = request.limited
     }
 
-    func save(_ note: WikiNote) throws { try persist { try $0.save(note) } }
+    func save(_ note: WikiNote) throws {
+        try reloadCurrent()
+        let saved = Set(journal.sources.map(\.reference))
+        let pending = Set(note.sources).subtracting(saved)
+        let newSources = available.filter { !$0.record.archived && pending.contains($0.reference) }
+        guard newSources.count == pending.count else { throw WikiWorkspaceError.stale }
+        try persist {
+            $0.ingest(newSources)
+            try $0.save(note)
+        }
+    }
     func delete(_ note: WikiNote) throws { try persist { $0.deleteNote(note.id) } }
 
     private func persist(_ mutate: (inout TechnicalWiki) throws -> Void) throws {

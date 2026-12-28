@@ -3,9 +3,9 @@ import FilamentLabCore
 
 enum WikiKey {
     case title, chat, pages, sources, notes, log, ingest, verify, export, search, ask, question, send
-    case empty, noMatch, noSelection, noAI, selectionHelp, queryHelp, budget, differing, stale
+    case empty, noActiveEvidence, noMatch, noSelection, noAI, selectionHelp, queryHelp, budget, differing, stale
     case recipes, failures, openQuestions, noteTitle, noteBody, addNote, editNote, deleteNote, deleteWiki
-    case noNotes, noEvents, noSources, current, changed, archived, removed, attempts, outgoing
+    case noNotes, noEvents, noSources, current, changed, archived, removed, attempts, outgoing, saveSources
 }
 
 extension InterfaceText {
@@ -25,11 +25,12 @@ extension InterfaceText {
         case .question: local("Domanda sui tentativi", "Question about the attempts")
         case .send: local("Invia al modello locale", "Send to local model")
         case .empty: local("Integra almeno un tentativo per cominciare.", "Add at least one attempt source to begin.")
-        case .noMatch: local("Le fonti attuali non contengono evidenze per la domanda.", "The current sources contain no evidence for this question.")
-        case .noSelection: local("Il modello locale non ha indicato evidenze pertinenti.", "The local model did not select relevant evidence.")
+        case .noActiveEvidence: local("Questo modello non ha tentativi attivi con dati utilizzabili.", "This model has no active attempts with usable data.")
+        case .noMatch: local("I tentativi attivi di questo modello non contengono dati pertinenti alla domanda.", "The active attempts for this model contain no data relevant to this question.")
+        case .noSelection: local("Il modello ha restituito una selezione vuota. Qui sotto trovi i riscontri dell’archivio.", "The model returned an empty selection. The archive matches are shown below.")
         case .noAI: local("Per usare la chat, configura e attiva un modello in Impostazioni → AI locale.", "To use the chat, configure and enable a model in Settings → Local AI.")
         case .selectionHelp: local("Seleziona le revisioni da conservare. Le fonti già integrate restano consultabili.", "Select the revisions to keep. Previously added sources remain available.")
-        case .queryHelp: local("Cerca nelle fonti attuali o chiedi a un modello locale di selezionare le evidenze.", "Search current sources or ask a local model to select evidence.")
+        case .queryHelp: local("Cerca nei tentativi attivi di questo modello. Prova «Quanto ci ha messo?» o «Riassumi i tentativi».", "Search this model’s active attempts. Try “How long did it take?” or “Summarize the attempts.”")
         case .budget: local("Alcuni risultati superano il limite. Restringi la domanda per esaminarli.", "Some results exceed the limit. Narrow the question to review them.")
         case .differing: local("Valori diversi nelle fonti. Controlla unità, ambito e tipo di evidenza.", "Sources have different values. Check the units, scope, and evidence type.")
         case .stale: local("L’archivio è cambiato. Ripeti la ricerca con le fonti attuali.", "The archive changed. Search again using the current sources.")
@@ -51,6 +52,7 @@ extension InterfaceText {
         case .removed: local("Tentativo rimosso", "Removed attempt")
         case .attempts: local("Tentativi", "Attempts")
         case .outgoing: local("Contenuto della richiesta", "Request content")
+        case .saveSources: local("Salva nota e fonti", "Save note and sources")
         }
     }
 

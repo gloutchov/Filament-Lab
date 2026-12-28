@@ -96,7 +96,8 @@ struct TechnicalWikiView: View {
             WikiSourceDetail(source: source, status: workspace.status(source), text: text)
         }
         .sheet(item: $editingNote) { note in
-            WikiNoteEditor(note: note, sources: workspace.journal.sources, text: text) { value in
+            WikiNoteEditor(note: note, sources: workspace.citationSources,
+                           saved: Set(workspace.journal.sources.map(\.reference)), text: text) { value in
                 try workspace.save(value)
             }
         }
@@ -183,8 +184,8 @@ struct TechnicalWikiView: View {
             if preferences.activeProfile(.local) == nil {
                 Text(text.wiki(.noAI)).font(.callout).foregroundStyle(.secondary)
             }
-            if workspace.turns.isEmpty && workspace.journal.sources.isEmpty {
-                Text(text.wiki(.empty)).foregroundStyle(.secondary)
+            if workspace.turns.isEmpty && workspace.available.allSatisfy({ $0.record.archived }) {
+                Text(text.wiki(.noActiveEvidence)).foregroundStyle(.secondary)
             }
             ForEach(workspace.turns.reversed()) { turn in
                 VStack(alignment: .leading, spacing: 9) {
@@ -200,7 +201,10 @@ struct TechnicalWikiView: View {
                             editingNote = WikiNote(title: "", body: "", sources: references)
                         }
                     }
-                    if turn.result.hits.isEmpty { Text(text.wiki(.noMatch)).foregroundStyle(.secondary) }
+                    if turn.result.hits.isEmpty {
+                        Text(text.wiki(turn.result.hasActiveEvidence ? .noMatch : .noActiveEvidence))
+                            .foregroundStyle(.secondary)
+                    }
                     if turn.selected?.isEmpty == true { Text(text.wiki(.noSelection)).foregroundStyle(.secondary) }
                     if turn.result.limited || turn.generationLimited { Text(text.wiki(.budget)).foregroundStyle(.secondary) }
                     if !turn.result.differingTopics.isEmpty {
