@@ -27,12 +27,17 @@ package struct BlogInput: Sendable {
     let post: BlogPost
     let readPhoto: @Sendable (UUID) async throws -> Data
     let sheet: StorySheet?
+    let previousAttempts: [UUID]
+    let showOnHome: Bool
 
     package init(post: BlogPost, catalog: BlogCatalog, selection: BlogSelection,
+                 previousAttempts: [UUID] = [], showOnHome: Bool = true,
                  readPhoto: @escaping @Sendable (UUID) async throws -> Data) {
         self.post = post
         self.readPhoto = readPhoto
         self.sheet = catalog.sheet(for: selection)
+        self.previousAttempts = previousAttempts
+        self.showOnHome = showOnHome
     }
 }
 

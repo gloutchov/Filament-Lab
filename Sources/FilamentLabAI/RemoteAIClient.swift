@@ -16,17 +16,16 @@ struct RemoteAIClient: ArticleAIClient {
     private let workspace: String?
     private let send: Sender
 
-    init(provider: RemoteAIProvider, key: String, workspace: String? = nil, limits: LocalAILimits) {
-        let transport = RemoteAITransport(responseBytes: limits.responseBytes)
-        self.init(provider: provider, key: key, workspace: workspace, limits: limits, send: transport.send)
-    }
+    private let online: OnlineAccess
 
-    init(provider: RemoteAIProvider, key: String, workspace: String? = nil, limits: LocalAILimits, send: @escaping Sender) {
+    init(provider: RemoteAIProvider, key: String, workspace: String? = nil, limits: LocalAILimits,
+         online: OnlineAccess, send: Sender? = nil) {
         self.provider = provider
         self.key = key
         self.workspace = workspace
         self.limits = limits
-        self.send = send
+        self.online = online
+        self.send = send ?? RemoteAITransport(responseBytes: limits.responseBytes).send
     }
 
     func availableModels() async throws -> [String] {
@@ -79,6 +78,7 @@ struct RemoteAIClient: ArticleAIClient {
         }
 
         let (status, data): (Int, Data)
+        try online.check()
         do { (status, data) = try await send(request) }
         catch is CancellationError { throw CancellationError() }
         catch let error as RemoteAIError { throw error }

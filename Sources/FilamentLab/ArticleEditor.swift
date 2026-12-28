@@ -41,11 +41,13 @@ struct ArticleEditor: View {
     let store: PrintStore
     let config: Configuration
     let text: InterfaceText
+    @Environment(ArticleAIPreferences.self) private var aiPreferences
     @Environment(\.dismiss) private var dismiss
     @State private var controller: StoryTextController
     @State private var draft: Article
     @State private var editToken = UUID()
     @State private var saved: Article
+    @State private var tagReview: Article?
     @State private var storedRevision: UUID?
     @State private var photos: [PrintPhoto] = []
     @State private var displayPhotos: [UUID: StoryPhoto] = [:]
@@ -93,6 +95,7 @@ struct ArticleEditor: View {
                     .font(.title2.weight(.semibold))
                     .textFieldStyle(.plain)
                     .padding()
+                tagSummary
                 toolbar.padding([.horizontal, .bottom])
                 Divider()
                 ArticleTextView(controller: controller, draft: canvas, label: text(.articleBody)) {
@@ -122,6 +125,12 @@ struct ArticleEditor: View {
         .task { if !loaded { load() } }
         .onChange(of: draft) { editToken = UUID() }
         .sheet(item: $panel, content: makePanel)
+        .sheet(item: $tagReview) { article in
+            ArticleTagReview(article: article, store: store, config: config, text: text, onSave: true) { committed in
+                if let committed { acceptSave(committed) }
+                tagReview = nil
+            }
+        }
         .alert(text(.insertLink), isPresented: $editingLink) {
             TextField("https://", text: $link)
             Button(text(.cancel), role: .cancel) {}
@@ -254,7 +263,12 @@ struct ArticleEditor: View {
                     Button(text(.close)) { self.panel = nil }
                         .keyboardShortcut(.cancelAction)
                 }.padding()
-                ArticlePDFView(bytes: document.bytes)
+                ArticlePDFView(bytes: document.bytes) { url in
+                    do {
+                        try aiPreferences.onlineAccess.check()
+                        if let url = StoryWebLink.url(url.absoluteString) { NSWorkspace.shared.open(url) }
+                    } catch { issue = text.onlineDisabled }
+                }
             }.frame(minWidth: 720, minHeight: 610)
         }
     }
@@ -272,6 +286,30 @@ struct ArticleEditor: View {
     private func checkRevision(_ revision: DraftRevision) throws {
         guard revision.token == editToken, revision.article == draft,
               try store.article(for: entry.id)?.revision == storedRevision else { throw ArticleError.staleRevision }
+    }
+
+    private var tagSummary: some View {
+        HStack {
+            if draft.story.manualTags.isEmpty, let generated = draft.generatedTags, !generated.isEmpty {
+                Text(generated.map { "#" + $0 }.joined(separator: "  "))
+                    .font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+                Button {
+                    draft.generatedTags = nil
+                } label: {
+                    Image(systemName: "xmark.circle")
+                }
+                .buttonStyle(.borderless)
+                .help(text.local("Rimuovi i tag suggeriti", "Remove suggested tags"))
+                .accessibilityLabel(text.local("Rimuovi i tag suggeriti", "Remove suggested tags"))
+            } else if draft.tags.isEmpty {
+                Text(text.local("Digita #parola nel testo per aggiungere un tag.",
+                                "Type #word in the text to add a tag."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+        }
+        .padding(.horizontal)
+        .padding(.bottom, 6)
     }
 
     private func load() {
@@ -299,11 +337,18 @@ struct ArticleEditor: View {
 
     private func save() {
         do {
-            let committed = try store.saveArticle(draft, previousRevision: storedRevision)
-            storedRevision = committed.revision
-            draft = committed
-            saved = committed
+            var pending = draft
+            if !pending.story.manualTags.isEmpty { pending.generatedTags = nil }
+            let committed = try store.saveArticle(pending, previousRevision: storedRevision)
+            acceptSave(committed)
+            if committed.tags.isEmpty, aiPreferences.automaticallyTags { tagReview = committed }
         } catch { issue = text.error(error) }
+    }
+
+    private func acceptSave(_ article: Article) {
+        storedRevision = article.revision
+        draft = article
+        saved = article
     }
 
     private func close() {
@@ -349,14 +394,27 @@ private struct ArticleTextView: NSViewRepresentable {
 
 private struct ArticlePDFView: NSViewRepresentable {
     let bytes: Data
+    let openLink: (URL) -> Void
+
+    func makeCoordinator() -> LinkDelegate { LinkDelegate(openLink: openLink) }
+
     func makeNSView(context: Context) -> PDFView {
         let view = PDFView()
         view.document = PDFDocument(data: bytes)
+        view.delegate = context.coordinator
         view.autoScales = true
         return view
     }
 
     func updateNSView(_ view: PDFView, context: Context) {}
+
+    final class LinkDelegate: NSObject, PDFViewDelegate {
+        let openLink: (URL) -> Void
+
+        init(openLink: @escaping (URL) -> Void) { self.openLink = openLink }
+
+        func pdfViewWillClick(onLink sender: PDFView, with url: URL) { openLink(url) }
+    }
 }
 
 private struct ArticlePDF: FileDocument {

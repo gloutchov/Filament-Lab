@@ -12,12 +12,20 @@ final class BlogWorkspace {
     var choices: [UUID: BlogSelection] = [:] {
         didSet {
             if choices != oldValue { invalidate() }
-            if Set(choices.keys) != Set(oldValue.keys) { includeOmissions = false }
+            if Set(choices.keys) != Set(oldValue.keys) {
+                includeOmissions = false
+                includePrevious = false
+            }
         }
     }
     var includeOmissions = false {
         didSet { if includeOmissions != oldValue { invalidate() } }
     }
+    var includePrevious = false {
+        didSet { if includePrevious != oldValue { invalidate() } }
+    }
+    private var history: [UUID: [BlogPost]] = [:]
+    private var editionHistory: [UUID: [BlogPost]] = [:]
     private(set) var edition: BlogEdition?
     private(set) var receipts: [PagesReceipt] = []
     private var editionDrafts: [BlogPost] = []
@@ -28,17 +36,32 @@ final class BlogWorkspace {
 
     var canIncludeOmissions: Bool { !choices.isEmpty && choices.count < drafts.count }
 
+    var canIncludePrevious: Bool {
+        drafts.contains { choices[$0.id] != nil && (history[$0.attempt.modelID]?.count ?? 0) > 1 }
+    }
+
     init(store: PrintStore, limits: BlogLimits) {
         self.store = store
         self.limits = limits
     }
 
     func load() throws {
-        drafts = try availablePosts()
+        let posts = try availablePosts()
+        drafts = posts.candidates
+        history = posts.history
     }
 
-    private func availablePosts() throws -> [BlogPost] {
-        try BlogPost.candidates(articles: store.articles(), attempts: store.contents().attempts)
+    private func availablePosts() throws -> (candidates: [BlogPost], history: [UUID: [BlogPost]]) {
+        let articles = try store.articles()
+        let attempts = try store.contents().attempts
+        return (BlogPost.candidates(articles: articles, attempts: attempts),
+                BlogPost.history(articles: articles, attempts: attempts))
+    }
+
+    private func includedHistory(from posts: [UUID: [BlogPost]], selected: [BlogPost]) -> [UUID: [BlogPost]] {
+        guard includePrevious && canIncludePrevious else { return [:] }
+        let models = Set(selected.map(\.attempt.modelID))
+        return posts.filter { models.contains($0.key) && $0.value.count > 1 }
     }
 
     func invalidate() {
@@ -60,16 +83,24 @@ final class BlogWorkspace {
         let selection = choices
         let selected = drafts.filter { selection[$0.id] != nil }
         guard !selected.isEmpty else { throw BlogError.empty }
-        let current = try availablePosts()
+        let available = try availablePosts()
+        let current = available.candidates
         let currentByID = Dictionary(uniqueKeysWithValues: current.map { ($0.id, $0) })
-        let inputs = try selected.map { draft in
+        let histories = includedHistory(from: available.history, selected: selected)
+        guard histories == includedHistory(from: history, selected: selected) else { throw BlogError.stale }
+        let inputs = try selected.flatMap { draft -> [BlogInput] in
             guard let choice = selection[draft.id], currentByID[draft.id] == draft else { throw BlogError.stale }
-            let catalog = BlogCatalog(attempt: draft.attempt, locale: text.language.locale)
-            let attemptID = draft.attempt.id
-            return BlogInput(post: draft, catalog: catalog, selection: choice) { [store] id in
-                guard let photo = try await store.blogPhoto(id: id, attemptID: attemptID)
-                else { throw BlogError.photo }
-                return photo
+            let posts = histories[draft.attempt.modelID] ?? [draft]
+            return posts.enumerated().map { index, post in
+                let catalog = BlogCatalog(attempt: post.attempt, locale: text.language.locale)
+                let attemptID = post.attempt.id
+                let previous = index == 0 ? posts.dropFirst().map(\.id) : []
+                return BlogInput(post: post, catalog: catalog, selection: post.id == draft.id ? choice : .init(),
+                                 previousAttempts: previous, showOnHome: index == 0) { [store] id in
+                    guard let photo = try await store.blogPhoto(id: id, attemptID: attemptID)
+                    else { throw BlogError.photo }
+                    return photo
+                }
             }
         }
         let withOmissions = includeOmissions && canIncludeOmissions
@@ -89,12 +120,14 @@ final class BlogWorkspace {
         }, onCancel: { task.cancel() })
         try Task.checkCancellation()
         let refreshed = try availablePosts()
-        let refreshedByID = Dictionary(uniqueKeysWithValues: refreshed.map { ($0.id, $0) })
+        let refreshedByID = Dictionary(uniqueKeysWithValues: refreshed.candidates.map { ($0.id, $0) })
         guard generation == currentGeneration,
               selected.allSatisfy({ refreshedByID[$0.id] == $0 }),
-              omitted.map({ $0 == omissions(in: refreshed, except: Set(selection.keys)) }) != false
+              histories == includedHistory(from: refreshed.history, selected: selected),
+              omitted.map({ $0 == omissions(in: refreshed.candidates, except: Set(selection.keys)) }) != false
         else { throw BlogError.stale }
         editionDrafts = selected
+        editionHistory = histories
         editionOmissions = omitted
         editionOptions = options
         self.italian = italian
@@ -107,9 +140,10 @@ final class BlogWorkspace {
             throw BlogError.stale
         }
         let current = try availablePosts()
-        let currentByID = Dictionary(uniqueKeysWithValues: current.map { ($0.id, $0) })
-        guard editionDrafts.allSatisfy({ currentByID[$0.id] == $0 }),
-              editionOmissions.map({ $0 == omissions(in: current, except: Set(choices.keys)) }) != false
+        let currentByID = Dictionary(uniqueKeysWithValues: current.candidates.map { ($0.id, $0) })
+        guard editionHistory == includedHistory(from: current.history, selected: editionDrafts),
+              editionDrafts.allSatisfy({ currentByID[$0.id] == $0 }),
+              editionOmissions.map({ $0 == omissions(in: current.candidates, except: Set(choices.keys)) }) != false
         else {
             invalidate()
             throw BlogError.stale

@@ -26,6 +26,15 @@ struct AISettingsPane: View {
             Toggle(text(mode == .local ? .enableLocalAI : .enableCloudAI), isOn: Binding(
                 get: { enabled }, set: { preferences.setEnabled($0, for: mode) }
             ))
+            if mode == .cloud {
+                Toggle(text.local("Autorizza l’invio di informazioni online", "Allow sending information online"),
+                       isOn: Binding(get: { preferences.allowsOnline }, set: preferences.setAllowsOnline))
+                Text(text.local(
+                    "Vale per tutte le richieste online di Filament Lab, inclusa la pubblicazione su GitHub Pages.",
+                    "Applies to all Filament Lab online requests, including publishing to GitHub Pages."
+                ))
+                .font(.caption).foregroundStyle(.secondary)
+            }
             Section {
                 Picker(text(.provider), selection: Binding(
                     get: { provider }, set: { preferences.setProvider($0, for: mode) }
@@ -39,10 +48,15 @@ struct AISettingsPane: View {
                 if provider != .ollama { credentials }
                 modelControls.disabled(provider.requiresKey && !hasKey)
                 lengthControl
-                Toggle(text(.enableRequestReview), isOn: Binding(
-                    get: { preferences.reviewsRequests(mode) },
-                    set: { preferences.setReviewsRequests($0, for: mode) }
-                ))
+                Toggle(text.local("Genera tag automaticamente", "Generate tags automatically"),
+                       isOn: Binding(get: { preferences.generatesTags(mode) },
+                                     set: { preferences.setAutomaticTags($0, for: mode) }))
+                if mode == .local {
+                    Toggle(text(.enableRequestReview), isOn: Binding(
+                        get: { preferences.reviewsRequests(mode) },
+                        set: { preferences.setReviewsRequests($0, for: mode) }
+                    ))
+                }
             } header: {
                 Text(text(mode.title))
             }
@@ -53,6 +67,7 @@ struct AISettingsPane: View {
         .onChange(of: provider) { resetCatalog(); keyInput = ""; preferences.refreshKey(provider) }
         .onChange(of: port) { resetCatalog() }
         .onChange(of: enabled) { if !enabled { resetCatalog() } }
+        .onChange(of: preferences.allowsOnline) { if mode == .cloud { resetCatalog() } }
         .onDisappear {
             commitLength()
             resetCatalog()
@@ -91,7 +106,7 @@ struct AISettingsPane: View {
                 HStack {
                     if loading == nil {
                         Button(text(.loadCatalog), action: loadCatalog)
-                            .disabled(!enabled || (mode == .local && !LocalAILimits.validPort(port)))
+                            .disabled(!enabled || (mode == .local ? !LocalAILimits.validPort(port) : !preferences.allowsOnline))
                             .help(provider.destination)
                     } else {
                         ProgressView().controlSize(.small)
@@ -179,7 +194,7 @@ struct AISettingsPane: View {
             defer { if loadID == id { loading = nil; loadID = nil } }
             do {
                 let key = provider == .ollama ? nil : try ArticleAICredentials.key(provider)
-                let models = try await DraftService(limits: config.aiLimits).models(provider: provider, port: port, key: key)
+                let models = try await DraftService(limits: config.aiLimits, online: preferences.onlineAccess).models(provider: provider, port: port, key: key)
                 guard loadID == id, !Task.isCancelled else { return }
                 catalog = models
                 if models.isEmpty { issue = text(.noModelReturned) }

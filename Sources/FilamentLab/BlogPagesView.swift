@@ -4,6 +4,7 @@ import FilamentLabPublishing
 struct BlogPagesView: View {
     let workspace: BlogWorkspace
     let text: InterfaceText
+    @Environment(ArticleAIPreferences.self) private var aiPreferences
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openSettings) private var openSettings
     @AppStorage("settings.selectedSection") private var settingsSection = SettingsSection.general
@@ -44,6 +45,15 @@ struct BlogPagesView: View {
                         }
                     }
                 }
+                if !aiPreferences.allowsOnline {
+                    Section {
+                        Text(text.onlineDisabled).foregroundStyle(.secondary)
+                        Button(text(.cloudAI)) {
+                            settingsSection = .cloudAI
+                            openSettings()
+                        }
+                    }
+                }
                 Section(text.blog(.history)) {
                     if workspace.receipts.isEmpty { Text(text.blog(.noHistory)).foregroundStyle(.secondary) }
                     ForEach(workspace.receipts) { receipt in
@@ -61,7 +71,7 @@ struct BlogPagesView: View {
                                         confirmingRetry = true
                                     }
                                 }
-                            }.disabled(!hasKey || !historyAvailable)
+                            }.disabled(!hasKey || !historyAvailable || !aiPreferences.allowsOnline)
                         }
                     }
                 }
@@ -87,7 +97,8 @@ struct BlogPagesView: View {
                 }
                 Spacer()
                 Button(text.blog(.checkDestination)) { prepare() }
-                    .disabled(destination == nil || !hasKey || busy || workspace.edition == nil || !historyAvailable)
+                    .disabled(destination == nil || !hasKey || busy || workspace.edition == nil
+                              || !historyAvailable || !aiPreferences.allowsOnline)
             }.padding()
         }
         .frame(width: 560, height: 610)
@@ -116,6 +127,15 @@ struct BlogPagesView: View {
             Text(receipt.destination.label + "\n" + receipt.website.absoluteString + "\n" + receipt.commit)
         }
         .onDisappear { operation?.cancel() }
+        .onChange(of: aiPreferences.allowsOnline) {
+            if !aiPreferences.allowsOnline {
+                operation?.cancel()
+                approval = nil
+                confirming = false
+                retrying = nil
+                confirmingRetry = false
+            }
+        }
         .onChange(of: destination) { _, _ in
             operation?.cancel()
             approval = nil
@@ -186,8 +206,10 @@ struct BlogPagesView: View {
     }
 
     private func publisher(for destination: PagesDestination) throws -> PagesPublisher {
+        try aiPreferences.onlineAccess.check()
         guard let token = try PagesPreferences.credential.value() else { throw BlogError.authorization }
-        return PagesPublisher(destination: destination, token: token, seconds: workspace.limits.networkSeconds)
+        return PagesPublisher(destination: destination, token: token, seconds: workspace.limits.networkSeconds,
+                              online: aiPreferences.onlineAccess)
     }
 
     private func perform(_ action: @escaping @MainActor () async throws -> Void) {

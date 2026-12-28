@@ -27,7 +27,7 @@ package enum BlogRenderer {
         guard !inputs.isEmpty else { throw BlogError.empty }
         let chosenTitle = try BlogTitle.normalized(title)
         let heading = try BlogMarkup.copy(chosenTitle.isEmpty ? BlogTitle.defaultName(italian: italian) : chosenTitle)
-        let pages = BlogPages(italian: italian, postCount: inputs.count, hasOmissions: !omissions.isEmpty,
+        let pages = BlogPages(italian: italian, postCount: inputs.count(where: \.showOnHome), hasOmissions: !omissions.isEmpty,
                               heading: heading, authorURL: authorURL.flatMap { BlogAuthorLink.url($0.absoluteString) })
         let staging = try BlogStaging(parent: parent, reserve: limits.diskReserveBytes)
         var resources: [BlogEdition.Resource] = []
@@ -43,9 +43,15 @@ package enum BlogRenderer {
         let home = try staging.writer("index.html")
         let homePage = pages.index()
         try home.append(homePage.start)
+        let hasHistory = inputs.contains { !$0.previousAttempts.isEmpty }
         let ordered = inputs.sorted {
-            ($0.post.datePrinted ?? .distantPast) > ($1.post.datePrinted ?? .distantPast)
+            let lhs = $0.post.datePrinted ?? .distantPast
+            let rhs = $1.post.datePrinted ?? .distantPast
+            if lhs != rhs { return lhs > rhs }
+            return hasHistory && $0.post.attempt.id.uuidString > $1.post.attempt.id.uuidString
         }
+        let destinations = Dictionary(grouping: ordered.enumerated(), by: { $0.element.post.id })
+        var homeCount = 0
         for (index, input) in ordered.enumerated() {
             try Task.checkCancellation()
             let number = index + 1
@@ -85,14 +91,29 @@ package enum BlogRenderer {
             }
 
             let title = try BlogMarkup.copy(article.title)
-            let body = try BlogMarkup.story(article.story, captions: captions, images: images)
+            let publicStory = article.story.withoutTags
+            let body = try BlogMarkup.story(publicStory, captions: captions, images: images)
+            let previousAttempts = try input.previousAttempts.map { id in
+                guard let matches = destinations[id], matches.count == 1, let destination = matches.first,
+                      destination.element.post.attempt.modelID == input.post.attempt.modelID,
+                      destination.offset > index else { throw BlogError.stale }
+                let title = try BlogMarkup.copy(destination.element.post.article.title)
+                let date = pages.date(destination.element.post.datePrinted)
+                return "<li><a href=\"post-\(destination.offset + 1).html\">\(title)</a>\(date)</li>"
+            }
+            let heading = italian ? "Tentativi precedenti" : "Previous attempts"
+            let history = previousAttempts.isEmpty ? "" :
+                "<section><h2>\(heading)</h2><ul>\(previousAttempts.joined())</ul></section>"
             let sheet = try input.sheet.map(BlogMarkup.technicalSheet) ?? ""
             let date = pages.date(input.post.datePrinted)
-            try store(filename, Data(pages.post(title: title, date: date, body: body, sheet: sheet).utf8))
-            let excerpt = try BlogMarkup.excerpt(article.story.plainText)
-            if index > 0 { try home.append("\n") }
-            try home.append(pages.card(title: title, date: date, excerpt: excerpt, cover: cover,
-                                       url: filename, featured: index == 0))
+            try store(filename, Data(pages.post(title: title, date: date, body: body, sheet: sheet + history).utf8))
+            if input.showOnHome {
+                let excerpt = try BlogMarkup.excerpt(publicStory.plainText)
+                if homeCount > 0 { try home.append("\n") }
+                try home.append(pages.card(title: title, date: date, excerpt: excerpt, cover: cover,
+                                           url: filename, featured: homeCount == 0))
+                homeCount += 1
+            }
             await progress(number, ordered.count)
         }
         try home.append(homePage.end)

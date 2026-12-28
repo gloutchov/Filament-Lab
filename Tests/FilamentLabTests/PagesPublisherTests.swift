@@ -2,6 +2,7 @@ import Foundation
 import CryptoKit
 import FilamentLabCore
 import Testing
+import os
 @testable import FilamentLabPublishing
 
 @Suite("GitHub Pages publishing without network")
@@ -320,6 +321,30 @@ struct PagesPublisherTests {
         await #expect(throws: CancellationError.self) { try await operation.value }
         #expect(await fixture.writes == ["POST /git/blobs"])
         #expect(await log.states.isEmpty)
+    }
+
+    @Test func revokingOnlineAccessBlocksPublishAndStatusRequestsAfterPreparation() async throws {
+        let fixture = GitHubFixture()
+        let access = OSAllocatedUnfairLock(initialState: true)
+        let destination = try PagesDestination(owner: "synthetic-owner", repository: "sample-project",
+                                               branch: "site/review", folder: .docs)
+        let publisher = PagesPublisher(destination: destination, token: "fixture-token", seconds: 4,
+                                       online: OnlineAccess { access.withLock { $0 } }, transport: { try await fixture.send($0) })
+        let edition = try makeEdition()
+        let plan = try await publisher.prepare(edition, history: [])
+        access.withLock { $0 = false }
+        await #expect(throws: OnlineAccessError.disabled) {
+            try await publisher.publish(edition, plan: plan) { _ in
+                Issue.record("A disabled publication must not write a receipt")
+            }
+        }
+        let receipt = PagesReceipt(destination: destination, website: plan.website,
+                                   fingerprint: plan.fingerprint, commit: plan.base, date: .now, status: .failed,
+                                   base: plan.base, siteTree: "")
+        await #expect(throws: OnlineAccessError.disabled) { try await publisher.refresh(receipt) }
+        await #expect(throws: OnlineAccessError.disabled) { try await publisher.retryBuild(receipt) }
+        await #expect(throws: OnlineAccessError.disabled) { try await publisher.prepare(edition, history: []) }
+        #expect(await fixture.writes.isEmpty)
     }
 
     private func makePublisher(_ fixture: GitHubFixture, folder: PagesDestination.Folder = .docs) throws -> PagesPublisher {

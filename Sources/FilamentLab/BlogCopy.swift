@@ -1,5 +1,6 @@
 import Foundation
 import FilamentLabPublishing
+import FilamentLabCore
 
 enum BlogKey {
     case blog, noArticles, selectArticle, moreReadings, year, allYears, undated, selectAll, includeOmissions, omissionsHint
@@ -158,6 +159,7 @@ extension InterfaceText {
     }
 
     func blogError(_ error: Error) -> String {
+        if error is OnlineAccessError { return onlineDisabled }
         let copy: (String, String) = switch error as? BlogError {
         case .empty: ("Scegli almeno un articolo.", "Choose at least one article.")
         case .tooLarge: ("Una risorsa supera la dimensione prevista.", "A resource exceeds its allowed size.")

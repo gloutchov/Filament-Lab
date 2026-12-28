@@ -21,12 +21,12 @@ package struct WikiSearchResult: Equatable, Sendable {
 
 package enum WikiSearch {
     package static func search(_ question: String, sources: [WikiSource],
-                               limits: WikiLimits) throws -> WikiSearchResult {
+                               limits: WikiLimits, memory: Bool = false) throws -> WikiSearchResult {
         let cleaned = try Fields.text(question, limit: limits.questionBytes)
         guard !cleaned.isEmpty else { throw ArchiveError.invalidEntry }
         let tokens = tokens(cleaned)
         let phrase = " " + tokens.joined(separator: " ") + " "
-        let active = sources.filter { !$0.record.archived }
+        let active = memory ? sources : sources.filter { !$0.record.archived }
         let scopes = [WikiTopic.printer, .material].compactMap { topic -> (WikiTopic, Set<String>)? in
             let values = Set(active.flatMap { $0.record.facts }.filter { $0.topic == topic && $0.basis != .unavailable }
                 .map(\.value).filter { matches(phrase, [Self.tokens($0).joined(separator: " ")]) })
@@ -46,21 +46,39 @@ package enum WikiSearch {
         if matches(phrase, durationPhrases) { requested.insert(.duration) }
         if matches(phrase, gramsPhrases) { requested.insert(.grams) }
         if matches(phrase, outcomePhrases) { requested.formUnion([.outcome, .observation]) }
+        let asksMeasured = memory && !query.isDisjoint(with: ["misurati", "misurata", "misurato", "misurate", "measured"])
+        let asksEstimated = memory && !query.isDisjoint(with: ["stimata", "stimato", "stimati", "stimate", "estimated"])
         // A broad comparison still works for prints that have no saved comparison note.
         let broad = overview && requested.subtracting([.comparison, .printer, .outcome]).isEmpty
         var ranked: [(source: WikiSource, fact: WikiFact, score: Int)] = []
         for source in candidates {
-            for fact in source.record.facts where fact.basis != .unavailable {
+            let modelScore = memory ? Set(Self.tokens(source.record.modelTitle)).intersection(query).count : 0
+            let facts = memory ? source.record.facts.filter { $0.basis != .unavailable } +
+                [.init(topic: .articleTitle, value: source.record.modelTitle, basis: .recorded)] : source.record.facts
+            for (index, fact) in facts.enumerated() where fact.basis != .unavailable {
                 let isRequested = requested.contains(fact.topic)
+                if memory, isRequested, [.duration, .grams].contains(fact.topic), asksMeasured != asksEstimated {
+                    if asksMeasured && fact.basis != .measured { continue }
+                    if asksEstimated && ![.estimate, .slicerEstimate].contains(fact.basis) { continue }
+                }
                 let valueScore = Set(Self.tokens(fact.value)).intersection(query).count
                 let score: Int
-                if broad { score = overviewScore[fact.topic] ?? 1 }
-                else if requested.isEmpty { score = valueScore }
-                else if isRequested { score = 4 + valueScore }
+                let fieldScore = memory ? Set(Self.tokens(fact.fieldName ?? "")).intersection(query).count : 0
+                if broad { score = (overviewScore[fact.topic] ?? 1) + modelScore * 4 }
+                else if requested.isEmpty { score = valueScore * 4 + fieldScore * 4 + modelScore * 2 }
+                else if isRequested { score = 4 + (valueScore + modelScore) * 4 }
+                else if memory && valueScore > 0 && [.article, .observation, .comparison].contains(fact.topic)
+                            && !requested.isDisjoint(with: [.article, .observation, .comparison, .outcome]) {
+                    score = valueScore * 2
+                }
                 else { continue }
-                guard score > 0 else { continue }
-                ranked.append((source, fact, score))
+                guard score > 0 || (memory && requested.isEmpty) else { continue }
+                // Spread fallback across attempts before passing overlapping facts from one print.
+                ranked.append((source, fact, score > 0 ? score : -(index + 1)))
             }
+        }
+        if memory, ranked.contains(where: { $0.score > 0 }) {
+            ranked.removeAll { $0.score <= 0 }
         }
         let differing = Dictionary(grouping: ranked.filter { $0.fact.basis != .note }, by: \.fact.topic).compactMap {
             topic, values -> WikiTopic? in

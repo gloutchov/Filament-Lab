@@ -100,9 +100,9 @@ enum EditorialKey {
         case .keychainFailure: ("Impossibile aggiornare il portachiavi.", "Keychain could not be updated.")
         case .generalSettings: ("Generali", "General")
         case .localAI: ("AI locale", "Local AI")
-        case .cloudAI: ("AI cloud", "Cloud AI")
+        case .cloudAI: ("AI remota", "Remote AI")
         case .enableLocalAI: ("Attiva AI locale", "Enable local AI")
-        case .enableCloudAI: ("Attiva AI cloud", "Enable cloud AI")
+        case .enableCloudAI: ("Attiva AI remota", "Enable remote AI")
         case .postLength: ("Parole minime per articolo", "Minimum words per article")
         case .configureAI: ("Attiva e configura un modello in Impostazioni.", "Enable and configure a model in Settings.")
         case .openSettings: ("Apri Impostazioni", "Open Settings")
@@ -151,7 +151,13 @@ extension InterfaceText {
         return amount + (count == 1 ? " print data row" : " print data rows")
     }
 
+    var onlineDisabled: String {
+        local("Invio online disattivato. Puoi abilitarlo in Impostazioni → AI remota.",
+              "Online sending is off. You can enable it in Settings → Remote AI.")
+    }
+
     func aiError(_ error: Error) -> String {
+        if error is OnlineAccessError { return onlineDisabled }
         if let article = error as? ArticleError { return articleError(article) }
         if error is LocalCredential.Failure { return self(.keychainFailure) }
         if let local = error as? LocalAIError {

@@ -5,6 +5,7 @@ import FilamentLabStorage
 struct LibraryView: View {
     let library: LibraryState
     let text: InterfaceText
+    @Environment(ArticleAIPreferences.self) private var aiPreferences
     @State private var filter = ArchiveFilter()
     @State private var selectedID: UUID?
     @State private var sheet: EntrySheet?
@@ -18,7 +19,19 @@ struct LibraryView: View {
     @State private var confirmingDeletion = false
     @State private var editingModel: PrintModel?
     @State private var comparingModel: PrintModel?
-    @State private var wikiModel: PrintModel?
+    @State private var showingChat = false
+    @State private var chats = MemoryChats()
+    @State private var map: MapSelection?
+    @State private var jump: AttemptJump?
+    @State private var startupPosts: [Article] = []
+    @State private var startupReview: Article?
+    @State private var checkedTags = false
+
+    private struct MapSelection: Identifiable {
+        let id = UUID()
+        let graph: MemoryGraph
+        let modelName: String?
+    }
     @State private var editingArticle: ArticleEntry?
     @State private var queuedArticle: ArticleEntry?
     @State private var showingBlog = false
@@ -80,9 +93,29 @@ struct LibraryView: View {
                 ComparisonView(model: model, attempts: groupedAttempts[model.id] ?? [], store: store, text: text)
             }
         }
-        .sheet(item: $wikiModel) { model in
+        .sheet(item: $map) { map in
+            MemoryMap(graph: map.graph, modelName: map.modelName, text: text,
+                      open: { openPrint($0); self.map = nil }, close: { self.map = nil })
+        }
+        .sheet(item: $startupReview, onDismiss: nextStartupReview) { article in
             if let store = library.store {
-                TechnicalWikiView(model: model, store: store, configuration: library.config, text: text)
+                ArticleTagReview(article: article, store: store, config: library.config, text: text,
+                                 skipAll: { startupPosts.removeAll(); startupReview = nil }) { _ in
+                    startupReview = nil
+                }
+            }
+        }
+        .task {
+            guard !checkedTags, let store = library.store else { return }
+            checkedTags = true
+            for mode in ArticleAIMode.allCases where aiPreferences.isEnabled(mode) {
+                aiPreferences.refreshKey(aiPreferences.provider(mode))
+            }
+            guard aiPreferences.automaticallyTags else { return }
+            library.record {
+                startupPosts = try store.articles().filter { $0.tags.isEmpty }
+                    .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+                nextStartupReview()
             }
         }
         .fileExporter(isPresented: $exporting, document: backupFile, contentType: BackupFile.type,
@@ -100,6 +133,7 @@ struct LibraryView: View {
                     try store.restore(preview)
                     try library.reload()
                     selectedID = nil
+                    chats.reset()
                     filter = ArchiveFilter()
                     library.activity = .restored
                 }
@@ -111,8 +145,7 @@ struct LibraryView: View {
                    + " · \(preview.attempts) " + text(.attempts)
                    + " · \(preview.photos) " + text(.photoCountUnit)
                    + " · \(preview.attachments) " + text(.attachmentCountUnit)
-                   + " · \(preview.comparisonNotes) " + text.comparison(.notesCount)
-                   + " · \(preview.technicalWikis) " + text.local("taccuini tecnici", "technical notebooks"))
+                   + " · \(preview.comparisonNotes) " + text.comparison(.notesCount))
         }
         .alert(text(.deleteModelTitle), isPresented: $confirmingDeletion, presenting: pendingDeletion) { deletion in
             Button(text(.cancel), role: .cancel) { pendingDeletion = nil }
@@ -129,7 +162,6 @@ struct LibraryView: View {
         } message: { deletion in
             Text(text.modelDeletionMessage(deletion.model.title, attempts: deletion.attemptCount))
             if deletion.hasComparisonNote { Text(text.comparison(.deleteNote)) }
-            if deletion.hasTechnicalWiki { Text(text.wiki(.deleteWiki)) }
         }
         .alert(text(.operationFailed), isPresented: Binding(
             get: { library.issue != nil }, set: { if !$0 { library.issue = nil } }
@@ -159,49 +191,71 @@ struct LibraryView: View {
                     }
                 }
                 .listStyle(.sidebar)
+                .onExitCommand { selectedID = nil }
                 Divider()
-                Text(shownModels.count.formatted() + " " + text(.visibleModels))
-                    .font(.caption).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(10)
+                HStack {
+                    Text(shownModels.count.formatted() + " " + text(.visibleModels))
+                        .font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    if selectedID != nil {
+                        Button { selectedID = nil } label: { Image(systemName: "xmark.circle") }
+                            .buttonStyle(.borderless)
+                            .help(text.local("Deseleziona la stampa", "Clear print selection"))
+                    }
+                }
+                .padding(10)
             }
             .navigationTitle(text(.archive))
             .navigationSplitViewColumnWidth(min: 200, ideal: 246)
             .searchable(text: $filter.query, placement: .sidebar, prompt: text(.searchArchive))
         } detail: {
-            VStack(spacing: 0) {
-                if let model = shownModels.first(where: { $0.id == selectedID }) {
-                    ModelDetail(model: model, attempts: filter.visible(groups[model.id] ?? [], for: model),
-                                library: library, text: text,
-                                compare: { comparingModel = model },
-                                openWiki: { wikiModel = model },
-                                add: { sheet = EntrySheet(modelID: model.id) },
-                                editModel: { editingModel = model },
-                                deleteModel: { requestDeletion(model) },
-                                editArticle: { editingArticle = ArticleEntry(model: model, attempt: $0) },
-                                editAttempt: { attempt in
-                        library.record {
-                            let photos = try library.store?.photos(for: attempt.id) ?? []
-                            sheet = EntrySheet(modelID: model.id, model: model, attempt: attempt, photos: photos)
-                        }
-                    })
-                } else {
-                    landing(hasVisibleModels: !shownModels.isEmpty)
+            HSplitView {
+                VStack(spacing: 0) {
+                    if let model = shownModels.first(where: { $0.id == selectedID }) {
+                        ModelDetail(model: model, attempts: filter.visible(groups[model.id] ?? [], for: model),
+                                    library: library, text: text, jump: jump,
+                                    compare: { comparingModel = model },
+                                    add: { sheet = EntrySheet(modelID: model.id) },
+                                    editModel: { editingModel = model },
+                                    deleteModel: { requestDeletion(model) },
+                                    editArticle: { editingArticle = ArticleEntry(model: model, attempt: $0) },
+                                    editAttempt: { attempt in
+                            library.record {
+                                let photos = try library.store?.photos(for: attempt.id) ?? []
+                                sheet = EntrySheet(modelID: model.id, model: model, attempt: attempt, photos: photos)
+                            }
+                        })
+                    } else {
+                        landing(hasVisibleModels: !shownModels.isEmpty)
+                    }
+                    if library.usedFallback {
+                        Text(text(.configurationFallback))
+                            .foregroundStyle(.secondary).font(.caption).padding(8)
+                    }
+                    if validatingBackup {
+                        ProgressView(text(.checkingTheBackup))
+                            .controlSize(.small).padding(10)
+                    }
+                    if let activity = library.activity {
+                        Divider()
+                        activityMessage(activity).frame(maxWidth: .infinity, alignment: .leading).padding(10)
+                    }
                 }
-                if library.usedFallback {
-                    Text(text(.configurationFallback))
-                        .foregroundStyle(.secondary).font(.caption).padding(8)
-                }
-                if validatingBackup {
-                    ProgressView(text(.checkingTheBackup))
-                        .controlSize(.small).padding(10)
-                }
-                if let activity = library.activity {
-                    Divider()
-                    activityMessage(activity).frame(maxWidth: .infinity, alignment: .leading).padding(10)
+                .frame(minWidth: 350)
+                if showingChat, let store = library.store {
+                    MemoryChat(chats: chats, store: store, config: library.config, text: text,
+                               open: openPrint, close: { showingChat = false })
                 }
             }
             .navigationTitle("Filament Lab")
             .toolbar {
+                ToolbarItem(placement: .navigation) {
+                    Toggle(isOn: $showingChat) {
+                        Label(text.local("Chat AI", "AI chat"), systemImage: "sidebar.right")
+                    }
+                    .toggleStyle(.button)
+                    .help(text.local("Apri o chiudi la chat AI", "Show or hide AI chat"))
+                }
                 ToolbarItem {
                     Button { sheet = EntrySheet(modelID: nil) } label: {
                         Label(text(.newPrint), systemImage: "plus")
@@ -219,6 +273,12 @@ struct LibraryView: View {
                     .disabled(validatingBackup)
                 }
                 ToolbarItem {
+                    Button(action: showMap) {
+                        Label(text.local("Memoria 3D", "3D memory"), systemImage: "point.3.connected.trianglepath.dotted")
+                    }
+                    .help(text.local("Memoria 3D", "3D memory"))
+                }
+                ToolbarItem {
                     Button { showingBlog = true } label: {
                         Label(text.blog(.blog), systemImage: "globe")
                     }
@@ -227,6 +287,32 @@ struct LibraryView: View {
                 ToolbarItem { filters }
             }
         }
+    }
+
+    private func nextStartupReview() {
+        guard startupReview == nil, !startupPosts.isEmpty else { return }
+        startupReview = startupPosts.removeFirst()
+    }
+
+    private func showMap() {
+        library.record {
+            guard let store = library.store else { throw ArchiveError.unavailable }
+            let model = filter.orderedModels(library.models, attemptsByModel: groupedAttempts)
+                .first { $0.id == selectedID }
+            map = MapSelection(graph: MemoryGraph(sources: try store.memorySources(), modelID: model?.id),
+                               modelName: model?.title)
+        }
+    }
+
+    private func openPrint(_ source: WikiSource) {
+        guard let attempt = library.attempts.first(where: { $0.id == source.record.attemptID }) else {
+            library.issue = ArchiveError.invalidEntry
+            return
+        }
+        filter = ArchiveFilter()
+        filter.scope = .all
+        selectedID = attempt.modelID
+        jump = AttemptJump(attemptID: attempt.id)
     }
 
     private func landing(hasVisibleModels: Bool) -> some View {

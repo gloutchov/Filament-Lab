@@ -10,11 +10,11 @@ Filament-Lab/
 |-- Sources/
 |   |-- FilamentLabCore/       # Modelli, tentativi, precompilamento, confronto, fonti e ricerca della wiki, proiezione PDF e configurazione
 |   |-- FilamentLabImport/     # Staging e lettori di formato con limiti
-|   |-- FilamentLabStorage/    # SwiftData, migrazione, eliminazione, originali, articoli, note di confronto, taccuini e backup
+|   |-- FilamentLabStorage/    # SwiftData, migrazione, eliminazione, originali, articoli, note di confronto, compatibilità wiki e backup
 |   |-- FilamentLabDocument/   # Editor AppKit, layout testo/foto, correzione e PDF
 |   |-- FilamentLabPublishing/ # Proiezione pubblica, BlogStaging, BlogExport, immagini e PagesPublisher
-|   |-- FilamentLabAI/         # Richieste testuali, client AI e cataloghi
-|   `-- FilamentLab/           # App SwiftUI, vista confronto, taccuino ed export Markdown, modali, contenuto PDF, impostazioni AI, localizzazione, Keychain e risorse
+|   |-- FilamentLabAI/         # Richieste editoriali, chat, tag, client AI e cataloghi
+|   `-- FilamentLab/           # App SwiftUI, confronto, Memoria 3D SceneKit, chat, revisione tag, modali, contenuto PDF, impostazioni AI, localizzazione, Keychain e risorse
 |-- Tests/FilamentLabTests/    # Test sintetici per dominio, confronto, wiki e citazioni, storage, backup, PDF, contratti AI, Blog e simulazioni Pages
 |-- docs/                     # Landing bilingue e asset sintetici
 |   |-- CNAME                 # Dominio della landing su GitHub Pages
@@ -52,11 +52,11 @@ Filament-Lab/
 |-- Sources/
 |   |-- FilamentLabCore/       # Models, attempts, prefilling, comparison, wiki sources and retrieval, PDF projection, and configuration
 |   |-- FilamentLabImport/     # Staging and bounded format readers
-|   |-- FilamentLabStorage/    # SwiftData, migration, deletion, originals, articles, comparison notes, notebooks, and backup
+|   |-- FilamentLabStorage/    # SwiftData, migration, deletion, originals, articles, comparison notes, wiki compatibility, and backup
 |   |-- FilamentLabDocument/   # AppKit editor, text/photo layout, proofreading, and PDF
 |   |-- FilamentLabPublishing/ # Public projection, BlogStaging, BlogExport, images, and PagesPublisher
-|   |-- FilamentLabAI/         # Text requests, AI clients, and catalogs
-|   `-- FilamentLab/           # SwiftUI app, comparison, notebook and Markdown export, sheets, PDF content, AI settings, localization, Keychain, resources
+|   |-- FilamentLabAI/         # Editorial requests, chat, tags, AI clients, and catalogs
+|   `-- FilamentLab/           # SwiftUI app, comparison, SceneKit memory map, chat, tag review, sheets, PDF content, AI settings, localization, Keychain, resources
 |-- Tests/FilamentLabTests/    # Synthetic domain, comparison, wiki and citations, storage, backup, PDF, AI contracts, Blog, and simulated Pages
 |-- docs/                     # Bilingual landing page and synthetic assets
 |   |-- CNAME                 # Landing domain on GitHub Pages

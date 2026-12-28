@@ -91,6 +91,38 @@ struct ArticleAITests {
         if provider == .strata { #expect(json["strata_mcp"] as? Bool == false) }
     }
 
+    @Test func theGlobalPermissionGuardsRemoteCatalogEditorialAndTagRequests() async throws {
+        let recorder = Recorder()
+        let service = DraftService(limits: .defaults, online: .disabled, transport: .simulated { request in
+            await recorder.add(request)
+            return reply("{}")
+        })
+        let prepared = try makeRequest(.openAI, sources: false)
+        let approved = try prepared.approved(sourcesConfirmed: false)
+        var article = Article(attemptID: UUID(), title: "Test sintetico")
+        article.story = .init(runs: [.text("File di prova /Users/synthetic/Documents/original.stl", .init())])
+        let preview = try ArticleTagRequest(article: article, contextBytes: 8_000, italian: true)
+        #expect(!preview.input.contains("original.stl"))
+        let tags = preview.approved(for: .openAI, model: prepared.model)
+        await #expect(throws: OnlineAccessError.disabled) {
+            try await service.models(provider: .openAI, port: 0, key: "synthetic-key")
+        }
+        await #expect(throws: OnlineAccessError.disabled) {
+            try await service.generate(approved, key: "synthetic-key")
+        }
+        await #expect(throws: OnlineAccessError.disabled) {
+            try await service.suggestOnlineTags(tags, key: "synthetic-key")
+        }
+        #expect(await recorder.requests.isEmpty)
+
+        let allowed = DraftService(limits: .defaults, online: OnlineAccess { true }, transport: .simulated { request in
+            await recorder.add(request)
+            return try response(.openAI, result: #"{"tags":["supporto","ricambio"]}"#)
+        })
+        #expect(try await allowed.suggestOnlineTags(tags, key: "synthetic-key") == ["supporto", "ricambio"])
+        #expect(await recorder.requests.count == 1)
+    }
+
     @Test(arguments: [DraftProvider.openAI, .grok, .gemini, .claude])
     func remoteContractsWithExplicitConsent(provider: DraftProvider) async throws {
         let prepared = try makeRequest(provider, sources: true)

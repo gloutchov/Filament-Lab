@@ -183,7 +183,7 @@ package struct PreparedEditorialRequest: Sendable {
                 .contains(where: lower.contains)
     }
 
-    private static func safe(_ string: String) -> String {
+    static func safe(_ string: String) -> String {
         string.replacingOccurrences(of: #"(?i)(file://|/(?:Users|Volumes|private|var|tmp)/)[^\s]+"#,
                                     with: "[local path omitted]", options: .regularExpression)
     }

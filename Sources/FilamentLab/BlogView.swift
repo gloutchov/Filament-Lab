@@ -123,6 +123,19 @@ struct BlogView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
+                    if workspace.canIncludePrevious {
+                        @Bindable var workspace = workspace
+                        Toggle(isOn: $workspace.includePrevious) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(text.local("Includi vecchi tentativi", "Include previous attempts"))
+                                Text(text.local(
+                                    "Per ogni modello selezionato, pubblica gli articoli salvati e collegali dal più recente. La scheda tecnica segue le opzioni dell’articolo selezionato.",
+                                    "For each selected model, publish saved articles and link to them from the newest one. The technical sheet follows the selected article’s options."
+                                )).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                        .toggleStyle(.checkbox)
+                    }
                     if workspace.canIncludeOmissions {
                         @Bindable var workspace = workspace
                         Toggle(isOn: $workspace.includeOmissions) {

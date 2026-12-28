@@ -16,6 +16,15 @@ package struct BlogPost: Identifiable, Equatable, Sendable {
         datePrinted.map { Calendar(identifier: .gregorian).component(.year, from: $0) }
     }
 
+    package static func history(articles: [Article], attempts: [PrintAttempt]) -> [UUID: [Self]] {
+        let byAttempt = Dictionary(uniqueKeysWithValues: attempts.map { ($0.id, $0) })
+        let posts = articles.compactMap { article in byAttempt[article.attemptID].map { Self(article: article, attempt: $0) } }
+        return Dictionary(grouping: posts, by: \.attempt.modelID).mapValues { posts in
+            posts.sorted { ($0.datePrinted ?? .distantPast, $0.attempt.id.uuidString)
+                > ($1.datePrinted ?? .distantPast, $1.attempt.id.uuidString) }
+        }
+    }
+
     package static func candidates(articles: [Article], attempts: [PrintAttempt]) -> [Self] {
         let articlesByAttempt = Dictionary(uniqueKeysWithValues: articles.map { ($0.attemptID, $0) })
         let modelAttempts = Dictionary(grouping: attempts, by: \.modelID)

@@ -2,13 +2,18 @@ import SwiftUI
 import FilamentLabCore
 import FilamentLabStorage
 
+struct AttemptJump: Equatable {
+    let attemptID: UUID
+    let token = UUID()
+}
+
 struct ModelDetail: View {
     let model: PrintModel
     let attempts: [PrintAttempt]
     let library: LibraryState
     let text: InterfaceText
+    let jump: AttemptJump?
     let compare: () -> Void
-    let openWiki: () -> Void
     let add: () -> Void
     let editModel: () -> Void
     let deleteModel: () -> Void
@@ -16,36 +21,42 @@ struct ModelDetail: View {
     let editAttempt: (PrintAttempt) -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                heading
-                metadata
-                Divider()
-                HStack {
-                    Text(text(.printAttempts)).font(.headline)
-                    Spacer()
-                    Button(action: compare) {
-                        Label(text.comparison(.open), systemImage: "rectangle.split.3x1")
+        ScrollViewReader { reader in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    heading
+                    metadata
+                    Divider()
+                    HStack {
+                        Text(text(.printAttempts)).font(.headline)
+                        Spacer()
+                        Button(action: compare) {
+                            Label(text.comparison(.open), systemImage: "rectangle.split.3x1")
+                        }
                     }
-                    Button(action: openWiki) {
-                        Label(text.wiki(.title), systemImage: "book.closed")
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        if attempts.isEmpty {
+                            Text(text(.noAttemptsInThisView))
+                                .foregroundStyle(.secondary)
+                        }
+                        ForEach(attempts) { value in
+                            VStack(spacing: 0) {
+                                AttemptRow(attempt: value, library: library, text: text, jump: jump,
+                                           edit: { editAttempt(value) }, article: { editArticle(value) })
+                                Divider()
+                            }
+                            .id(value.id)
+                        }
                     }
                 }
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    if attempts.isEmpty {
-                        Text(text(.noAttemptsInThisView))
-                            .foregroundStyle(.secondary)
-                    }
-                    ForEach(attempts) { value in
-                        AttemptRow(attempt: value, library: library, text: text,
-                                   edit: { editAttempt(value) }, article: { editArticle(value) })
-                        Divider()
-                    }
-                }
+                .frame(maxWidth: 900, alignment: .leading)
+                .padding(28)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: 900, alignment: .leading)
-            .padding(28)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .onChange(of: jump, initial: true) {
+                guard let id = jump?.attemptID, attempts.contains(where: { $0.id == id }) else { return }
+                reader.scrollTo(id, anchor: .top)
+            }
         }
     }
 
@@ -101,6 +112,7 @@ private struct AttemptRow: View {
     let attempt: PrintAttempt
     let library: LibraryState
     let text: InterfaceText
+    let jump: AttemptJump?
     let edit: () -> Void
     let article: () -> Void
     @State private var expanded = false
@@ -167,6 +179,9 @@ private struct AttemptRow: View {
                 .fixedSize()
             }
         }
+        .onChange(of: jump, initial: true) {
+            if jump?.attemptID == attempt.id { expanded = true }
+        }
         .onChange(of: expanded) { _, show in
             if show { loadPhotos() } else { photos = [] }
         }
@@ -183,10 +198,6 @@ private struct AttemptRow: View {
             let printer = deletion.attempt.printer.isEmpty ? text(.unknownPrinter) : deletion.attempt.printer
             Text(printer + " · " + text.printDate(deletion.attempt.date) + "\n\n" + text(.deleteAttemptMessage))
             if deletion.isInComparisonNote { Text(text.comparison(.detachNote)) }
-            if deletion.hasTechnicalSource {
-                Text(text.local("Le revisioni già integrate nella wiki restano consultabili come fonti rimosse.",
-                                "Revisions already added to the wiki remain available as removed sources."))
-            }
         }
         .padding(.vertical, 11)
     }

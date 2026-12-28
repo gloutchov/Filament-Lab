@@ -3,7 +3,7 @@
 indirect enum AIResponseSchema: Encodable, Sendable {
     case string
     case choices([String])
-    case array(AIResponseSchema)
+    case array(AIResponseSchema, maximum: Int? = nil)
     case object([String: AIResponseSchema])
 
     static func article(sourceIDs: [String]) -> Self {
@@ -17,7 +17,7 @@ indirect enum AIResponseSchema: Encodable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case type, items, properties, required, additionalProperties
+        case type, items, properties, required, additionalProperties, maxItems
         case enumeration = "enum"
     }
 
@@ -29,9 +29,10 @@ indirect enum AIResponseSchema: Encodable, Sendable {
         case let .choices(values):
             try fields.encode("string", forKey: .type)
             try fields.encode(values, forKey: .enumeration)
-        case let .array(items):
+        case let .array(items, maximum):
             try fields.encode("array", forKey: .type)
             try fields.encode(items, forKey: .items)
+            try fields.encodeIfPresent(maximum, forKey: .maxItems)
         case let .object(properties):
             try fields.encode("object", forKey: .type)
             try fields.encode(properties, forKey: .properties)

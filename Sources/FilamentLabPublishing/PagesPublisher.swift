@@ -1,16 +1,18 @@
 import Foundation
+import FilamentLabCore
 
 package struct PagesPublisher: Sendable {
     private let api: GitHubPagesAPI
     private let limits: PagesEditionLimits
 
-    package init(destination: PagesDestination, token: String, seconds: Int) {
-        self.init(destination: destination, token: token, seconds: seconds, transport: GitHubPagesAPI.send)
+    package init(destination: PagesDestination, token: String, seconds: Int, online: OnlineAccess) {
+        self.init(destination: destination, token: token, seconds: seconds, online: online,
+                  transport: GitHubPagesAPI.send)
     }
 
     init(destination: PagesDestination, token: String, seconds: Int, limits: PagesEditionLimits = .github,
-         transport: @escaping GitHubPagesAPI.Transport) {
-        api = GitHubPagesAPI(destination: destination, token: token, seconds: seconds, transport: transport)
+         online: OnlineAccess = OnlineAccess { true }, transport: @escaping GitHubPagesAPI.Transport) {
+        api = GitHubPagesAPI(destination: destination, token: token, seconds: seconds, online: online, transport: transport)
         self.limits = limits
     }
 

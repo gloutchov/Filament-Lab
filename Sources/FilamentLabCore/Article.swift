@@ -39,6 +39,11 @@ public struct Article: Codable, Equatable, Identifiable, Sendable {
     public var photos: [ArticlePhoto] = []
     public var sources: [ArticleSource] = []
     public var revision = UUID()
+    package var generatedTags: [String]?
+    package var tags: [String] {
+        let manual = story.manualTags
+        return manual.isEmpty ? generatedTags ?? [] : manual
+    }
     package var createdAt: Date?
 
     public init(attemptID: UUID, title: String) {
@@ -51,6 +56,7 @@ public struct Article: Codable, Equatable, Identifiable, Sendable {
         guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               title.utf8.count <= 500, !title.contains("\0"),
               createdAt?.timeIntervalSinceReferenceDate.isFinite != false,
+              generatedTags.map({ $0.count <= ArticleTags.generatedLimit && ArticleTags.normalized($0) == $0 }) != false,
               photoIDs.count == photos.count, photoIDs.isSubset(of: attemptPhotoIDs),
               Set(sources.map(\.id)).count == sources.count, sources.count <= 12,
               photos.allSatisfy({ $0.caption.utf8.count <= 1_000 && !$0.caption.contains("\0") }) else {

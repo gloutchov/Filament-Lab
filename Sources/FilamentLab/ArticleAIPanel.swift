@@ -78,6 +78,13 @@ struct ArticleAIPanel: View {
         .onChange(of: enabledModes) { _, available in
             if !available.contains(mode), let first = available.first { mode = first }
         }
+        .onChange(of: preferences.allowsOnline) {
+            if !preferences.allowsOnline, case let .review(_, profile) = page, profile.provider.isRemote {
+                cancel()
+                page = .options
+                errorText = text.onlineDisabled
+            }
+        }
         .onChange(of: mode) { sourcesConfirmed = false }
         .onChange(of: includeSources) { sourcesConfirmed = false }
         .onDisappear(perform: cancel)
@@ -261,7 +268,7 @@ struct ArticleAIPanel: View {
                 try Task.checkCancellation()
                 let approved = try request.approved(sourcesConfirmed: agreedToShareSources)
                 let key = profile.provider == .ollama ? nil : try ArticleAICredentials.key(profile.provider)
-                let suggestion = try await DraftService(limits: config.aiLimits).generate(approved, key: key)
+                let suggestion = try await DraftService(limits: config.aiLimits, online: preferences.onlineAccess).generate(approved, key: key)
                 guard operationID == id, !Task.isCancelled else { return }
                 page = .suggestion(suggestion)
             } catch {

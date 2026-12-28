@@ -1,10 +1,12 @@
 import Foundation
+import FilamentLabCore
 
 struct GitHubPagesAPI: Sendable {
     typealias Transport = @Sendable (URLRequest) async throws -> (Int, Data)
     let destination: PagesDestination
     let token: String
     let seconds: Int
+    let online: OnlineAccess
     let transport: Transport
     static let treeResponseBytes = 7_000_000
 
@@ -197,6 +199,7 @@ struct GitHubPagesAPI: Sendable {
     private func perform(_ request: URLRequest) async throws -> (Int, Data) {
         for attempt in 0...3 {
             try Task.checkCancellation()
+            try online.check()
             do {
                 return try await transport(request)
             } catch let limitation as RateLimit {

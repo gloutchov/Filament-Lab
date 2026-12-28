@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 import FilamentLabAI
 import FilamentLabCore
 
@@ -36,10 +37,20 @@ final class ArticleAIPreferences {
     private var wordCounts: [ArticleAIMode: Int] = [:]
     private var requestReview: [ArticleAIMode: Bool] = [:]
     private var keys: Set<DraftProvider> = []
+    private var autoTags: [ArticleAIMode: Bool] = [:]
+    private static let onlineKey = "privacy.allowOnlineRequests"
+    private(set) var allowsOnline: Bool
+    private let onlineState: OSAllocatedUnfairLock<Bool>
+    let onlineAccess: OnlineAccess
 
     init(config: Configuration, defaults: UserDefaults = .standard) {
         self.config = config
         self.defaults = defaults
+        let allowed = defaults.bool(forKey: Self.onlineKey)
+        let state = OSAllocatedUnfairLock(initialState: allowed)
+        allowsOnline = allowed
+        onlineState = state
+        onlineAccess = OnlineAccess { state.withLock { $0 } }
         values = Dictionary(uniqueKeysWithValues: DraftProvider.allCases.map { provider in
             let prefix = Self.providerKey(provider)
             return (provider, ProviderValues(model: defaults.string(forKey: prefix + ".model") ?? "",
@@ -49,6 +60,7 @@ final class ArticleAIPreferences {
         for mode in ArticleAIMode.allCases {
             let prefix = Self.modeKey(mode)
             enabled[mode] = defaults.bool(forKey: prefix + ".enabled")
+            autoTags[mode] = defaults.bool(forKey: prefix + ".automaticTags")
             let provider = defaults.string(forKey: prefix + ".provider").flatMap(DraftProvider.init(rawValue:))
             providers[mode] = provider.flatMap { mode.providers.contains($0) ? $0 : nil } ?? mode.defaultProvider
             let words = defaults.object(forKey: prefix + ".words") as? Int ?? config.postLength.initial
@@ -62,7 +74,27 @@ final class ArticleAIPreferences {
     func isEnabled(_ mode: ArticleAIMode) -> Bool { enabled[mode] ?? false }
     func provider(_ mode: ArticleAIMode) -> DraftProvider { providers[mode] ?? mode.defaultProvider }
     func words(_ mode: ArticleAIMode) -> Int { wordCounts[mode] ?? config.postLength.initial }
-    func reviewsRequests(_ mode: ArticleAIMode) -> Bool { requestReview[mode] ?? true }
+    func reviewsRequests(_ mode: ArticleAIMode) -> Bool { mode == .cloud || (requestReview[mode] ?? true) }
+    func generatesTags(_ mode: ArticleAIMode) -> Bool { autoTags[mode] == true }
+    var automaticallyTags: Bool { ArticleAIMode.allCases.contains { generatesTags($0) && isEnabled($0) } }
+
+    func setAutomaticTags(_ value: Bool, for mode: ArticleAIMode) {
+        autoTags[mode] = value
+        defaults.set(value, forKey: Self.modeKey(mode) + ".automaticTags")
+    }
+
+    func setAllowsOnline(_ value: Bool) {
+        onlineState.withLock { $0 = value }
+        defaults.set(value, forKey: Self.onlineKey)
+        allowsOnline = value
+    }
+
+    var taggingProfile: ArticleAIProfile? {
+        for mode in ArticleAIMode.allCases where generatesTags(mode) {
+            if let profile = activeProfile(mode) { return profile }
+        }
+        return nil
+    }
     func model(_ provider: DraftProvider) -> String { values[provider]?.model ?? "" }
     func port(_ provider: DraftProvider) -> String { values[provider]?.port ?? "" }
     func hasKey(_ provider: DraftProvider) -> Bool { keys.contains(provider) }
@@ -110,7 +142,7 @@ final class ArticleAIPreferences {
         let provider = provider(mode)
         let model = model(provider).trimmingCharacters(in: .whitespacesAndNewlines)
         let port = Int(port(provider)) ?? 0
-        guard isEnabled(mode), provider.valid(model, port: port),
+        guard isEnabled(mode), mode == .local || allowsOnline, provider.valid(model, port: port),
               !provider.requiresKey || hasKey(provider) else { return nil }
         return ArticleAIProfile(provider: provider, model: model, port: port, words: words(mode))
     }

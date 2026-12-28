@@ -18,6 +18,20 @@ extension PrintStore {
         }
     }
 
+    package func memorySources() throws -> [WikiSource] {
+        let archive = try contents()
+        let models = Dictionary(uniqueKeysWithValues: archive.models.map { ($0.id, $0) })
+        let posts = Dictionary(uniqueKeysWithValues: try articles().map { ($0.attemptID, $0) })
+        let notes = Dictionary(uniqueKeysWithValues: try comparisonNotes().map { ($0.modelID, $0) })
+        return try archive.attempts.sorted {
+            ($0.date ?? .distantPast, $0.id.uuidString) > ($1.date ?? .distantPast, $1.id.uuidString)
+        }.map { attempt in
+            guard let model = models[attempt.modelID] else { throw ArchiveError.invalidEntry }
+            return try WikiSource(model: model, attempt: attempt, comparison: notes[model.id],
+                                  article: posts[attempt.id], includeMemory: true)
+        }
+    }
+
     @discardableResult
     package func ingestTechnicalSources(modelID: UUID, selected: Set<WikiReference>) throws -> TechnicalWiki {
         let sources = try technicalSources(for: modelID).filter { selected.contains($0.reference) }
