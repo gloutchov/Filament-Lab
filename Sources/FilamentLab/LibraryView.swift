@@ -18,6 +18,7 @@ struct LibraryView: View {
     @State private var confirmingDeletion = false
     @State private var editingModel: PrintModel?
     @State private var comparingModel: PrintModel?
+    @State private var wikiModel: PrintModel?
     @State private var editingArticle: ArticleEntry?
     @State private var queuedArticle: ArticleEntry?
     @State private var showingBlog = false
@@ -79,6 +80,11 @@ struct LibraryView: View {
                 ComparisonView(model: model, attempts: groupedAttempts[model.id] ?? [], store: store, text: text)
             }
         }
+        .sheet(item: $wikiModel) { model in
+            if let store = library.store {
+                TechnicalWikiView(model: model, store: store, configuration: library.config, text: text)
+            }
+        }
         .fileExporter(isPresented: $exporting, document: backupFile, contentType: BackupFile.type,
                       defaultFilename: "Filament-Lab") { result in
             backupFile = nil
@@ -105,7 +111,8 @@ struct LibraryView: View {
                    + " · \(preview.attempts) " + text(.attempts)
                    + " · \(preview.photos) " + text(.photoCountUnit)
                    + " · \(preview.attachments) " + text(.attachmentCountUnit)
-                   + " · \(preview.comparisonNotes) " + text.comparison(.notesCount))
+                   + " · \(preview.comparisonNotes) " + text.comparison(.notesCount)
+                   + " · \(preview.technicalWikis) " + text.local("taccuini tecnici", "technical notebooks"))
         }
         .alert(text(.deleteModelTitle), isPresented: $confirmingDeletion, presenting: pendingDeletion) { deletion in
             Button(text(.cancel), role: .cancel) { pendingDeletion = nil }
@@ -122,6 +129,7 @@ struct LibraryView: View {
         } message: { deletion in
             Text(text.modelDeletionMessage(deletion.model.title, attempts: deletion.attemptCount))
             if deletion.hasComparisonNote { Text(text.comparison(.deleteNote)) }
+            if deletion.hasTechnicalWiki { Text(text.wiki(.deleteWiki)) }
         }
         .alert(text(.operationFailed), isPresented: Binding(
             get: { library.issue != nil }, set: { if !$0 { library.issue = nil } }
@@ -165,6 +173,7 @@ struct LibraryView: View {
                     ModelDetail(model: model, attempts: filter.visible(groups[model.id] ?? [], for: model),
                                 library: library, text: text,
                                 compare: { comparingModel = model },
+                                openWiki: { wikiModel = model },
                                 add: { sheet = EntrySheet(modelID: model.id) },
                                 editModel: { editingModel = model },
                                 deleteModel: { requestDeletion(model) },

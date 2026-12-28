@@ -9,6 +9,11 @@ const translations = {
     download: "Download ultima release",
     archivePreview: "La finestra principale di Filament Lab con l’archivio dei modelli e i dettagli della stampa selezionata",
     archiveCaption: "L’archivio delle stampe con dati dimostrativi.",
+    news: "Novità",
+    newsTitle: "Taccuino tecnico, wiki e chat locale",
+    newsBody: "Raccogli impostazioni riuscite, tentativi falliti e note di confronto in una wiki offline. La chat locale ti rimanda ai dati registrati e alla revisione esatta del tentativo.",
+    wikiPreview: "Il taccuino tecnico con tentativi riusciti, problemi di stampa e confronti",
+    wikiCaption: "La wiki tecnica con tentativi di stampa dimostrativi.",
     archive: "Archivia ogni tentativo",
     archiveBody: "Tieni traccia delle stampe, anche di quelle fallite. Allega foto e leggi i parametri disponibili nei file G-code e 3MF compatibili.",
     comparisonBody: "Confronta i tentativi dello stesso modello, con foto, misure e stime dello slicer. Salva una nota di confronto sul tuo Mac.",
@@ -46,6 +51,11 @@ const translations = {
     download: "Download the latest release",
     archivePreview: "The main Filament Lab window with the model archive and selected print details",
     archiveCaption: "The print archive with sample data.",
+    news: "What’s new",
+    newsTitle: "Technical notebook, wiki and local chat",
+    newsBody: "Collect successful settings, failed attempts and comparison notes in an offline wiki. The local chat points you to the recorded evidence and the exact attempt revision.",
+    wikiPreview: "The technical notebook with successful attempts, print issues, and comparisons",
+    wikiCaption: "The technical wiki with sample print attempts.",
     archive: "Archive each attempt",
     archiveBody: "Record what you printed, including failed attempts. Attach photos and read available settings from compatible G-code and 3MF files.",
     comparisonBody: "Compare attempts for the same model side by side, with photos, measurements, and slicer estimates. Save a comparison note on your Mac.",
@@ -79,6 +89,7 @@ const translations = {
 
 const root = document.documentElement;
 const archivePreview = document.querySelector("#archive-preview");
+const wikiPreview = document.querySelector("#wiki-preview");
 const languageButton = document.querySelector("#language");
 const themeButton = document.querySelector("#theme");
 const manualLink = document.querySelector("#manual-link");
@@ -119,6 +130,8 @@ function updateLanguage() {
   });
   const image = "assets/archive-" + language + ".png";
   if (archivePreview.getAttribute("src") !== image) archivePreview.src = image;
+  const wikiImage = "assets/wiki-" + language + ".png";
+  if (wikiPreview.getAttribute("src") !== wikiImage) wikiPreview.src = wikiImage;
   manualLink.href = new URL(strings.manualFile, manualLink.href).href;
   manualLink.hreflang = language;
   languageButton.textContent = language === "it" ? "EN" : "IT";

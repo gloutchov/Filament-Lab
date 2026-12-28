@@ -56,6 +56,18 @@ package struct DraftService: Sendable {
         return try input.suggestion(from: output)
     }
 
+    package func selectWikiEvidence(_ request: WikiAIRequest, provider: DraftProvider,
+                                    port: Int, model: String, key: String?) async throws -> [WikiHit] {
+        try Task.checkCancellation()
+        guard let local = provider.local else { throw WikiAssistantError.notLocal }
+        guard provider.valid(model, port: port) else { throw LocalAIError.modelUnavailable }
+        let client = localClient(local, port: port, key: key)
+        let output = try await client.complete(model: model, instructions: request.instructions,
+                                               input: request.input, schema: request.schema)
+        try Task.checkCancellation()
+        return try request.resolve(output)
+    }
+
     private func localClient(_ provider: LocalAIProvider, port: Int, key: String?) -> any LocalAIModelClient {
         switch transport {
         case .system:

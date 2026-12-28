@@ -13,6 +13,9 @@ public struct ModelDeletion: Equatable, Sendable {
     let attemptIDs: Set<UUID>
     let comparisonNote: ComparisonNote?
 
+    let wikiRevision: UUID?
+    public var hasTechnicalWiki: Bool { wikiRevision != nil }
+
     public var attemptCount: Int { attemptIDs.count }
     public var hasComparisonNote: Bool { comparisonNote != nil }
 }
@@ -23,6 +26,8 @@ public struct AttemptDeletion: Equatable, Sendable {
     let articleRevision: UUID?
     let comparisonNote: ComparisonNote?
     public var isInComparisonNote: Bool { comparisonNote != nil }
+    let wikiRevision: UUID?
+    public var hasTechnicalSource: Bool { wikiRevision != nil }
 }
 
 public struct RestorePreview: Sendable {
@@ -31,6 +36,8 @@ public struct RestorePreview: Sendable {
     public var photos: Int { snapshot.groups.reduce(0) { $0 + $1.photos.count } }
     public var attachments: Int { snapshot.attempts.reduce(0) { $0 + ($1.attachments?.count ?? 0) } }
     public var comparisonNotes: Int { snapshot.comparisonNotes?.count ?? 0 }
+
+    public var technicalWikis: Int { snapshot.technicalWikis?.count ?? 0 }
 
     let snapshot: ArchiveSnapshot
 
@@ -60,7 +67,7 @@ public final class PrintStore {
         self.configuration = configuration
         self.lock = try ArchiveLock(root: root)
         self.originals = try OriginalArchive(root: root)
-        let schema = Schema(versionedSchema: ComparisonArchiveSchema.self)
+        let schema = Schema(versionedSchema: TechnicalArchiveSchema.self)
         let database = ModelConfiguration(schema: schema, url: root.appendingPathComponent("archive.store"),
                                           cloudKitDatabase: .none)
         self.container = try ModelContainer(for: schema, migrationPlan: ArchiveMigration.self, configurations: [database])
@@ -183,7 +190,8 @@ public final class PrintStore {
         guard let model = contents.models.first(where: { $0.id == id }) else { throw ArchiveError.modelDeletionChanged }
         let attempts = contents.attempts.filter { $0.modelID == id }
         return ModelDeletion(model: model, attemptIDs: Set(attempts.map(\.id)),
-                             comparisonNote: try comparisonNote(for: id))
+                             comparisonNote: try comparisonNote(for: id),
+                             wikiRevision: try technicalWiki(for: id).events.last?.id)
     }
 
     public func deleteModel(_ deletion: ModelDeletion) throws {
@@ -197,6 +205,7 @@ public final class PrintStore {
                 try delete(attempt)
             }
             try deleteComparisonNote(for: id)
+            try deleteTechnicalWiki(for: id)
             context.delete(model)
         }
         // Unlink managed copies only after committing the change. Startup retries this cleanup on failure.
@@ -208,9 +217,12 @@ public final class PrintStore {
             throw ArchiveError.attemptDeletionChanged
         }
         let note = try comparisonNote(for: attempt.modelID)
+        let wiki = try technicalWiki(for: attempt.modelID)
         return AttemptDeletion(attempt: attempt, photoIDs: try photoRecords(for: id).map(\.id),
                                articleRevision: try article(for: id)?.revision,
-                               comparisonNote: note?.attemptIDs.contains(id) == true ? note : nil)
+                               comparisonNote: note?.attemptIDs.contains(id) == true ? note : nil,
+                               wikiRevision: wiki.sources.contains(where: { $0.record.attemptID == id })
+                                   ? wiki.events.last?.id : nil)
     }
 
     public func deleteAttempt(_ deletion: AttemptDeletion) throws {
@@ -241,7 +253,8 @@ public final class PrintStore {
         let distinct = Dictionary(grouping: links, by: \.digest)
         let copies = try distinct.keys.sorted().compactMap { key in try distinct[key]?.first.map(originals.inspect) }
         let snapshot = ArchiveSnapshot(models: content.models, attempts: content.attempts, groups: groups,
-                                       originals: copies, articles: try articles(), comparisonNotes: try comparisonNotes())
+                                       originals: copies, articles: try articles(), comparisonNotes: try comparisonNotes(),
+                                       technicalWikis: try technicalWikis())
         return try BackupCodec.encode(snapshot, maxBytes: configuration.backupBytes)
     }
 
@@ -260,6 +273,7 @@ public final class PrintStore {
                 try applySnapshot(snapshot)
                 try restoreArticles(snapshot.articles ?? [])
                 try restoreComparisonNotes(snapshot.comparisonNotes ?? [])
+                try restoreTechnicalWikis(snapshot.technicalWikis ?? [])
                 try checkBackupCapacity()
                 for original in snapshot.originals ?? [] where try originals.restore(original) {
                     promoted.insert(original.digest)
@@ -324,7 +338,7 @@ public final class PrintStore {
             guard row.payload.count <= remaining - 128 else { throw ArchiveError.tooLarge }
             remaining -= row.payload.count + 128
         }
-        for size in try articleSizes() + comparisonNoteSizes() {
+        for size in try articleSizes() + comparisonNoteSizes() + technicalWikiSizes() {
             guard size <= remaining - 128 else { throw ArchiveError.tooLarge }
             remaining -= size + 128
         }

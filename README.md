@@ -8,7 +8,7 @@ Filament Lab è un'app macOS gratuita e open source per archiviare stampe 3D. Fi
 
 ### 1. Stato
 
-Versione `0.4.0`, licenza [Apache-2.0](LICENSE). Pacchetti per Apple Silicon, con target macOS 14. Lettura iniziale di STL binario, OBJ, GLB 2.0, G-code Cura/Marlin, 3MF Creality Print e JPEG. Il confronto affianca i tentativi dello stesso modello, con foto, parametri e note salvate in locale. Il rendering 3D è pianificato. Le attribuzioni dell’editor e dei client AI sono in [NOTICE](NOTICE).
+Versione `0.5.0`, licenza [Apache-2.0](LICENSE). Pacchetti per Apple Silicon, con target macOS 14. Lettura iniziale di STL binario, OBJ, GLB 2.0, G-code Cura/Marlin, 3MF Creality Print e JPEG. Il confronto affianca i tentativi dello stesso modello, con foto, parametri e note salvate in locale. Il taccuino tecnico integra tentativi in una wiki Markdown offline, con note e una chat locale che cita le revisioni. Il rendering 3D è pianificato. Le attribuzioni dell’editor e dei client AI sono in [NOTICE](NOTICE).
 
 ### 2. Primo avvio
 
@@ -34,7 +34,7 @@ Filament Lab is a free and open-source macOS app for archiving 3D prints. Filame
 
 ### 1. Status
 
-Version `0.4.0`, under the [Apache-2.0 license](LICENSE). Packages target Apple Silicon, with macOS 14 as the deployment target. Initial readers support binary STL, OBJ, GLB 2.0, Cura/Marlin G-code, Creality Print 3MF, and JPEG. Compare attempts for the same model side by side, with photos, settings, and locally saved notes. 3D rendering is planned. See [NOTICE](NOTICE) for editor and AI client attribution.
+Version `0.5.0`, under the [Apache-2.0 license](LICENSE). Packages target Apple Silicon, with macOS 14 as the deployment target. Initial readers support binary STL, OBJ, GLB 2.0, Cura/Marlin G-code, Creality Print 3MF, and JPEG. Compare attempts for the same model side by side, with photos, settings, and locally saved notes. The technical notebook collects attempts in an offline Markdown wiki, with notes and a local chat that cites specific revisions. 3D rendering is planned. See [NOTICE](NOTICE) for editor and AI client attribution.
 
 ### 2. Getting started
 

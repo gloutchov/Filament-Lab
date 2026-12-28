@@ -81,12 +81,29 @@ enum ComparisonArchiveSchema: VersionedSchema {
     }
 }
 
+enum TechnicalArchiveSchema: VersionedSchema {
+    static var versionIdentifier: Schema.Version { .init(4, 0, 0) }
+    static var models: [any PersistentModel.Type] { ComparisonArchiveSchema.models + [WikiRecord.self] }
+
+    @Model
+    final class WikiRecord {
+        @Attribute(.unique) var modelID: UUID
+        var payload: Data
+
+        init(modelID: UUID, payload: Data) {
+            self.modelID = modelID
+            self.payload = payload
+        }
+    }
+}
+
 enum ArchiveMigration: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [ArchiveSchema.self, EditorialArchiveSchema.self, ComparisonArchiveSchema.self]
+        [ArchiveSchema.self, EditorialArchiveSchema.self, ComparisonArchiveSchema.self, TechnicalArchiveSchema.self]
     }
     static var stages: [MigrationStage] {
         [.lightweight(fromVersion: ArchiveSchema.self, toVersion: EditorialArchiveSchema.self),
-         .lightweight(fromVersion: EditorialArchiveSchema.self, toVersion: ComparisonArchiveSchema.self)]
+         .lightweight(fromVersion: EditorialArchiveSchema.self, toVersion: ComparisonArchiveSchema.self),
+         .lightweight(fromVersion: ComparisonArchiveSchema.self, toVersion: TechnicalArchiveSchema.self)]
     }
 }

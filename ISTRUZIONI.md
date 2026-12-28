@@ -1,8 +1,8 @@
 # Filament Lab · Manuale utente
 
-Guida a Filament Lab 0.4.0 per archiviare, importare e raccontare le stampe.
+Guida a Filament Lab 0.5.0 per archiviare, importare e raccontare le stampe.
 
-[Installazione](#1-installazione) · [Archivio](#2-archivio) · [Confronto](#confronto-dei-tentativi) · [Importazione](#3-importazione) · [Articolo e PDF](#4-articolo-e-pdf) · [AI per bozza e correzione](#5-ai-per-bozza-e-correzione) · [Blog e GitHub Pages](#6-blog-e-github-pages) · [Backup e assistenza](#7-backup-e-assistenza)
+[Installazione](#1-installazione) · [Archivio](#2-archivio) · [Confronto](#confronto-dei-tentativi) · [Taccuino tecnico](#taccuino-tecnico) · [Importazione](#3-importazione) · [Articolo e PDF](#4-articolo-e-pdf) · [AI per bozza e correzione](#5-ai-per-bozza-e-correzione) · [Blog e GitHub Pages](#6-blog-e-github-pages) · [Backup e assistenza](#7-backup-e-assistenza)
 
 ## 1. Installazione
 
@@ -29,6 +29,14 @@ In **Modifica tentativo → Contesto di confronto** puoi compilare revisione, pa
 La differenza è calcolata come valore della colonna meno riferimento, con tolleranza di 0,001 mm per il layer, 0,1 per velocità, temperature e infill nelle rispettive unità, un secondo per la durata e 0,01 g o unità di valuta per consumo e costo. Valute, metodi di rilevazione o ambiti incompatibili sono indicati nella cella. Per durata, consumo e costo, anche esito e materiale devono essere noti e coincidere. Il confronto descrive le differenze osservate. Stampanti, materiali e condizioni di stampa possono influire sul risultato.
 
 Apri **Nota di confronto** e salva il testo. L’app conserva una nota per modello, con le colonne visibili e il riferimento, anche dopo il riavvio. Per eliminare la nota, svuotala, salva e conferma. Eliminare un tentativo rimuove il suo collegamento e conserva il testo. Eliminare il modello rimuove anche la nota. Contesto e note sono inclusi nel backup.
+
+### Taccuino tecnico
+
+Apri un modello dall’archivio e scegli **Taccuino tecnico → Integra tentativi…**. Seleziona le revisioni da conservare. La scheda **Wiki** organizza i tentativi riusciti, i problemi e i confronti. In **Fonti** trovi le revisioni con osservazioni, dati di stampa e riferimenti ai metadati degli allegati. Dopo una modifica, integra la nuova revisione per renderla ricercabile. **Verifica fonti** aggiorna gli stati delle revisioni salvate, comprese quelle archiviate o rimosse.
+
+In **Chat**, scrivi una domanda, ad esempio «Quali durate sono riportate?», e premi **Cerca**. La ricerca locale mostra le evidenze attuali, distinguendo misure, stime e valori discordanti. Apri un riferimento per consultare i dati della revisione citata. Con un provider attivo in **Impostazioni → AI locale**, puoi usare **Chat locale…** per chiedere al modello di selezionare le evidenze pertinenti. Rivedi la richiesta e il modello prima di confermare. Un tentativo archiviato, rimosso o modificato dopo l’integrazione resta consultabile nella wiki storica e viene escluso dalle nuove risposte. Le domande sono indipendenti e rimangono nella finestra fino alla chiusura.
+
+In **Note** puoi aggiungere testo Markdown e collegare le revisioni che lo sostengono. **Esporta wiki…** crea una cartella Markdown con indice, pagine tematiche, note, fonti e registro. Il registro conserva date, operazioni e riferimenti. Il backup include il taccuino. Eliminare un tentativo conserva le revisioni già integrate. Eliminare il modello, dopo conferma, rimuove anche il suo taccuino.
 
 ## 3. Importazione
 
@@ -92,4 +100,4 @@ La cronologia mostra l’esito per commit. Usa **Aggiorna stato** quando una bui
 
 Usa il menu **Backup** per esportare un file `.filamentbackup` in una cartella privata. Per ripristinarlo, scegli **Ripristina da backup…**, controlla i conteggi e conferma la sostituzione. L'app salva una copia dell'archivio precedente prima di sostituirlo. Le copie di recupero `before-restore-*.filamentbackup` si trovano nella cartella dati dell'app, dentro **Library/Application Support/Filament Lab Review** nel container della tua installazione.
 
-I backup v4 includono dati, foto originali, allegati, correzioni, articoli e note di confronto. Puoi recuperare i backup v1, v2 e v3. Per tornare alla 0.3.1 usa un backup creato prima di aprire l’archivio con la 0.4.0. Prima di aggiornare, conserva un backup della versione precedente. Se un file è corrotto o non supportato, la verifica blocca il ripristino. Chiudi eventuali altre istanze se l'archivio risulta già aperto. Vedi il [modello di sicurezza](SECURITY_MODEL.md) e il [piano](PLAN.md).
+I backup v5 includono dati, foto originali, allegati, correzioni, articoli, note di confronto e taccuini tecnici. Puoi recuperare i backup dalla v1 alla v4. Per tornare alla 0.4.0 usa un backup v4 creato prima di aprire l’archivio con la 0.5.0. Prima di aggiornare, conserva un backup della versione precedente. Se un file è corrotto o non supportato, la verifica blocca il ripristino. Chiudi eventuali altre istanze se l'archivio risulta già aperto. Vedi il [modello di sicurezza](SECURITY_MODEL.md) e il [piano](PLAN.md).

@@ -1,8 +1,8 @@
 # Filament Lab · User guide
 
-A guide to Filament Lab 0.4.0 for archiving, importing, and writing about prints.
+A guide to Filament Lab 0.5.0 for archiving, importing, and writing about prints.
 
-[Installation](#1-installation) · [Archive](#2-archive) · [Comparison](#comparing-attempts) · [Import](#3-import) · [Article and PDF](#4-article-and-pdf) · [AI drafting and proofreading](#5-ai-drafting-and-proofreading) · [Blog and GitHub Pages](#6-blog-and-github-pages) · [Backup and help](#7-backup-and-help)
+[Installation](#1-installation) · [Archive](#2-archive) · [Comparison](#comparing-attempts) · [Technical notebook](#technical-notebook) · [Import](#3-import) · [Article and PDF](#4-article-and-pdf) · [AI drafting and proofreading](#5-ai-drafting-and-proofreading) · [Blog and GitHub Pages](#6-blog-and-github-pages) · [Backup and help](#7-backup-and-help)
 
 ## 1. Installation
 
@@ -29,6 +29,14 @@ In **Edit attempt → Comparison context**, enter a revision, part, plate, and p
 Differences are each column’s value minus the reference. Tolerances are 0.001 mm for layer height, 0.1 in the displayed units for speed, temperatures, and infill, one second for duration, and 0.01 g or currency units for filament usage and cost. Cells flag incompatible currencies, methods, or scopes. For duration, filament usage, and cost, the outcome and material also have to be known and match. The comparison describes the observed differences. Printers, materials, and print conditions can affect the outcome.
 
 Open **Comparison note** and save your text. The app keeps one note per model and remembers the visible attempts and reference across restarts. To delete the note, clear its text, save, and confirm. Deleting an attempt removes its link and keeps the text. Deleting the model also removes the note. Backups include the comparison context and notes.
+
+### Technical notebook
+
+Open a model in the archive and choose **Technical notebook → Add attempt sources…**. Select the revisions you want to keep. **Wiki** groups successful attempts, problems, and comparisons. **Sources** shows each revision’s observations, print settings, and attachment metadata references. After an edit, add the new revision to make it searchable. **Check sources** updates the status of saved revisions, including archived or removed attempts.
+
+In **Chat**, enter a question such as “What durations are recorded?” and choose **Search**. Offline search finds current evidence and distinguishes measurements, estimates, and differing values. Open a citation to inspect that revision. With an enabled provider under **Settings → Local AI**, use **Local chat…** to ask the model to select relevant evidence. Review the request and model before confirming. Revisions for archived, removed, or edited attempts remain available in the wiki history and are excluded from new answers. Questions are independent and stay in the window until it closes.
+
+In **Notes**, write Markdown and link to supporting revisions. **Export wiki…** creates a folder with the Markdown index, topic pages, notes, sources, and log. The log records dates, operations, and references. Backups include the notebook. Deleting an attempt preserves its previously added revisions. After confirmation, deleting a model also removes its notebook.
 
 ## 3. Import
 
@@ -92,4 +100,4 @@ The history shows status by commit. Use **Check status** for a pending build or 
 
 Use **Backup** to export a `.filamentbackup` file to a private folder. To restore it, choose **Restore from backup…**, review the counts, and confirm the replacement. The app saves a copy of the previous archive before replacing it. The recovery copies named `before-restore-*.filamentbackup` are in the app data folder at **Library/Application Support/Filament Lab Review** inside your installation’s container.
 
-Backup v4 includes records, original photos, attachments, corrections, articles, and comparison notes. Filament Lab can restore v1, v2, and v3 backups. To return to 0.3.1, use a backup made before you opened the archive with 0.4.0. If a file is corrupt or unsupported, validation prevents restore. If the archive is already open, close any other instance. See the [security model](SECURITY_MODEL.md) and [roadmap](PLAN.md).
+Backup v5 includes records, original photos, attachments, corrections, articles, comparison notes, and technical notebooks. Filament Lab can restore v1 through v4 backups. To return to 0.4.0, use a v4 backup made before you opened the archive with 0.5.0. If a file is corrupt or unsupported, validation prevents restore. If the archive is already open, close any other instance. See the [security model](SECURITY_MODEL.md) and [roadmap](PLAN.md).

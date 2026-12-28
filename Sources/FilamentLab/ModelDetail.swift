@@ -8,6 +8,7 @@ struct ModelDetail: View {
     let library: LibraryState
     let text: InterfaceText
     let compare: () -> Void
+    let openWiki: () -> Void
     let add: () -> Void
     let editModel: () -> Void
     let deleteModel: () -> Void
@@ -25,6 +26,9 @@ struct ModelDetail: View {
                     Spacer()
                     Button(action: compare) {
                         Label(text.comparison(.open), systemImage: "rectangle.split.3x1")
+                    }
+                    Button(action: openWiki) {
+                        Label(text.wiki(.title), systemImage: "book.closed")
                     }
                 }
                 LazyVStack(alignment: .leading, spacing: 0) {
@@ -179,6 +183,10 @@ private struct AttemptRow: View {
             let printer = deletion.attempt.printer.isEmpty ? text(.unknownPrinter) : deletion.attempt.printer
             Text(printer + " · " + text.printDate(deletion.attempt.date) + "\n\n" + text(.deleteAttemptMessage))
             if deletion.isInComparisonNote { Text(text.comparison(.detachNote)) }
+            if deletion.hasTechnicalSource {
+                Text(text.local("Le revisioni già integrate nella wiki restano consultabili come fonti rimosse.",
+                                "Revisions already added to the wiki remain available as removed sources."))
+            }
         }
         .padding(.vertical, 11)
     }

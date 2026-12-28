@@ -2,7 +2,7 @@
 
 ## Italiano
 
-Filament Lab 0.4.0 gestisce dati, foto, allegati e articoli in locale. L'AI è facoltativa.
+Filament Lab 0.5.0 gestisce dati, foto, allegati e articoli in locale. L'AI è facoltativa.
 
 [Archivio](#1-archivio) · [Foto e backup](#2-foto-e-backup) · [Rete e verifiche](#3-rete-e-verifiche) · [Edizioni pubbliche](#4-edizioni-pubbliche)
 
@@ -20,11 +20,15 @@ Il ripristino accetta una struttura versionata senza percorsi di estrazione, ver
 
 **Allegati.** Lo staging copia i byte selezionati a blocchi in una directory privata e calcola SHA-256. I lettori usano la copia. I file possono pesare fino a 256 MiB e il lotto fino a 1 GiB per 24 file, con un limite temporale per file. La possibilità di salvare è vincolata dal budget complessivo del backup. Per 3MF il lettore ZIP32 controlla le intestazioni, i percorsi, le dimensioni, il rapporto di espansione e il CRC. Le voci vengono decompresse in memoria a blocchi per la verifica, senza estrarle sul filesystem. Sono escluse voci cifrate, ZIP64, link e relazioni di modello esterne. I riferimenti a risorse esterne, i contenitori annidati e DTD o entità XML non vengono risolti. G-code e file sconosciuti sono trattati come dati inerti.
 
-Solo al salvataggio un originale viene promosso nella directory dell'archivio e collegato al tentativo. Byte identici condividono una copia fisica tra gli allegati. Il salvataggio fallito ritira le nuove copie. Riaprendo l'archivio, vengono rimossi gli staging residui e gli originali gestiti privi di riferimenti. Il backup v4 include originali, collegamenti, articoli e note di confronto. L’app accetta anche backup v1, v2 e v3. La migrazione locale aggiunge le note di confronto allo store che conserva già gli articoli. I link dell'editor e del PDF sono HTTP/HTTPS, senza credenziali incorporate. L'anteprima non carica risorse esterne.
+Solo al salvataggio un originale viene promosso nella directory dell'archivio e collegato al tentativo. Byte identici condividono una copia fisica tra gli allegati. Il salvataggio fallito ritira le nuove copie. Riaprendo l'archivio, vengono rimossi gli staging residui e gli originali gestiti privi di riferimenti. Il backup v5 include originali, collegamenti, articoli, note di confronto e taccuini tecnici. L’app accetta anche backup dalla v1 alla v4. La migrazione locale aggiunge i taccuini allo store esistente. I link dell'editor e del PDF sono HTTP/HTTPS, senza credenziali incorporate. L'anteprima non carica risorse esterne.
 
 Il precompilamento in Nuova stampa e Modifica tentativo usa valori univoci e unità riconosciute dei G-code e 3MF compatibili. Per la proposta della data si legge l’ultima modifica dal descrittore del file aperto in sola lettura. Il timestamp e la relativa provenienza restano nell’archivio privato e nei backup. Un avviso di variante 3MF consente la precompilazione dai dati di profilo validati separatamente. Le letture incomplete, danneggiate o malformate restano escluse. La provenienza del valore copiato si conserva nell'archivio e nel backup. Una sostituzione di un dato già inserito richiede una conferma distinta. Anteprima ed export PDF includono per default il solo articolo. I parametri di stampa del modulo vengono aggiunti soltanto se attivati e selezionati.
 
 Il confronto legge solo i tentativi dello stesso modello e carica le miniature per ID di foto e tentativo. Una nota per modello, con limite di 32.000 byte di testo, resta nell’archivio e nel backup. Il ripristino verifica che i riferimenti appartengano al modello della nota. Contesto e note di confronto restano fuori da richieste AI, PDF e blog.
+
+Il taccuino conserva nello store locale proiezioni immutabili dei tentativi scelte dall’utente, note curate e un registro append-only con date, operazioni e riferimenti. Le revisioni usano un’impronta SHA-256 per riconoscere cambiamenti. Fonti modificate, archiviate o eliminate restano leggibili nel taccuino storico e sono escluse dalla ricerca. Eliminare il modello elimina il taccuino insieme al resto del modello. Il formato di backup convalida i riferimenti e i limiti prima del ripristino. L’export Markdown usa nomi generati da ID e impronte e va trattato come contenuto privato.
+
+La chat richiede una revisione per ogni invio e usa solo il client locale su `127.0.0.1`, con le verifiche di residenza, cloud disattivato per Ollama e blocco dei redirect. Invia la domanda e un estratto limitato delle evidenze, comprensivo di note pertinenti quando entrano nel contesto. Usa ID per richiesta e convalida le citazioni, consegnando i dati registrati e segnalando le differenze tra fonti. I limiti iniziali sono 8.000 byte di richiesta dati, 20 evidenze candidate, 300 revisioni e 4 MiB per taccuino. Il registro esclude domande e risposte testuali. I taccuini restano esclusi dal blog, dall’AI editoriale e dalle richieste cloud.
 
 ### 3. Rete e verifiche
 
@@ -50,7 +54,7 @@ Le ricevute locali registrano destinazione, impronta, commit e stato separatamen
 
 ## English
 
-Filament Lab 0.4.0 stores archive records, photos, attachments, and articles locally. AI is optional.
+Filament Lab 0.5.0 stores archive records, photos, attachments, and articles locally. AI is optional.
 
 [Archive](#5-archive) · [Photos and backups](#6-photos-and-backups) · [Network and verification](#7-network-and-verification) · [Public editions](#8-public-editions)
 
@@ -68,11 +72,15 @@ Restore accepts a versioned structure with no extraction paths, verifies hashes 
 
 **Attachments.** Staging copies selected bytes in chunks into a private directory and computes SHA-256. Readers inspect that copy. The limit is 256 MiB per file and 1 GiB per batch of 24 files, with a per-file time limit. Saving is also constrained by the aggregate backup budget. For 3MF the ZIP32 reader checks headers, paths, sizes, expansion ratios, and CRCs. Entries are decompressed in chunks for verification without extracting them to the filesystem. Encrypted entries, ZIP64, links, and external model relationships are rejected. External resource references, nested archives, and XML DTDs or entities are not resolved. G-code and unknown files are inert data.
 
-Saving promotes an original into the archive and links it to an attempt. Identical bytes share one physical copy across attachments. Failed saves withdraw newly promoted copies. On reopening, residual staging files and unreferenced managed originals are removed. Backup v4 includes originals, links, articles, and comparison notes. The app also accepts v1, v2, and v3 backups. The local migration adds comparison notes to the store that already holds articles. Editor and PDF links use HTTP/HTTPS without embedded credentials. Preview does not load external resources.
+Saving promotes an original into the archive and links it to an attempt. Identical bytes share one physical copy across attachments. Failed saves withdraw newly promoted copies. On reopening, residual staging files and unreferenced managed originals are removed. Backup v5 includes originals, links, articles, comparison notes, and technical notebooks. The app also accepts v1 through v4 backups. The local migration adds notebooks to the existing store. Editor and PDF links use HTTP/HTTPS without embedded credentials. Preview does not load external resources.
 
 Prefilling in New print and Edit attempt uses unambiguous values and known units from compatible G-code and 3MF files. The suggested date comes from the last modification time of the file opened via its read-only descriptor. The timestamp and its provenance stay in the private archive and backups. A 3MF variant warning still permits prefilling from independently validated profile settings. Incomplete, damaged, or malformed reads are excluded. The archive and backup retain the provenance of each copied value. Replacing an entered setting requires separate confirmation. Preview and PDF export default to article content. Print settings from the form are included only after they are enabled and selected.
 
 Comparison reads only attempts for the same model and loads thumbnails by photo and attempt ID. One note per model, with a 32,000-byte text limit, stays in the archive and backup. Restore checks that all references belong to the note’s model. Comparison context and notes are excluded from AI requests, PDFs, and the blog.
+
+The notebook stores user-selected immutable attempt snapshots, curated notes, and an append-only log of dates, operations, and references in the local archive. Revisions use a SHA-256 fingerprint to detect changes. Edited, archived, or deleted sources remain readable in notebook history and are excluded from search. Deleting the model deletes its notebook as part of the same operation. The backup validates references and limits before restoring. Markdown exports use filenames derived from IDs and fingerprints and should be treated as private content.
+
+The chat requires review for every submission and uses only the local client on `127.0.0.1`, with resident-model checks, cloud disabled for Ollama, and no redirects. It sends the question and a bounded evidence excerpt, including pertinent notes when they fit the context. It uses per-request IDs and validates citations, showing stored values and flagging differences between sources. Initial limits are 8,000 bytes for the data payload, 20 candidate facts, 300 revisions, and 4 MiB per notebook. The log excludes question and answer text. Notebooks are excluded from the blog, editorial AI, and cloud requests.
 
 ### 7. Network and verification
 

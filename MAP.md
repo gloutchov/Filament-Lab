@@ -2,23 +2,23 @@
 
 ## Italiano
 
-Mappa di Filament Lab 0.4.0.
+Mappa di Filament Lab 0.5.0.
 
 ```text
 Filament-Lab/
 |-- Package.swift              # Target SwiftPM, Swift 6, macOS 14
 |-- Sources/
-|   |-- FilamentLabCore/       # Modelli, tentativi, precompilamento, confronto, proiezione PDF e configurazione
+|   |-- FilamentLabCore/       # Modelli, tentativi, precompilamento, confronto, fonti e ricerca della wiki, proiezione PDF e configurazione
 |   |-- FilamentLabImport/     # Staging e lettori di formato con limiti
-|   |-- FilamentLabStorage/    # SwiftData, migrazione, eliminazione, originali, articoli, note di confronto e backup
+|   |-- FilamentLabStorage/    # SwiftData, migrazione, eliminazione, originali, articoli, note di confronto, taccuini e backup
 |   |-- FilamentLabDocument/   # Editor AppKit, layout testo/foto, correzione e PDF
 |   |-- FilamentLabPublishing/ # Proiezione pubblica, BlogStaging, BlogExport, immagini e PagesPublisher
 |   |-- FilamentLabAI/         # Richieste testuali, client AI e cataloghi
-|   `-- FilamentLab/           # App SwiftUI, vista confronto, modali, contenuto PDF, impostazioni AI, localizzazione, Keychain e risorse
-|-- Tests/FilamentLabTests/    # Test sintetici per dominio, confronto e corpus, storage, backup, PDF, contratti AI, Blog e simulazioni Pages
+|   `-- FilamentLab/           # App SwiftUI, vista confronto, taccuino ed export Markdown, modali, contenuto PDF, impostazioni AI, localizzazione, Keychain e risorse
+|-- Tests/FilamentLabTests/    # Test sintetici per dominio, confronto, wiki e citazioni, storage, backup, PDF, contratti AI, Blog e simulazioni Pages
 |-- docs/                     # Landing bilingue e asset sintetici
 |   |-- CNAME                 # Dominio della landing su GitHub Pages
-|   |-- index.html           # Presentazione, funzionalità, AI Inside e Privacy First
+|   |-- index.html           # Presentazione, novità, funzionalità, AI Inside e Privacy First
 |   |-- site.js, styles.css   # Lingua, tema, navigazione e layout responsive
 |   `-- assets/               # Schermate IT/EN con dati sintetici, esempi del blog e favicon
 |-- config/                   # Template Info.plist ed entitlements App Sandbox
@@ -44,23 +44,23 @@ Filament-Lab/
 
 ## English
 
-Repository map for Filament Lab 0.4.0.
+Repository map for Filament Lab 0.5.0.
 
 ```text
 Filament-Lab/
 |-- Package.swift              # SwiftPM targets, Swift 6, macOS 14
 |-- Sources/
-|   |-- FilamentLabCore/       # Models, attempts, prefilling, comparison, PDF projection, and configuration
+|   |-- FilamentLabCore/       # Models, attempts, prefilling, comparison, wiki sources and retrieval, PDF projection, and configuration
 |   |-- FilamentLabImport/     # Staging and bounded format readers
-|   |-- FilamentLabStorage/    # SwiftData, migration, deletion, originals, articles, comparison notes, and backup
+|   |-- FilamentLabStorage/    # SwiftData, migration, deletion, originals, articles, comparison notes, notebooks, and backup
 |   |-- FilamentLabDocument/   # AppKit editor, text/photo layout, proofreading, and PDF
 |   |-- FilamentLabPublishing/ # Public projection, BlogStaging, BlogExport, images, and PagesPublisher
 |   |-- FilamentLabAI/         # Text requests, AI clients, and catalogs
-|   `-- FilamentLab/           # SwiftUI app, comparison view, sheets, PDF content, AI settings, localization, Keychain, resources
-|-- Tests/FilamentLabTests/    # Synthetic domain, comparison and corpus, storage, backup, PDF, AI contracts, Blog, and simulated Pages
+|   `-- FilamentLab/           # SwiftUI app, comparison, notebook and Markdown export, sheets, PDF content, AI settings, localization, Keychain, resources
+|-- Tests/FilamentLabTests/    # Synthetic domain, comparison, wiki and citations, storage, backup, PDF, AI contracts, Blog, and simulated Pages
 |-- docs/                     # Bilingual landing page and synthetic assets
 |   |-- CNAME                 # Landing domain on GitHub Pages
-|   |-- index.html           # Introduction, features, AI Inside, and Privacy First
+|   |-- index.html           # Introduction, what’s new, features, AI Inside, and Privacy First
 |   |-- site.js, styles.css   # Language, theme, navigation, and responsive layout
 |   `-- assets/               # IT/EN screenshots with sample data, blog examples, and favicons
 |-- config/                   # Info.plist template and App Sandbox entitlements

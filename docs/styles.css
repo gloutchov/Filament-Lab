@@ -173,8 +173,8 @@ figure img { width: 100%; height: auto; display: block; border-radius: .44rem; }
   box-shadow: .2rem 1.1rem 2rem var(--shadow);
 }
 figcaption { margin-top: .8rem; color: var(--secondary); font-size: .84rem; }
-.features p, .ai p, .privacy p { margin: .72rem 0 0; max-width: 55ch; color: var(--secondary); }
-.feature-pair, .feature-publishing, .sample, .ai, .privacy {
+.features p, .ai p, .privacy p, .news p { margin: .72rem 0 0; max-width: 55ch; color: var(--secondary); }
+.feature-pair, .feature-publishing, .sample, .ai, .privacy, .news {
   display: grid;
   align-items: start;
   gap: clamp(1.15rem, 5vw, 4.5rem);
@@ -184,6 +184,9 @@ figcaption { margin-top: .8rem; color: var(--secondary); font-size: .84rem; }
 .feature-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .feature-publishing { grid-template-columns: minmax(0, .72fr) minmax(0, 1.32fr); align-items: center; }
 .feature-publishing figure { padding: clamp(.55rem, 1.6vw, 1.5rem); background: var(--surface); border-radius: .5rem; }
+.news { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: center; }
+.news h3 { margin: .75rem 0 0; font-size: clamp(1.05rem, 1.5vw, 1.3rem); }
+.news img { border: 1px solid var(--rule); border-radius: .55rem; }
 .sample {
   grid-template-columns: minmax(0, .82fr) minmax(0, 1.12fr);
   align-items: center;
@@ -213,10 +216,10 @@ footer {
 }
 @media (max-width: 760px) {
   .masthead { grid-template-columns: minmax(0, 1fr) auto; gap: .24rem .55rem; padding-block: .5rem .2rem; }
-  .sections { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; gap: .55rem; }
+  .sections { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; gap: .35rem; }
   .sections a { min-height: 2.4rem; font-size: clamp(.73rem, 2.6vw, .88rem); }
   .preferences { grid-column: 2; grid-row: 1; }
-  .feature-pair, .feature-publishing, .sample, .ai, .privacy, .hero { grid-template-columns: minmax(0, 1fr); }
+  .feature-pair, .feature-publishing, .sample, .ai, .privacy, .hero, .news { grid-template-columns: minmax(0, 1fr); }
   h1 { font-size: clamp(2.9rem, 9.5vw, 4.85rem); }
   .hero-image { max-width: 39rem; }
   .hero-image img { transform: perspective(1050px) rotateY(-3deg) rotateX(1deg); }
