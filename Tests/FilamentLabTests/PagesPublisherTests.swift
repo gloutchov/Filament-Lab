@@ -133,6 +133,102 @@ struct PagesPublisherTests {
         #expect(await fixture.writes.isEmpty)
     }
 
+    @Test(arguments: [PagesDestination.Folder.docs, .root])
+    func replacesAnEditionAfterGitHubAddsCustomDomain(_ folder: PagesDestination.Folder) async throws {
+        let fixture = GitHubFixture(folder: folder)
+        let publisher = try makePublisher(fixture, folder: folder)
+        let original = try makeEdition(files: ["index.html": Data("Test article".utf8),
+                                               "post-001.html": Data("Old article".utf8)])
+        let first = try await publisher.prepare(original, history: [])
+        var prior = try await publisher.publish(original, plan: first) { _ in }
+        prior.status = .published
+        let domain = Data("Blog.Example.org\r\n".utf8)
+        await fixture.editPagesSource(domain: "blog.example.org", cname: domain)
+        let replacement = try makeEdition(files: ["index.html": Data("New edition".utf8),
+                                                  "post-002.html": Data("New article".utf8)])
+        let before = await fixture.writes
+        let plan = try await publisher.prepare(replacement, history: [prior])
+        #expect(prior.website != plan.website && plan.website.absoluteString == "https://blog.example.org/")
+        #expect(await fixture.writes == before)
+        #expect(plan.preservesCustomDomain)
+        #expect(plan.resourceCount == replacement.files.count + 1)
+        #expect(plan.byteCount == replacement.byteCount + domain.count)
+        #expect(plan.uploadBytes == replacement.byteCount)
+        let submitted = try await publisher.publish(replacement, plan: plan) { _ in }
+        #expect(submitted.status == .submitted)
+        let remote = await fixture.treeBlobIDs
+        #expect(remote["CNAME"] == gitID(domain))
+        #expect(remote["post-001.html"] == nil)
+        #expect(remote["post-002.html"] == gitID(Data("New article".utf8)))
+        #expect(!(await fixture.uploads).contains(domain))
+        #expect(await fixture.nonForce)
+        if folder == .docs { #expect(await fixture.preservedRoot) }
+    }
+
+    @Test func preservesOnlyTheVerifiedDomainAndStillRejectsOtherEdits() async throws {
+        let fixture = GitHubFixture()
+        let publisher = try makePublisher(fixture)
+        let edition = try makeEdition()
+        let initial = try await publisher.prepare(edition, history: [])
+        let receipt = try await publisher.publish(edition, plan: initial) { _ in }
+        let before = await fixture.writes
+        let good = Data("blog.example.org\n".utf8)
+
+        await fixture.editPagesSource(domain: "blog.example.org", cname: good, extra: "unrelated.txt")
+        await #expect(throws: BlogError.unmanagedFiles) { try await publisher.prepare(edition, history: [receipt]) }
+        await fixture.editPagesSource(domain: "blog.example.org", cname: good, extra: "index.html")
+        await #expect(throws: BlogError.unmanagedFiles) { try await publisher.prepare(edition, history: [receipt]) }
+        await fixture.editPagesSource(domain: "blog.example.org", cname: good)
+        await #expect(throws: BlogError.unmanagedFiles) { try await publisher.prepare(edition, history: []) }
+        #expect(await fixture.writes == before)
+    }
+
+    @Test func rejectsAnUnverifiedOrMissingCustomDomainFile() async throws {
+        let fixture = GitHubFixture()
+        let publisher = try makePublisher(fixture)
+        let edition = try makeEdition()
+        let good = Data("blog.example.org\n".utf8)
+
+        await fixture.editPagesSource(domain: "blog.example.org", cname: nil)
+        await #expect(throws: BlogError.customDomainFile) { try await publisher.prepare(edition, history: []) }
+        await fixture.editPagesSource(domain: nil, cname: good)
+        await #expect(throws: BlogError.customDomainFile) { try await publisher.prepare(edition, history: []) }
+        await fixture.editPagesSource(domain: "other.example.org", cname: good)
+        await #expect(throws: BlogError.customDomainFile) { try await publisher.prepare(edition, history: []) }
+        await fixture.editPagesSource(domain: "blog.example.org", cname: good, cnameMode: "120000")
+        await #expect(throws: BlogError.customDomainFile) { try await publisher.prepare(edition, history: []) }
+        await fixture.editPagesSource(domain: "blog.example.org", cname: Data("blog.example.org\n\n".utf8))
+        await #expect(throws: BlogError.customDomainFile) { try await publisher.prepare(edition, history: []) }
+        #expect(await fixture.writes.isEmpty)
+    }
+
+    @Test func permitsFirstEditionWithConfiguredDomainAndRechecksSettingsBeforeUpload() async throws {
+        let fixture = GitHubFixture()
+        let publisher = try makePublisher(fixture)
+        let edition = try makeEdition()
+        await fixture.editPagesSource(domain: "blog.example.org", cname: Data("blog.example.org".utf8))
+        let plan = try await publisher.prepare(edition, history: [])
+        #expect(plan.preservesCustomDomain)
+        await fixture.changeConfiguredDomain("different.example.org")
+        await #expect(throws: BlogError.destinationChanged) {
+            try await publisher.publish(edition, plan: plan) { _ in }
+        }
+        #expect(await fixture.writes.isEmpty)
+    }
+
+    @Test func permitsADomainRemovalWithNoOtherTreeChanges() async throws {
+        let fixture = GitHubFixture()
+        let publisher = try makePublisher(fixture)
+        let edition = try makeEdition()
+        await fixture.editPagesSource(domain: "blog.example.org", cname: Data("blog.example.org\n".utf8))
+        let first = try await publisher.prepare(edition, history: [])
+        let receipt = try await publisher.publish(edition, plan: first) { _ in }
+        await fixture.editPagesSource(domain: nil, cname: nil)
+        let second = try await publisher.prepare(edition, history: [receipt])
+        #expect(!second.preservesCustomDomain && second.website != receipt.website)
+        #expect(second.uploadBytes == 0)
+    }
+
     @Test func branchMovementAndAuthorizationFailuresPreserveRemoteState() async throws {
         let fixture = GitHubFixture()
         let publisher = try makePublisher(fixture)
@@ -226,9 +322,9 @@ struct PagesPublisherTests {
         #expect(await log.states.isEmpty)
     }
 
-    private func makePublisher(_ fixture: GitHubFixture) throws -> PagesPublisher {
+    private func makePublisher(_ fixture: GitHubFixture, folder: PagesDestination.Folder = .docs) throws -> PagesPublisher {
         let destination = try PagesDestination(owner: "synthetic-owner", repository: "sample-project",
-                                               branch: "site/review", folder: .docs)
+                                               branch: "site/review", folder: folder)
         return PagesPublisher(destination: destination, token: "fixture-token", seconds: 5, transport: { try await fixture.send($0) })
     }
 
@@ -262,8 +358,16 @@ actor GitHubFixture {
     private let commit = String(repeating: "5", count: 40)
     private let placeholderTree = String(repeating: "6", count: 40)
     private let unknownTree = String(repeating: "7", count: 40)
+    private let editedTree = String(repeating: "8", count: 40)
+    private let editedCommit = String(repeating: "9", count: 40)
+    private let editedRoot = String(repeating: "a", count: 40)
+    private let folder: PagesDestination.Folder
     private var current: String?
     private var managedFiles: [[String: Any]] = []
+    private var editedFiles: [[String: Any]] = []
+    private var configuredDomain: String?
+    private var domainBytes: Data?
+    private var website = "https://sandbox.example.org/sample-project/"
     var treeBlobIDs: [String: String] {
         Dictionary(uniqueKeysWithValues: managedFiles.compactMap { file in
             guard let path = file["path"] as? String, let sha = file["sha"] as? String else { return nil }
@@ -282,6 +386,27 @@ actor GitHubFixture {
     private(set) var uploads: [Data] = []
     private(set) var nonForce = false
     private(set) var preservedRoot = false
+
+    init(folder: PagesDestination.Folder = .docs) {
+        self.folder = folder
+    }
+
+    func editPagesSource(domain: String?, cname: Data?, cnameMode: String = "100644", extra: String? = nil) {
+        configuredDomain = domain
+        website = domain.map { "https://\($0)/" } ?? "https://sandbox.example.org/sample-project/"
+        domainBytes = cname
+        editedFiles = managedFiles.filter { $0["path"] as? String != "CNAME" }
+        if let cname {
+            editedFiles.append(file("CNAME", bytes: cname, mode: cnameMode))
+        }
+        if let extra {
+            editedFiles.removeAll { $0["path"] as? String == extra }
+            editedFiles.append(file(extra, bytes: Data("External edit".utf8)))
+        }
+        current = editedCommit
+    }
+
+    func changeConfiguredDomain(_ domain: String) { configuredDomain = domain }
 
     func setUnknownDocs(_ enabled: Bool) { unknownDocs = enabled }
     func setPlaceholders(_ names: [String], size: Int = 0, mode: String = "100644") {
@@ -305,18 +430,23 @@ actor GitHubFixture {
         if let denied, denied.method == method, denied.path == path { return (denied.status, Data()) }
         switch (method, path) {
         case ("GET", "/pages"):
-            return try json(["html_url": "https://sandbox.example.org/sample-project/",
-                             "build_type": "legacy", "source": ["branch": "site/review", "path": "/docs"]])
+            var pages: [String: Any] = ["html_url": website, "build_type": "legacy",
+                                        "source": ["branch": "site/review", "path": folder.rawValue]]
+            pages["cname"] = configuredDomain
+            return try json(pages)
         case ("GET", "/git/ref/heads/site/review"):
             return try reference(current ?? base)
         case ("GET", "/git/commits/" + base):
             return try json(["tree": ["sha": root]])
         case ("GET", "/git/commits/" + commit):
-            return try json(["tree": ["sha": nextRoot]])
+            return try json(["tree": ["sha": folder == .docs ? nextRoot : site]])
+        case ("GET", "/git/commits/" + editedCommit):
+            return try json(["tree": ["sha": folder == .docs ? editedRoot : editedTree]])
         case ("GET", "/git/trees/" + root):
             let entries = if unknownDocs { [entry("docs", id: unknownTree)] }
                 else if !placeholders.isEmpty { [entry("docs", id: placeholderTree)] }
-                else { [entry("other", id: base)] }
+                else if folder == .docs { [entry("other", id: base)] }
+                else { [] }
             return try json(["tree": entries, "truncated": false])
         case ("GET", "/git/trees/" + unknownTree):
             return try json(["tree": [entry("outside", id: base)], "truncated": false])
@@ -329,6 +459,16 @@ actor GitHubFixture {
             return try json(["tree": [entry("docs", id: site)], "truncated": false])
         case ("GET", "/git/trees/" + site):
             return try json(["tree": managedFiles, "truncated": false])
+        case ("GET", "/git/trees/" + editedRoot):
+            return try json(["tree": [entry("docs", id: editedTree), entry("other", id: base)], "truncated": false])
+        case ("GET", "/git/trees/" + editedTree):
+            return try json(["tree": editedFiles, "truncated": false])
+        case ("GET", let blobPath) where blobPath.hasPrefix("/git/blobs/"):
+            let bytes = try #require(domainBytes)
+            let sha = gitID(bytes)
+            #expect(blobPath == "/git/blobs/" + sha)
+            return try json(["sha": sha, "size": bytes.count, "encoding": "base64",
+                             "content": bytes.base64EncodedString() + "\n"])
         case ("POST", "/git/blobs"):
             let object = try body(request)
             let encoded = try #require(object["content"] as? String)
@@ -338,12 +478,14 @@ actor GitHubFixture {
         case ("POST", "/git/trees"):
             let object = try body(request)
             if let parent = object["base_tree"] as? String {
-                preservedRoot = parent == root
+                preservedRoot = parent == (current == editedCommit ? editedRoot : root)
                 return try json(["sha": nextRoot], code: 201)
             }
             managedFiles = try #require(object["tree"] as? [[String: Any]]).map { entry in
                 var stored = entry
-                stored["size"] = uploads.first { gitID($0) == entry["sha"] as? String }?.count
+                let sha = entry["sha"] as? String
+                let candidates = uploads + [domainBytes].compactMap { $0 }
+                stored["size"] = candidates.first { gitID($0) == sha }?.count
                 return stored
             }
             return try json(["sha": site], code: 201)
@@ -372,6 +514,10 @@ actor GitHubFixture {
 
     private func entry(_ path: String, id: String) -> [String: String] {
         ["path": path, "sha": id, "type": "tree", "mode": "040000"]
+    }
+
+    private func file(_ path: String, bytes: Data, mode: String = "100644") -> [String: Any] {
+        ["path": path, "sha": gitID(bytes), "type": "blob", "mode": mode, "size": bytes.count]
     }
 
     private func json(_ data: Any, code: Int = 200) throws -> (Int, Data) {

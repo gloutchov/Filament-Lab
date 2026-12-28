@@ -17,6 +17,12 @@ struct GitHubPagesAPI: Sendable {
         let source: Source?
         let html_url: String?
         let build_type: String?
+        let cname: String?
+    }
+
+    struct SiteIdentity: Equatable, Sendable {
+        let website: URL
+        let customDomain: String?
     }
 
     struct Reference: Decodable {
@@ -32,7 +38,7 @@ struct GitHubPagesAPI: Sendable {
         let tree: [Entry]
     }
 
-    struct Entry: Codable {
+    struct Entry: Codable, Hashable, Sendable {
         let path: String
         let mode: String
         let type: String
@@ -53,13 +59,13 @@ struct GitHubPagesAPI: Sendable {
         let commit: String
     }
 
-    func site() async throws -> URL {
+    func site() async throws -> SiteIdentity {
         let site: Site = try await request("/pages", operation: .readSite)
         guard site.build_type != "workflow", site.source?.branch == destination.branch,
               site.source?.path == destination.folder.rawValue,
               let raw = site.html_url, let website = URL(string: raw), Self.validWebsite(website)
         else { throw BlogError.destinationChanged }
-        return website
+        return SiteIdentity(website: website, customDomain: site.cname?.lowercased())
     }
 
     static func validWebsite(_ url: URL) -> Bool {
@@ -88,6 +94,26 @@ struct GitHubPagesAPI: Sendable {
         let hash: Hash = try await request("/git/blobs", operation: .uploadEdition, method: "POST",
                                           body: Payload(content: data.base64EncodedString()))
         return try Self.sha(hash.sha)
+    }
+
+    func customDomainFile(_ entry: Entry) async throws -> String {
+        struct Blob: Decodable {
+            let sha: String
+            let size: Int
+            let encoding: String
+            let content: String
+        }
+        let id = try Self.sha(entry.sha)
+        let blob: Blob = try await request("/git/blobs/" + id, operation: .readRepository)
+        let encoded = blob.content.replacingOccurrences(of: "\n", with: "").replacingOccurrences(of: "\r", with: "")
+        guard blob.sha == id, blob.size == entry.size, blob.encoding == "base64",
+              let data = Data(base64Encoded: encoded),
+              data.count == blob.size, let line = String(data: data, encoding: .utf8)
+        else { throw BlogError.customDomainFile }
+        let domain = line.trimmingCharacters(in: .newlines).lowercased()
+        guard line.lowercased() == domain || line.lowercased() == domain + "\n" ||
+            line.lowercased() == domain + "\r\n" else { throw BlogError.customDomainFile }
+        return domain
     }
 
     func tree(entries: [Entry], basedOn base: String? = nil) async throws -> String {

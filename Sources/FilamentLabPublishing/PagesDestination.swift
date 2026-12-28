@@ -103,7 +103,10 @@ package struct PagesDestination: Codable, Equatable, Sendable {
 
 package struct PagesPlan: Equatable, Sendable {
     package let destination: PagesDestination
-    package let website: URL
+    package var website: URL { site.website }
+    package var preservesCustomDomain: Bool { domainFile != nil }
+    let site: GitHubPagesAPI.SiteIdentity
+    let domainFile: GitHubPagesAPI.Entry?
     package let fingerprint: String
     let base: String
     package let articleCount: Int

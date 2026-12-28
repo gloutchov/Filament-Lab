@@ -10,6 +10,7 @@ package enum PagesOperation: Equatable, Sendable {
 package enum BlogError: Error, Equatable {
     case empty, tooLarge, photo, privateText, stale, invalidDestination, destinationChanged
     case unmanagedFiles, authorization, service, network, diskSpace, workspace, exportExists, invalidExportName, invalidTitle
+    case customDomainFile
     case pagesLimit(PagesSizeLimit), rateLimited
     case pagesAccess(PagesOperation, status: Int)
 }

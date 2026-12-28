@@ -150,9 +150,11 @@ extension InterfaceText {
         let files = plan.resourceCount.formatted(.number.locale(locale))
         let total = plan.byteCount.formatted(.byteCount(style: .file).locale(locale))
         let upload = plan.uploadBytes.formatted(.byteCount(style: .file).locale(locale))
-        return language.usesItalian
+        let counts = language.usesItalian
             ? "Articoli \(articles) · File \(files) · Dimensione \(total) · Contenuto da inviare \(upload)"
             : "Articles \(articles) · Files \(files) · Size \(total) · Content to upload \(upload)"
+        guard plan.preservesCustomDomain else { return counts }
+        return counts + "\n" + local("Il dominio personalizzato sarà mantenuto.", "The custom domain will be kept.")
     }
 
     func blogError(_ error: Error) -> String {
@@ -184,8 +186,10 @@ extension InterfaceText {
                                    "Check the owner, repository, branch, and Pages folder.")
         case .destinationChanged: ("La sorgente Pages o il branch è cambiato. Controlla la destinazione e riprova.",
                                    "The Pages source or branch changed. Check the destination and try again.")
-        case .unmanagedFiles: ("La cartella contiene file fuori dalla cronologia di Filament Lab. Scegli una sorgente vuota dedicata.",
-                               "The folder contains files outside Filament Lab history. Choose an empty dedicated source.")
+        case .unmanagedFiles: ("La sorgente contiene modifiche fuori dalla cronologia di Filament Lab. Verifica e conserva quei file prima di scegliere una sorgente dedicata.",
+                               "The source contains changes outside Filament Lab history. Check and preserve those files before choosing a dedicated source.")
+        case .customDomainFile: ("Il file CNAME deve corrispondere al dominio personalizzato in GitHub → Settings → Pages. Controlla la sorgente di pubblicazione e ripeti la verifica.",
+                                 "The CNAME file must match the custom domain in GitHub → Settings → Pages. Check the publishing source and verify again.")
         case .authorization: ("Controlla il token salvato in Impostazioni → GitHub Pages.",
                               "Check the token saved under Settings → GitHub Pages.")
         case let .pagesAccess(operation, status): pagesAccessError(operation, status: status)
