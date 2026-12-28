@@ -43,6 +43,8 @@ xcuserdata/
 
 # Asset della landing generati con contenuti sintetici
 !/docs/assets/favicon.png
+!/docs/assets/archive-it.png
+!/docs/assets/archive-en.png
 !/docs/assets/blog-workspace.jpg
 !/docs/assets/exported-edition.jpg
 

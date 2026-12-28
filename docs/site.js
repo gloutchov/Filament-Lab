@@ -2,68 +2,81 @@
 
 const translations = {
   it: {
+    skip: "Vai al contenuto",
+    sections: "Sezioni della pagina",
     title: "Un diario per le tue stampe 3D.",
-    platform: "macOS · Apple Silicon",
     lead: "Raccogli modelli, parametri e foto. Racconta come hai stampato, esporta un PDF o pubblica un’edizione del tuo diario.",
-    download: "Download su GitHub ↗",
-    manual: "Manuale utente ↗",
-    availability: "Review 0.3.0 · I pacchetti saranno disponibili su GitHub alla prima release.",
-    workspaceCaption: "Il Blog con articoli sintetici selezionati per l’anteprima.",
+    download: "Download ultima release",
+    archivePreview: "La finestra principale di Filament Lab con l’archivio dei modelli e i dettagli della stampa selezionata",
+    archiveCaption: "L’archivio delle stampe con dati dimostrativi.",
     archive: "Archivia ogni tentativo",
     archiveBody: "Tieni traccia delle stampe, anche di quelle fallite. Allega foto e leggi i parametri disponibili nei file G-code e 3MF compatibili.",
     write: "Scrivi con le foto",
     writeBody: "Conserva un articolo per tentativo, aggiungi didascalie ed esporta un PDF con i parametri che scegli.",
     share: "Pubblica un’edizione",
-    shareBody: "Controlla l’anteprima, esporta un sito statico offline o pubblicalo su una destinazione GitHub Pages che configuri tu.",
+    shareBody: "Racconta il motivo per cui hai scelto quel soggetto, aggiungi i dati di stampa, esporta un sito statico offline o pubblicalo su una destinazione GitHub Pages che configuri tu",
     edition: "Dall’articolo al diario di stampa",
-    editionBody: "La home mette in evidenza il post più recente e mostra gli estratti. Apri un post per leggere l’articolo completo e vedere foto e parametri scelti.",
+    editionBody: "Crea un Blog documentale delle tue stampe, come fosse un diario. La home mette in evidenza il post più recente e mostra gli estratti dei vari articoli.",
     editionCaption: "Un’edizione esportata e aperta da disco.",
+    workspaceCaption: "Il Blog con articoli dimostrativi selezionati per l’anteprima.",
     workspace: "Il Blog con articoli selezionati e l’anteprima dell’edizione accanto",
     export: "Home statica del blog con post in evidenza, anteprime fotografiche e contatore",
+    aiBody: "Genera una bozza testuale sulla tua stampa oppure correggi grammatica e stile di un passaggio o dell’intero articolo. Rivedi le correzioni prima di applicarle.",
+    localAI: "Sul tuo Mac",
+    cloudAI: "Cloud",
+    privacyLocal: "L’archivio, i file originali e gli articoli restano sul tuo Mac.",
+    privacyAI: "Se usi un provider AI remoto, rivedi il testo e la destinazione prima di approvare ogni condivisione. La revisione della richiesta è attiva di default e l’invio richiede un’azione esplicita.",
+    privacyBlog: "Prima di pubblicare il blog su GitHub Pages, controlla l’anteprima dell’edizione e conferma i contenuti che vuoi rendere pubblici.",
     preferences: "Preferenze",
     features: "Funzionalità",
-    home: "Homepage personale",
+    personalHome: "Homepage personale",
     source: "Codice sorgente ↗",
     language: "Switch to English",
     light: "Passa al tema chiaro",
-    dark: "Passa al tema scuro",
-    manualFile: "ISTRUZIONI.md"
+    dark: "Passa al tema scuro"
   },
   en: {
+    skip: "Skip to content",
+    sections: "Page sections",
     title: "A journal for your 3D prints.",
-    platform: "macOS · Apple Silicon",
     lead: "Keep your models, print settings and photos together. Write about the process, export a PDF or publish an edition of your print journal.",
-    download: "Downloads on GitHub ↗",
-    manual: "User guide ↗",
-    availability: "Review 0.3.0 · Packages become available on GitHub with the first release.",
-    workspaceCaption: "The Blog workspace with synthetic articles selected for preview.",
+    download: "Download the latest release",
+    archivePreview: "The main Filament Lab window with the model archive and selected print details",
+    archiveCaption: "The print archive with sample data.",
     archive: "Archive each attempt",
     archiveBody: "Record what you printed, including failed attempts. Attach photos and read available settings from compatible G-code and 3MF files.",
     write: "Write with photos",
     writeBody: "Keep an article for each attempt, add captions and export a PDF with the print fields you choose.",
     share: "Publish an edition",
-    shareBody: "Preview your articles, export a static site offline or publish it to a GitHub Pages destination you configure.",
+    shareBody: "Explain why you chose the subject, add your print settings, then export a static site offline or publish it to a GitHub Pages destination you configure.",
     edition: "From article to print journal",
-    editionBody: "The homepage highlights the newest post and shows excerpts. Open a post for the full article, photos, and any selected print settings.",
+    editionBody: "Build a blog that documents your prints like a journal. The homepage features the latest post and shows excerpts from the articles.",
     editionCaption: "An exported edition opened from disk.",
+    workspaceCaption: "The Blog workspace with sample articles selected for preview.",
     workspace: "The Blog workspace with articles selected and the edition preview beside them",
     export: "Static blog homepage with a featured post, photo previews, and a post count",
+    aiBody: "Generate a text draft about your print or polish the grammar and style of a passage or the entire article. Review the suggested changes before applying them.",
+    localAI: "On your Mac",
+    cloudAI: "Cloud",
+    privacyLocal: "Your archive, original files and articles stay on your Mac.",
+    privacyAI: "If you use a remote AI provider, review the text and its destination before approving each request. Request review is enabled by default, and sending takes an explicit action.",
+    privacyBlog: "Before publishing your blog to GitHub Pages, review the edition preview and confirm what you want to make public.",
     preferences: "Preferences",
     features: "Features",
-    home: "Personal homepage",
+    personalHome: "Personal homepage",
     source: "Source code ↗",
     language: "Passa all’italiano",
     light: "Switch to light theme",
-    dark: "Switch to dark theme",
-    manualFile: "INSTRUCTIONS.md"
+    dark: "Switch to dark theme"
   }
 };
 
 const root = document.documentElement;
+const archivePreview = document.querySelector("#archive-preview");
 const languageButton = document.querySelector("#language");
 const themeButton = document.querySelector("#theme");
+const manuals = document.querySelector(".manuals");
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
-const manualBase = "https://github.com/gloutchov/Filament-Lab/blob/main/";
 
 function read(key) {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -79,8 +92,12 @@ let language = storedLanguage === "it" || storedLanguage === "en" ? storedLangua
   : (/^it(?:-|$)/i.test(navigator.language) ? "it" : "en");
 let theme = storedTheme === "light" || storedTheme === "dark" ? storedTheme : null;
 
+function isDark() {
+  return theme === "dark" || (theme === null && systemTheme.matches);
+}
+
 function updateAppearance() {
-  const dark = theme === "dark" || (theme === null && systemTheme.matches);
+  const dark = isDark();
   themeButton.firstElementChild.textContent = dark ? "☀" : "☾";
   themeButton.setAttribute("aria-label", translations[language][dark ? "light" : "dark"]);
   if (theme) root.dataset.theme = theme;
@@ -94,9 +111,13 @@ function updateLanguage() {
   document.querySelectorAll("[data-a11y]").forEach(node => {
     node.setAttribute("aria-label", strings[node.dataset.a11y]);
   });
-  document.querySelector("#manual").href = manualBase + strings.manualFile;
+  const image = "assets/archive-" + language + ".png";
+  if (archivePreview.getAttribute("src") !== image) archivePreview.src = image;
+  const activeManual = manuals.querySelector('[data-manual="' + language + '"]');
+  if (manuals.firstElementChild !== activeManual) manuals.prepend(activeManual);
   languageButton.textContent = language === "it" ? "EN" : "IT";
   languageButton.setAttribute("aria-label", strings.language);
+  languageButton.lang = language === "it" ? "en" : "it";
   updateAppearance();
 }
 
@@ -107,8 +128,7 @@ languageButton.addEventListener("click", () => {
 });
 
 themeButton.addEventListener("click", () => {
-  const dark = theme === "dark" || (theme === null && systemTheme.matches);
-  theme = dark ? "light" : "dark";
+  theme = isDark() ? "light" : "dark";
   save("filament.theme", theme);
   updateAppearance();
 });

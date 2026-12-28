@@ -17,7 +17,10 @@ Filament-Lab/
 |   `-- FilamentLab/           # App SwiftUI, modali, contenuto PDF, impostazioni AI, localizzazione, Keychain e risorse
 |-- Tests/FilamentLabTests/    # Test sintetici per dominio, storage, backup, PDF, contratti AI, Blog e simulazioni Pages
 |-- docs/                     # Landing bilingue e asset sintetici
-|   `-- CNAME                  # Dominio della landing su GitHub Pages
+|   |-- CNAME                 # Dominio della landing su GitHub Pages
+|   |-- index.html           # Presentazione, funzionalità, AI Inside e Privacy First
+|   |-- site.js, styles.css   # Lingua, tema, navigazione e layout responsive
+|   `-- assets/               # Schermate IT/EN con dati sintetici, esempi del blog e favicon
 |-- config/                   # Template Info.plist ed entitlements App Sandbox
 |-- scripts/                  # Icona e build-review.sh per Review e release arm64
 |-- README.md                 # Avvio e sviluppo
@@ -56,7 +59,10 @@ Filament-Lab/
 |   `-- FilamentLab/           # SwiftUI app, sheets, PDF content, AI settings, localization, Keychain, resources
 |-- Tests/FilamentLabTests/    # Synthetic domain, storage, backup, PDF, AI contracts, Blog, and simulated Pages
 |-- docs/                     # Bilingual landing page and synthetic assets
-|   `-- CNAME                  # Landing domain on GitHub Pages
+|   |-- CNAME                 # Landing domain on GitHub Pages
+|   |-- index.html           # Introduction, features, AI Inside, and Privacy First
+|   |-- site.js, styles.css   # Language, theme, navigation, and responsive layout
+|   `-- assets/               # IT/EN screenshots with sample data, blog examples, and favicons
 |-- config/                   # Info.plist template and App Sandbox entitlements
 |-- scripts/                  # Icon renderer and build-review.sh for arm64 Review and release
 |-- README.md                 # Getting started and development
