@@ -1,8 +1,8 @@
 # Filament Lab · User guide
 
-A guide to Filament Lab 0.3.1 for archiving, importing, and writing about prints.
+A guide to Filament Lab 0.4.0 for archiving, importing, and writing about prints.
 
-[Installation](#1-installation) · [Archive](#2-archive) · [Import](#3-import) · [Article and PDF](#4-article-and-pdf) · [AI drafting and proofreading](#5-ai-drafting-and-proofreading) · [Blog and GitHub Pages](#6-blog-and-github-pages) · [Backup and help](#7-backup-and-help)
+[Installation](#1-installation) · [Archive](#2-archive) · [Comparison](#comparing-attempts) · [Import](#3-import) · [Article and PDF](#4-article-and-pdf) · [AI drafting and proofreading](#5-ai-drafting-and-proofreading) · [Blog and GitHub Pages](#6-blog-and-github-pages) · [Backup and help](#7-backup-and-help)
 
 ## 1. Installation
 
@@ -17,6 +17,16 @@ Use **New print** to create or choose a model. Enter the model title, one print 
 From the model page you can add an attempt, edit a model or attempt, and archive entries from their action menus. Choose **Archived** to find and restore them. Search model and attempt text or filter by printer, material, and outcome. Change language and appearance in **Settings**.
 
 To delete a model, open **Model actions → Delete model…**. The confirmation shows the model and the number of print attempts affected, including archived ones. The archive removes those attempts and their photos, attachment links, and articles. Source files and existing backups remain available. Use **Archive model** to hide a model temporarily. To remove an individual print, choose **Attempt actions → Delete attempt…**. Confirm to remove the attempt, its photos, attachment links, and article. Use **Archive attempt** to hide it temporarily.
+
+### Comparing attempts
+
+Open a model in the archive and choose **Compare attempts**. Archived attempts are included and labeled. The view initially shows up to three attempts, newest first, followed by any undated attempts. Use **Choose attempts** and **Reference** to change the columns and the baseline for differences. Scroll the grid vertically and horizontally. In the **Photos** row, use the arrows to browse the photos for each attempt.
+
+In **Edit attempt → Comparison context**, enter a revision, part, plate, and print profile if you know them. The comparison filters use the first three fields. Choose **Unspecified** to show attempts where that field is blank. For manually entered duration and filament usage, choose **Measured** or **Entered estimate**. Historical entries with no recorded method are labeled as such. Open **Estimates from attachments** to see additional readings with their original values and units. Estimates for multiple plates or slots are listed separately. Duration is shown in minutes and filament usage in grams. A dash means the value is missing.
+
+Differences are each column’s value minus the reference. Tolerances are 0.001 mm for layer height, 0.1 in the displayed units for speed, temperatures, and infill, one second for duration, and 0.01 g or currency units for filament usage and cost. Cells flag incompatible currencies, methods, or scopes. For duration, filament usage, and cost, the outcome and material also have to be known and match. The comparison describes the observed differences. Printers, materials, and print conditions can affect the outcome.
+
+Open **Comparison note** and save your text. The app keeps one note per model and remembers the visible attempts and reference across restarts. To delete the note, clear its text, save, and confirm. Deleting an attempt removes its link and keeps the text. Deleting the model also removes the note. Backups include the comparison context and notes.
 
 ## 3. Import
 
@@ -78,4 +88,4 @@ The history shows status by commit. Use **Check status** for a pending build or 
 
 Use **Backup** to export a `.filamentbackup` file to a private folder. To restore it, choose **Restore from backup…**, review the counts, and confirm the replacement. The app saves a copy of the previous archive before replacing it. The recovery copies named `before-restore-*.filamentbackup` are in the app data folder at **Library/Application Support/Filament Lab Review** inside your installation’s container.
 
-Backup v3 includes records, original photos, attachments, corrections, and articles. The M3 Review build can restore v1 and v2 backups. Before updating the Review build, keep a backup from the previous version in case you return to M1. If a file is corrupt or unsupported, validation prevents restore. If the archive is already open, close any other instance. See the [security model](SECURITY_MODEL.md) and [roadmap](PLAN.md).
+Backup v4 includes records, original photos, attachments, corrections, articles, and comparison notes. Filament Lab can restore v1, v2, and v3 backups. To return to 0.3.1, use a backup made before you opened the archive with 0.4.0. If a file is corrupt or unsupported, validation prevents restore. If the archive is already open, close any other instance. See the [security model](SECURITY_MODEL.md) and [roadmap](PLAN.md).

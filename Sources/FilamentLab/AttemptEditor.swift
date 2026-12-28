@@ -65,6 +65,7 @@ struct AttemptEditor: View {
                 modelSection
                 attemptSection
                 settingsSection
+                comparisonSection
                 photoSection
                 AttachmentEditor(state: importer, text: text, stage: stage, limits: configuration.imports)
                 Section(text(.observations)) {
@@ -171,6 +172,10 @@ struct AttemptEditor: View {
                     set: { parameters.setMeasurement($0, for: measurement) }
                 ))
                 importedLabel(field)
+                if parameters.sources[field] == nil, !parameters.measurement(measurement).isEmpty {
+                    if measurement == .duration { quantityPicker(.duration, basis: $attempt.durationBasis) }
+                    if measurement == .grams { quantityPicker(.grams, basis: $attempt.filamentBasis) }
+                }
             }
             TextField(text(.currency), text: $attempt.currency)
             Picker(text(.supports), selection: Binding(
@@ -182,6 +187,34 @@ struct AttemptEditor: View {
                 Text(text(.no)).tag(Optional(false))
             }
             importedLabel(.supports)
+        }
+    }
+
+    private func quantityPicker(_ field: Measurement, basis: Binding<RecordedQuantityBasis?>) -> some View {
+        Picker(text.quantityLabel(field), selection: basis) {
+            Text(text.quantityBasis(nil)).tag(nil as RecordedQuantityBasis?)
+            ForEach(RecordedQuantityBasis.allCases, id: \.self) { value in
+                Text(text.quantityBasis(value)).tag(Optional(value))
+            }
+        }
+    }
+
+    private var comparisonSection: some View {
+        Section(text.comparison(.context)) {
+            TextField(text.comparisonDimension(.revision), text: contextField(\.revision))
+            TextField(text.comparisonDimension(.part), text: contextField(\.part))
+            TextField(text.comparisonDimension(.plate), text: contextField(\.plate))
+            TextField(text.comparisonDimension(.profile), text: contextField(\.profile))
+        }
+    }
+
+    private func contextField(_ field: WritableKeyPath<PrintComparisonContext, String>) -> Binding<String> {
+        Binding {
+            attempt.comparisonContext?[keyPath: field] ?? ""
+        } set: { value in
+            var context = attempt.comparisonContext ?? PrintComparisonContext()
+            context[keyPath: field] = value
+            attempt.comparisonContext = context
         }
     }
 

@@ -8,11 +8,11 @@ Filament Lab è un'app macOS gratuita e open source per archiviare stampe 3D. Fi
 
 ### 1. Stato
 
-Versione `0.3.1`, licenza [Apache-2.0](LICENSE). Pacchetti per Apple Silicon, con target macOS 14. Lettura iniziale di STL binario, OBJ, GLB 2.0, G-code Cura/Marlin, 3MF Creality Print e JPEG. Confronto dei tentativi e rendering 3D sono pianificati separatamente. Le attribuzioni dell’editor e dei client AI sono in [NOTICE](NOTICE).
+Versione `0.4.0`, licenza [Apache-2.0](LICENSE). Pacchetti per Apple Silicon, con target macOS 14. Lettura iniziale di STL binario, OBJ, GLB 2.0, G-code Cura/Marlin, 3MF Creality Print e JPEG. Il confronto affianca i tentativi dello stesso modello, con foto, parametri e note salvate in locale. Il rendering 3D è pianificato. Le attribuzioni dell’editor e dei client AI sono in [NOTICE](NOTICE).
 
 ### 2. Primo avvio
 
-Aprire **Filament Lab** e scegliere **Nuova stampa**. Inserire un modello o selezionarne uno esistente, aggiungere un tentativo con eventuali foto e file. I G-code e 3MF compatibili possono precompilare i parametri. Confermare i metadati degli allegati e salvare. Al salvataggio si apre l’articolo del tentativo. Per riaprirlo, usa **Articolo** nella scheda della stampa. Apri **Blog** dalla barra strumenti per selezionare gli articoli per anno di stampa e vedere l’anteprima della home e dei singoli post. Le schede **Blog** e **GitHub Pages** delle Impostazioni contengono le rispettive configurazioni. Per installazione, uso dell’editor, provider compatibili e ripristino consultare il [manuale italiano](ISTRUZIONI.md).
+Aprire **Filament Lab** e scegliere **Nuova stampa**. Inserire un modello o selezionarne uno esistente, aggiungere un tentativo con eventuali foto e file. I G-code e 3MF compatibili possono precompilare i parametri. Confermare i metadati degli allegati e salvare. Al salvataggio si apre l’articolo del tentativo. Per riaprirlo, usa **Articolo** nella scheda della stampa. Apri **Blog** dalla barra strumenti per selezionare gli articoli per anno di stampa e vedere l’anteprima della home e dei singoli post. Le schede **Blog** e **GitHub Pages** delle Impostazioni contengono le rispettive configurazioni. Dalla scheda del modello usa **Confronta tentativi** per scegliere un riferimento e verificare quali differenze sono confrontabili. Per installazione, uso dell’editor, provider compatibili e ripristino consultare il [manuale italiano](ISTRUZIONI.md).
 
 ### 3. Sviluppo
 
@@ -34,11 +34,11 @@ Filament Lab is a free and open-source macOS app for archiving 3D prints. Filame
 
 ### 1. Status
 
-Version `0.3.1`, under the [Apache-2.0 license](LICENSE). Packages target Apple Silicon, with macOS 14 as the deployment target. Initial readers support binary STL, OBJ, GLB 2.0, Cura/Marlin G-code, Creality Print 3MF, and JPEG. Print comparisons and 3D rendering are planned separately. See [NOTICE](NOTICE) for editor and AI client attribution.
+Version `0.4.0`, under the [Apache-2.0 license](LICENSE). Packages target Apple Silicon, with macOS 14 as the deployment target. Initial readers support binary STL, OBJ, GLB 2.0, Cura/Marlin G-code, Creality Print 3MF, and JPEG. Compare attempts for the same model side by side, with photos, settings, and locally saved notes. 3D rendering is planned. See [NOTICE](NOTICE) for editor and AI client attribution.
 
 ### 2. Getting started
 
-Open **Filament Lab** and choose **New print**. Create or select a model, add an attempt with optional photographs and files. Compatible G-code and 3MF files can prefill print settings. Confirm the attachment metadata and save. Saving opens the article for the attempt. Use **Article** on the attempt row to reopen it. Open **Blog** from the toolbar to select articles by print year and preview the homepage and individual posts. The **Blog** and **GitHub Pages** tabs in Settings contain their respective settings. For installation, editing, compatible providers, and restore, see the [English user guide](INSTRUCTIONS.md).
+Open **Filament Lab** and choose **New print**. Create or select a model, add an attempt with optional photographs and files. Compatible G-code and 3MF files can prefill print settings. Confirm the attachment metadata and save. Saving opens the article for the attempt. Use **Article** on the attempt row to reopen it. Open **Blog** from the toolbar to select articles by print year and preview the homepage and individual posts. The **Blog** and **GitHub Pages** tabs in Settings contain their respective settings. From the model page, use **Compare attempts** to select a reference and see which differences can be compared. For installation, editing, compatible providers, and restore, see the [English user guide](INSTRUCTIONS.md).
 
 ### 3. Development
 

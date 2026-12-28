@@ -13,6 +13,7 @@ struct ArchiveSnapshot: Codable, Sendable {
     let groups: [PhotoGroup]
     var originals: [BackupOriginal]?
     var articles: [Article]?
+    var comparisonNotes: [ComparisonNote]?
 
     func validate(configuration: Configuration) throws {
         let modelIDs = Set(models.map(\.id))
@@ -48,6 +49,14 @@ struct ArchiveSnapshot: Codable, Sendable {
             try article.validate(attemptPhotoIDs: photosForAttempt[article.attemptID] ?? [],
                                  limits: configuration.editorial)
         }
+        let notes = comparisonNotes ?? []
+        let attemptModels = Dictionary(uniqueKeysWithValues: attempts.map { ($0.id, $0.modelID) })
+        guard Set(notes.map(\.modelID)).count == notes.count,
+              notes.allSatisfy({ modelIDs.contains($0.modelID) && !$0.text.isEmpty })
+        else { throw ArchiveError.invalidBackup }
+        for note in notes {
+            guard (try? note.validated(attemptModels: attemptModels)) == note else { throw ArchiveError.invalidBackup }
+        }
     }
 
     static func references(_ attempts: [PrintAttempt], configuration: Configuration) throws -> [String: Int] {
@@ -80,7 +89,7 @@ enum BackupCodec {
         encoder.outputFormat = .binary
         let payload = try encoder.encode(snapshot)
         guard payload.count <= maxBytes else { throw ArchiveError.tooLarge }
-        let archive = Envelope(format: "Filament Lab", version: 3, payload: payload,
+        let archive = Envelope(format: "Filament Lab", version: 4, payload: payload,
                                checksum: Data(SHA256.hash(data: payload)))
         let bytes = try encoder.encode(archive)
         guard bytes.count <= maxBytes else { throw ArchiveError.tooLarge }
@@ -93,7 +102,7 @@ enum BackupCodec {
         do {
             let envelope = try decoder.decode(Envelope.self, from: bytes)
             guard envelope.format == "Filament Lab" else { throw ArchiveError.invalidBackup }
-            guard [1, 2, 3].contains(envelope.version) else { throw ArchiveError.unsupportedBackup }
+            guard [1, 2, 3, 4].contains(envelope.version) else { throw ArchiveError.unsupportedBackup }
             guard Data(SHA256.hash(data: envelope.payload)) == envelope.checksum else {
                 throw ArchiveError.invalidBackup
             }
@@ -103,6 +112,10 @@ enum BackupCodec {
                 throw ArchiveError.invalidBackup
             }
             if envelope.version < 3, snapshot.articles != nil { throw ArchiveError.invalidBackup }
+            if envelope.version < 4,
+               snapshot.comparisonNotes != nil || snapshot.attempts.contains(where: {
+                   $0.comparisonContext != nil || $0.durationBasis != nil || $0.filamentBasis != nil
+               }) { throw ArchiveError.invalidBackup }
             try snapshot.validate(configuration: configuration)
             return snapshot
         } catch let error as ArchiveError {

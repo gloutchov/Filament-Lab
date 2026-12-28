@@ -1,8 +1,8 @@
 # Filament Lab · Manuale utente
 
-Guida a Filament Lab 0.3.1 per archiviare, importare e raccontare le stampe.
+Guida a Filament Lab 0.4.0 per archiviare, importare e raccontare le stampe.
 
-[Installazione](#1-installazione) · [Archivio](#2-archivio) · [Importazione](#3-importazione) · [Articolo e PDF](#4-articolo-e-pdf) · [AI per bozza e correzione](#5-ai-per-bozza-e-correzione) · [Blog e GitHub Pages](#6-blog-e-github-pages) · [Backup e assistenza](#7-backup-e-assistenza)
+[Installazione](#1-installazione) · [Archivio](#2-archivio) · [Confronto](#confronto-dei-tentativi) · [Importazione](#3-importazione) · [Articolo e PDF](#4-articolo-e-pdf) · [AI per bozza e correzione](#5-ai-per-bozza-e-correzione) · [Blog e GitHub Pages](#6-blog-e-github-pages) · [Backup e assistenza](#7-backup-e-assistenza)
 
 ## 1. Installazione
 
@@ -17,6 +17,16 @@ Con **Nuova stampa** crea un modello o scegline uno esistente. Inserisci il tito
 Dalla scheda del modello puoi aggiungere un tentativo, modificare un modello o un tentativo e archiviare le voci dal rispettivo menu azioni. Seleziona **Archiviati** per ritrovarle e ripristinarle. Cerca per parole nei dati del modello e del tentativo o filtra per stampante, materiale ed esito. Puoi cambiare lingua e tema in **Impostazioni**.
 
 Per cancellare un modello, apri **Azioni modello → Elimina modello…**. La conferma mostra il modello e il numero di tentativi coinvolti, compresi quelli archiviati. Vengono rimossi i tentativi e le loro foto, i collegamenti agli allegati e gli articoli. Gli originali dei file sorgenti e i backup precedenti restano disponibili. Per nascondere temporaneamente un modello, usa **Archivia modello**. Per rimuovere una singola stampa, usa **Azioni tentativo → Elimina tentativo…**. Dopo la conferma vengono rimossi il tentativo e le sue foto, i collegamenti agli allegati e l’articolo. Puoi usare **Archivia tentativo** per nasconderlo temporaneamente.
+
+### Confronto dei tentativi
+
+Apri un modello nell’archivio e scegli **Confronta tentativi**. La vista include i tentativi archiviati, riconoscibili dall’etichetta relativa. All’apertura propone fino a tre tentativi in ordine di data, dal più recente, con quelli senza data in fondo. Usa **Scegli tentativi** e **Riferimento** per cambiare le colonne e la base delle differenze. Scorri la griglia in verticale e in orizzontale. Nella riga **Foto** puoi sfogliare quelle del singolo tentativo con le frecce.
+
+In **Modifica tentativo → Contesto di confronto** puoi compilare revisione, parte, piatto e profilo. I filtri della vista usano le prime tre voci. **Non specificato** mostra quelle lasciate vuote. Per durata e consumo inseriti a mano puoi indicare **Misurato** o **Stima inserita**. I dati storici senza indicazione rimangono con metodo non specificato. Le stime aggiuntive si aprono da **Stime dagli allegati**, con il valore e l’unità originali. Se un file riporta dati per più piatti o slot, le stime restano separate. La durata è visualizzata in minuti e il consumo in grammi. Un trattino indica un dato mancante.
+
+La differenza è calcolata come valore della colonna meno riferimento, con tolleranza di 0,001 mm per il layer, 0,1 per velocità, temperature e infill nelle rispettive unità, un secondo per la durata e 0,01 g o unità di valuta per consumo e costo. Valute, metodi di rilevazione o ambiti incompatibili sono indicati nella cella. Per durata, consumo e costo, anche esito e materiale devono essere noti e coincidere. Il confronto descrive le differenze osservate. Stampanti, materiali e condizioni di stampa possono influire sul risultato.
+
+Apri **Nota di confronto** e salva il testo. L’app conserva una nota per modello, con le colonne visibili e il riferimento, anche dopo il riavvio. Per eliminare la nota, svuotala, salva e conferma. Eliminare un tentativo rimuove il suo collegamento e conserva il testo. Eliminare il modello rimuove anche la nota. Contesto e note sono inclusi nel backup.
 
 ## 3. Importazione
 
@@ -78,4 +88,4 @@ La cronologia mostra l’esito per commit. Usa **Aggiorna stato** quando una bui
 
 Usa il menu **Backup** per esportare un file `.filamentbackup` in una cartella privata. Per ripristinarlo, scegli **Ripristina da backup…**, controlla i conteggi e conferma la sostituzione. L'app salva una copia dell'archivio precedente prima di sostituirlo. Le copie di recupero `before-restore-*.filamentbackup` si trovano nella cartella dati dell'app, dentro **Library/Application Support/Filament Lab Review** nel container della tua installazione.
 
-I backup v3 includono dati, foto originali, allegati, correzioni e articoli. Puoi recuperare i backup v1 e v2. Prima di aggiornare, conserva un backup della versione precedente. Se un file è corrotto o non supportato, la verifica blocca il ripristino. Chiudi eventuali altre istanze se l'archivio risulta già aperto. Vedi il [modello di sicurezza](SECURITY_MODEL.md) e il [piano](PLAN.md).
+I backup v4 includono dati, foto originali, allegati, correzioni, articoli e note di confronto. Puoi recuperare i backup v1, v2 e v3. Per tornare alla 0.3.1 usa un backup creato prima di aprire l’archivio con la 0.4.0. Prima di aggiornare, conserva un backup della versione precedente. Se un file è corrotto o non supportato, la verifica blocca il ripristino. Chiudi eventuali altre istanze se l'archivio risulta già aperto. Vedi il [modello di sicurezza](SECURITY_MODEL.md) e il [piano](PLAN.md).

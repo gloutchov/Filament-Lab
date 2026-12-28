@@ -17,6 +17,7 @@ struct LibraryView: View {
     @State private var pendingDeletion: ModelDeletion?
     @State private var confirmingDeletion = false
     @State private var editingModel: PrintModel?
+    @State private var comparingModel: PrintModel?
     @State private var editingArticle: ArticleEntry?
     @State private var queuedArticle: ArticleEntry?
     @State private var showingBlog = false
@@ -78,6 +79,11 @@ struct LibraryView: View {
                 library.activity = .saved
             }
         }
+        .sheet(item: $comparingModel) { model in
+            if let store = library.store {
+                ComparisonView(model: model, attempts: groupedAttempts[model.id] ?? [], store: store, text: text)
+            }
+        }
         .fileExporter(isPresented: $exporting, document: backupFile, contentType: BackupFile.type,
                       defaultFilename: "Filament-Lab") { result in
             backupFile = nil
@@ -103,7 +109,8 @@ struct LibraryView: View {
             + Text("\n\(preview.models) " + text(.models)
                    + " · \(preview.attempts) " + text(.attempts)
                    + " · \(preview.photos) " + text(.photoCountUnit)
-                   + " · \(preview.attachments) " + text(.attachmentCountUnit))
+                   + " · \(preview.attachments) " + text(.attachmentCountUnit)
+                   + " · \(preview.comparisonNotes) " + text.comparison(.notesCount))
         }
         .alert(text(.deleteModelTitle), isPresented: $confirmingDeletion, presenting: pendingDeletion) { deletion in
             Button(text(.cancel), role: .cancel) { pendingDeletion = nil }
@@ -119,6 +126,7 @@ struct LibraryView: View {
             }
         } message: { deletion in
             Text(text.modelDeletionMessage(deletion.model.title, attempts: deletion.attemptCount))
+            if deletion.hasComparisonNote { Text(text.comparison(.deleteNote)) }
         }
         .alert(text(.operationFailed), isPresented: Binding(
             get: { library.issue != nil }, set: { if !$0 { library.issue = nil } }
@@ -159,6 +167,7 @@ struct LibraryView: View {
                 if let model = shownModels.first(where: { $0.id == selectedID }) {
                     ModelDetail(model: model, attempts: filter.visible(groupedAttempts[model.id] ?? [], for: model),
                                 library: library, text: text,
+                                compare: { comparingModel = model },
                                 add: { sheet = EntrySheet(modelID: model.id) },
                                 editModel: { editingModel = model },
                                 deleteModel: { requestDeletion(model) },

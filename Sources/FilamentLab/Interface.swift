@@ -32,6 +32,11 @@ enum InterfaceTheme: String, CaseIterable, Identifiable {
 
 struct InterfaceText {
     let language: InterfaceLanguage
+
+    func local(_ italian: String, _ english: String) -> String {
+        language.usesItalian ? italian : english
+    }
+
     func callAsFunction(_ key: InterfaceKey) -> String {
         let copy = key.copy
         return language.usesItalian ? copy.italian : copy.english

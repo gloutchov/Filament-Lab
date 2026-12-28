@@ -1,10 +1,6 @@
 import FilamentLabCore
 
 extension InterfaceText {
-    private func local(_ italian: String, _ english: String) -> String {
-        language.usesItalian ? italian : english
-    }
-
     func format(_ value: OriginalFormat) -> String {
         switch value {
         case .stl: "STL"

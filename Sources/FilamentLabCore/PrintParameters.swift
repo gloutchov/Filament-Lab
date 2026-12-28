@@ -90,7 +90,7 @@ package struct ImportedPrintSetting: Equatable, Sendable {
         package let kind: ObservationKind
         package let scope: String
         package let isCorrection: Bool
-        let observationID: String
+        package let observationID: String
         package let value: PrintParameter.Value
 
         var isValid: Bool {
@@ -119,6 +119,16 @@ package struct ImportedPrintSetting: Equatable, Sendable {
     }
 
     package static func readings(from attachments: [PrintAttachment], calendar: Calendar = .current) -> [Self] {
+        readings(from: attachments, calendar: calendar, scopedEstimates: false)
+    }
+
+    static func scopedEstimates(from attachments: [PrintAttachment]) -> [Self] {
+        readings(from: attachments.filter(\.confirmed), calendar: .current, scopedEstimates: true)
+            .filter { $0.source.kind == .estimate }
+    }
+
+    private static func readings(from attachments: [PrintAttachment], calendar: Calendar,
+                                 scopedEstimates: Bool) -> [Self] {
         let unsafe: Set<ImportWarning> = [.truncated, .malformed, .damagedArchive,
                                           .unknownFormat, .empty, .limitExceeded]
         var results: [Self] = []
@@ -142,7 +152,8 @@ package struct ImportedPrintSetting: Equatable, Sendable {
             for observation in readings {
                 // A 3MF geometry extension or nested archive is independent of the scanned slicer profile.
                 if partialVariant && (attachment.report.format != .threeMF || observation.kind != .profile) { continue }
-                guard let candidate = candidate(observation, attachment: attachment, multiplePlates: multiplePlates) else { continue }
+                guard let candidate = candidate(observation, attachment: attachment, multiplePlates: multiplePlates,
+                                                scopedEstimates: scopedEstimates) else { continue }
                 results.append(candidate)
             }
         }
@@ -150,7 +161,7 @@ package struct ImportedPrintSetting: Equatable, Sendable {
     }
 
     private static func candidate(_ observation: MetadataObservation, attachment: PrintAttachment,
-                                  multiplePlates: Bool) -> Self? {
+                                  multiplePlates: Bool, scopedEstimates: Bool) -> Self? {
         let correction = observation.correction?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let raw = correction.isEmpty ? observation.value.trimmingCharacters(in: .whitespacesAndNewlines) : correction
         let scope = observation.scope
@@ -186,11 +197,12 @@ package struct ImportedPrintSetting: Equatable, Sendable {
             case .bed where unit == "°C" && input > 0 && (kind == .profile || kind == .setpoint):
                 measurement = .bed
             case .infill where kind == .profile && unit == "%": measurement = .infill
-            case .duration where kind == .estimate && (unit == "s" || unit == "min") && !multiplePlates:
+            case .duration where kind == .estimate && (unit == "s" || unit == "min") &&
+                (!multiplePlates || scopedEstimates):
                 measurement = .duration
                 if unit == "s" { number /= 60 }
-            case .filamentWeight where kind == .estimate && unit == "g" && !multiplePlates &&
-                (scope.isEmpty || scope == "plate 1"): measurement = .grams
+            case .filamentWeight where kind == .estimate && unit == "g" &&
+                (scopedEstimates || (!multiplePlates && (scope.isEmpty || scope == "plate 1"))): measurement = .grams
             default: return nil
             }
             guard measurement.range.contains(number) else { return nil }

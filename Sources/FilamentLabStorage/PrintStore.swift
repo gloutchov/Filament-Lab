@@ -11,14 +11,18 @@ public struct ArchiveContents: Sendable {
 public struct ModelDeletion: Equatable, Sendable {
     public let model: PrintModel
     let attemptIDs: Set<UUID>
+    let comparisonNote: ComparisonNote?
 
     public var attemptCount: Int { attemptIDs.count }
+    public var hasComparisonNote: Bool { comparisonNote != nil }
 }
 
 public struct AttemptDeletion: Equatable, Sendable {
     public let attempt: PrintAttempt
     let photoIDs: [UUID]
     let articleRevision: UUID?
+    let comparisonNote: ComparisonNote?
+    public var isInComparisonNote: Bool { comparisonNote != nil }
 }
 
 public struct RestorePreview: Sendable {
@@ -26,6 +30,7 @@ public struct RestorePreview: Sendable {
     public var attempts: Int { snapshot.attempts.count }
     public var photos: Int { snapshot.groups.reduce(0) { $0 + $1.photos.count } }
     public var attachments: Int { snapshot.attempts.reduce(0) { $0 + ($1.attachments?.count ?? 0) } }
+    public var comparisonNotes: Int { snapshot.comparisonNotes?.count ?? 0 }
 
     let snapshot: ArchiveSnapshot
 
@@ -55,7 +60,7 @@ public final class PrintStore {
         self.configuration = configuration
         self.lock = try ArchiveLock(root: root)
         self.originals = try OriginalArchive(root: root)
-        let schema = Schema(versionedSchema: EditorialArchiveSchema.self)
+        let schema = Schema(versionedSchema: ComparisonArchiveSchema.self)
         let database = ModelConfiguration(schema: schema, url: root.appendingPathComponent("archive.store"),
                                           cloudKitDatabase: .none)
         self.container = try ModelContainer(for: schema, migrationPlan: ArchiveMigration.self, configurations: [database])
@@ -78,14 +83,26 @@ public final class PrintStore {
         try photoRecords(for: attemptID).map(\.photo)
     }
 
+    package func comparisonPhotoIDs(for attemptID: UUID) throws -> [UUID] {
+        try photoRecords(for: attemptID).map(\.id)
+    }
+
+    package func comparisonPhoto(id: UUID, attemptID: UUID) throws -> PrintPhoto? {
+        try singlePhoto(id: id, attemptID: attemptID) { $0.photo }
+    }
+
     package func blogPhoto(id: UUID, attemptID: UUID) throws -> Data? {
+        try singlePhoto(id: id, attemptID: attemptID) { $0.bytes }
+    }
+
+    private func singlePhoto<T>(id: UUID, attemptID: UUID, read: (PhotoRecord) -> T) throws -> T? {
         // Use a short-lived context to release each externally stored photo after encoding.
         let reader = ModelContext(container)
         var request = FetchDescriptor<PhotoRecord>(predicate: #Predicate {
             $0.id == id && $0.attemptID == attemptID
         })
         request.fetchLimit = 1
-        return try reader.fetch(request).first?.bytes
+        return try reader.fetch(request).first.map(read)
     }
 
     public var importStaging: URL { originals.staging }
@@ -111,6 +128,7 @@ public final class PrintStore {
         var promoted = Set<String>()
         do {
             try transaction {
+                if let previous, previous.modelID != attempt.modelID { try detachComparisonAttempt(previous) }
                 try put(model)
                 try put(attempt)
                 try applyPhotos(photos, to: attempt.id)
@@ -164,7 +182,8 @@ public final class PrintStore {
         let contents = try contents()
         guard let model = contents.models.first(where: { $0.id == id }) else { throw ArchiveError.modelDeletionChanged }
         let attempts = contents.attempts.filter { $0.modelID == id }
-        return ModelDeletion(model: model, attemptIDs: Set(attempts.map(\.id)))
+        return ModelDeletion(model: model, attemptIDs: Set(attempts.map(\.id)),
+                             comparisonNote: try comparisonNote(for: id))
     }
 
     public func deleteModel(_ deletion: ModelDeletion) throws {
@@ -177,6 +196,7 @@ public final class PrintStore {
             for attempt in try context.fetch(FetchDescriptor<AttemptRecord>()) where deletion.attemptIDs.contains(attempt.id) {
                 try delete(attempt)
             }
+            try deleteComparisonNote(for: id)
             context.delete(model)
         }
         // Unlink managed copies only after committing the change. Startup retries this cleanup on failure.
@@ -187,8 +207,10 @@ public final class PrintStore {
         guard let attempt = try contents().attempts.first(where: { $0.id == id }) else {
             throw ArchiveError.attemptDeletionChanged
         }
+        let note = try comparisonNote(for: attempt.modelID)
         return AttemptDeletion(attempt: attempt, photoIDs: try photoRecords(for: id).map(\.id),
-                               articleRevision: try article(for: id)?.revision)
+                               articleRevision: try article(for: id)?.revision,
+                               comparisonNote: note?.attemptIDs.contains(id) == true ? note : nil)
     }
 
     public func deleteAttempt(_ deletion: AttemptDeletion) throws {
@@ -196,7 +218,10 @@ public final class PrintStore {
         guard try prepareAttemptDeletion(id) == deletion,
               let attempt = try context.fetch(FetchDescriptor<AttemptRecord>(predicate: #Predicate { $0.id == id })).first
         else { throw ArchiveError.attemptDeletionChanged }
-        try transaction { try delete(attempt) }
+        try transaction {
+            try detachComparisonAttempt(deletion.attempt)
+            try delete(attempt)
+        }
         try? reconcileOriginals()
     }
 
@@ -216,7 +241,7 @@ public final class PrintStore {
         let distinct = Dictionary(grouping: links, by: \.digest)
         let copies = try distinct.keys.sorted().compactMap { key in try distinct[key]?.first.map(originals.inspect) }
         let snapshot = ArchiveSnapshot(models: content.models, attempts: content.attempts, groups: groups,
-                                       originals: copies, articles: try articles())
+                                       originals: copies, articles: try articles(), comparisonNotes: try comparisonNotes())
         return try BackupCodec.encode(snapshot, maxBytes: configuration.backupBytes)
     }
 
@@ -234,6 +259,7 @@ public final class PrintStore {
             try transaction {
                 try applySnapshot(snapshot)
                 try restoreArticles(snapshot.articles ?? [])
+                try restoreComparisonNotes(snapshot.comparisonNotes ?? [])
                 try checkBackupCapacity()
                 for original in snapshot.originals ?? [] where try originals.restore(original) {
                     promoted.insert(original.digest)
@@ -298,7 +324,7 @@ public final class PrintStore {
             guard row.payload.count <= remaining - 128 else { throw ArchiveError.tooLarge }
             remaining -= row.payload.count + 128
         }
-        for size in try articleSizes() {
+        for size in try articleSizes() + comparisonNoteSizes() {
             guard size <= remaining - 128 else { throw ArchiveError.tooLarge }
             remaining -= size + 128
         }

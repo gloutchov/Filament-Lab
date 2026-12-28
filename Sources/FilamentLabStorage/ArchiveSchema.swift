@@ -65,7 +65,28 @@ enum EditorialArchiveSchema: VersionedSchema {
     }
 }
 
+enum ComparisonArchiveSchema: VersionedSchema {
+    static var versionIdentifier: Schema.Version { .init(3, 0, 0) }
+    static var models: [any PersistentModel.Type] { EditorialArchiveSchema.models + [NoteRecord.self] }
+
+    @Model
+    final class NoteRecord {
+        @Attribute(.unique) var modelID: UUID
+        var payload: Data
+
+        init(modelID: UUID, payload: Data) {
+            self.modelID = modelID
+            self.payload = payload
+        }
+    }
+}
+
 enum ArchiveMigration: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [ArchiveSchema.self, EditorialArchiveSchema.self] }
-    static var stages: [MigrationStage] { [.lightweight(fromVersion: ArchiveSchema.self, toVersion: EditorialArchiveSchema.self)] }
+    static var schemas: [any VersionedSchema.Type] {
+        [ArchiveSchema.self, EditorialArchiveSchema.self, ComparisonArchiveSchema.self]
+    }
+    static var stages: [MigrationStage] {
+        [.lightweight(fromVersion: ArchiveSchema.self, toVersion: EditorialArchiveSchema.self),
+         .lightweight(fromVersion: EditorialArchiveSchema.self, toVersion: ComparisonArchiveSchema.self)]
+    }
 }

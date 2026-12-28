@@ -61,6 +61,9 @@ public struct PrintAttempt: Codable, Identifiable, Equatable, Sendable {
     public var archived = false
     public var attachments: [PrintAttachment]?
     package var importedSettings: [PrintParameter: ImportedPrintSetting.Source]?
+    package var comparisonContext: PrintComparisonContext?
+    package var durationBasis: RecordedQuantityBasis?
+    package var filamentBasis: RecordedQuantityBasis?
 
     public init(modelID: UUID) { self.modelID = modelID }
 
@@ -77,11 +80,15 @@ public struct PrintAttempt: Codable, Identifiable, Equatable, Sendable {
               importedSettings?.values.allSatisfy(\.isValid) != false else { throw ArchiveError.invalidEntry }
         let sources = importedSettings?.filter { $0.key.value(in: result) == $0.value.value }
         result.importedSettings = sources?.isEmpty == false ? sources : nil
+        let context = try comparisonContext?.normalized()
+        result.comparisonContext = context == PrintComparisonContext() ? nil : context
+        if durationMinutes == nil || sources?[.measurement(.duration)] != nil { result.durationBasis = nil }
+        if filamentGrams == nil || sources?[.measurement(.grams)] != nil { result.filamentBasis = nil }
         return result
     }
 }
 
-private enum Fields {
+enum Fields {
     static func text(_ input: String, limit: Int = 500) throws -> String {
         guard input.utf8.count <= limit, !input.contains("\0") else { throw ArchiveError.invalidEntry }
         return input.trimmingCharacters(in: .whitespacesAndNewlines)

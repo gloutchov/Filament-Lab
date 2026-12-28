@@ -7,6 +7,7 @@ struct ModelDetail: View {
     let attempts: [PrintAttempt]
     let library: LibraryState
     let text: InterfaceText
+    let compare: () -> Void
     let add: () -> Void
     let editModel: () -> Void
     let deleteModel: () -> Void
@@ -19,7 +20,13 @@ struct ModelDetail: View {
                 heading
                 metadata
                 Divider()
-                Text(text(.printAttempts)).font(.headline)
+                HStack {
+                    Text(text(.printAttempts)).font(.headline)
+                    Spacer()
+                    Button(action: compare) {
+                        Label(text.comparison(.open), systemImage: "rectangle.split.3x1")
+                    }
+                }
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if attempts.isEmpty {
                         Text(text(.noAttemptsInThisView))
@@ -171,6 +178,7 @@ private struct AttemptRow: View {
         } message: { deletion in
             let printer = deletion.attempt.printer.isEmpty ? text(.unknownPrinter) : deletion.attempt.printer
             Text(printer + " · " + text.printDate(deletion.attempt.date) + "\n\n" + text(.deleteAttemptMessage))
+            if deletion.isInComparisonNote { Text(text.comparison(.detachNote)) }
         }
         .padding(.vertical, 11)
     }
