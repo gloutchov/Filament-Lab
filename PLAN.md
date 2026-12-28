@@ -247,7 +247,7 @@ M1.1 consegna l’archivio manuale e M1.2 aggiunge estrazione e conferma dei met
 
 ### Patch 0.5.1 · Navigazione della mappa 3D
 
-- **Stato** — In revisione sul ramo `patch/0.5.1-memory-map`. Tag versione previsto `v0.5.1`.
+- **Chiusura** — Il progettista ha approvato il commit `3006e697696ddbb073c0f3669892f936533e58b2` sul ramo `patch/0.5.1-memory-map` e autorizzato la release. Versione `0.5.1` (+0.0.1), tag `v0.5.1`. I pacchetti ZIP e DMG Apple Silicon usano la firma ad hoc e hanno checksum SHA-256. [Release `v0.5.1`](https://github.com/gloutchov/Filament-Lab/releases/tag/v0.5.1)
 - **Attività** — Vista iniziale sull’intero archivio, nodi per tentativo, rotazione e zoom centrati, isolamento dei collegamenti diretti e ripristino della vista. La barra destra cerca e seleziona i tag, porta al nodo del tentativo collegato e permette di aprirlo nell’archivio.
 - **Verifiche** — 88 test automatici, compreso il grafo con più tentativi dello stesso modello e il perimetro della chat. Collaudo SceneKit su Apple Silicon con zoom in/out, centratura dopo il cambio di larghezza, legami diretti e ripristino. In una finestra di prova con dati sintetici verificati selezione del nodo, ricerca tag, navigazione verso un’altra stampa, apertura e ripristino. Manuali IT/EN allineati.
 
