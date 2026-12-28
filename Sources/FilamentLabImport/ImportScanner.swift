@@ -29,12 +29,12 @@ enum ImportScanner {
             if GCodeReader.recognizes(lines) || ext == "gcode" || ext == "gco" {
                 return try GCodeReader.scan(input, limits: limits)
             }
+            if ext == "stl", lines.first?.split(whereSeparator: \.isWhitespace).first?.lowercased() == "solid" {
+                return ImportReport(.stl, reader: "ascii-stl/1")
+            }
             let tokens = lines.compactMap { $0.split(whereSeparator: \.isWhitespace).first }
             if tokens.contains("v") || tokens.contains("f") || ext == "obj" {
                 return try obj(input, limits: limits)
-            }
-            if ext == "stl", text.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("solid") {
-                return ImportReport(.stl, reader: "binary-stl/1", warnings: [.unsupportedVariant])
             }
         }
         if ext == "stl", !head.isEmpty {
@@ -133,6 +133,13 @@ enum ImportScanner {
 
 enum BoundedJSON {
     static func object(_ data: Data) throws -> [String: Any] {
+        try checkDepth(data)
+        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { throw ImportReadError.malformed }
+        return json
+    }
+
+    static func checkDepth(_ data: Data) throws {
         var depth = 0
         var quoted = false
         var escaped = false
@@ -152,9 +159,6 @@ enum BoundedJSON {
                 }
             }
         }
-        guard !quoted, depth == 0,
-              let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-        else { throw ImportReadError.malformed }
-        return json
+        guard !quoted, depth == 0 else { throw ImportReadError.malformed }
     }
 }

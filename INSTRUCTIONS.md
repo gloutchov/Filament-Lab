@@ -1,6 +1,6 @@
 # Filament Lab · User guide
 
-A guide to Filament Lab 0.5.1 for archiving, importing, and writing about prints.
+A guide to Filament Lab 0.6.0 for archiving, importing, and writing about prints.
 
 [Installation](#1-installation) · [Archive](#2-archive) · [Comparison](#comparing-attempts) · [3D memory and chat](#3d-memory-and-chat) · [Import](#3-import) · [Article and PDF](#4-article-and-pdf) · [AI drafting and proofreading](#5-ai-drafting-and-proofreading) · [Blog and GitHub Pages](#6-blog-and-github-pages) · [Backup and help](#7-backup-and-help)
 
@@ -49,6 +49,16 @@ As soon as an import finishes in **New print** or **Edit attempt**, the app also
 When values disagree for the same field and scope, check the sources and use **Manual correction** on the relevant observation. The original value and warning stay visible. Cura estimates remain estimates after confirmation. A 3MF project that has not been sliced can contain profiles with no time or consumption estimates.
 
 Choose **Keep as an inert attachment** to preserve a file whose data cannot be confirmed. Remove unwanted attachments from the draft or cancel the import. Originals are copied to the archive, and identical bytes are stored once across attachments. Use **Add photos…** for image thumbnails in the attempt album.
+
+### 3D attachment preview
+
+Expand a saved attempt and then an STL, OBJ, or GLB attachment. Choose **3D preview**. Drag to rotate the model, scroll to zoom, and use **Reset view** to restore the initial view. The right sidebar shows the X, Y, and Z dimensions and mesh checks. You can cancel the operation.
+
+GLB files use meters as defined by the format. For STL and OBJ, choose the unit used to export the file. Until then, dimensions are shown in file units. Once the source unit is known, dimensions are displayed in millimeters and volume in cubic millimeters.
+
+Volume estimates the space enclosed by a single closed surface with consistent edges. The topology check looks for open edges, edges shared by more than two faces, inconsistent winding, and degenerate faces. Self-intersections are not checked. The estimate describes the model surface. Check the print attempt for infill, supports, and actual material consumption. For large files, the application may show only the preview, dimensions, and face count.
+
+The preview supports binary and ASCII STL, polygonal OBJ surfaces, and static GLB 2.0 scenes with embedded triangles. Materials and textures are ignored. Skinning, morph targets, compressed meshes, and external geometry buffers may make a file incompatible. 3MF and G-code continue to expose their import metadata.
 
 ## 4. Article and PDF
 

@@ -2,6 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import FilamentLabCore
 import FilamentLabImport
+import FilamentLabStorage
 
 struct AttachmentEditor: View {
     @Bindable var state: AttachmentImportState
@@ -66,7 +67,10 @@ struct AttachmentEditor: View {
 
 struct AttachmentDetails: View {
     let attachments: [PrintAttachment]
+    let attemptID: UUID
+    let store: PrintStore?
     let text: InterfaceText
+    @State private var geometry: PrintAttachment?
 
     var body: some View {
         if !attachments.isEmpty {
@@ -76,6 +80,11 @@ struct AttachmentDetails: View {
                 ForEach(attachments) { attachment in
                     DisclosureGroup {
                         VStack(alignment: .leading, spacing: 8) {
+                            if attachment.report.format.canPreviewGeometry, store != nil {
+                                Button { geometry = attachment } label: {
+                                    Label(text.local("Anteprima 3D", "3D preview"), systemImage: "cube")
+                                }
+                            }
                             DiagnosticLabels(report: attachment.report, text: text)
                             ForEach(attachment.report.observations) { observation in
                                 ObservationLabel(observation: observation,
@@ -90,6 +99,11 @@ struct AttachmentDetails: View {
                 }
             }
             .padding(.top, 5)
+            .sheet(item: $geometry) { attachment in
+                if let store {
+                    GeometryPreviewSheet(attachment: attachment, attemptID: attemptID, store: store, text: text)
+                }
+            }
         }
     }
 }

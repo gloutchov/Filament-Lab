@@ -1,6 +1,6 @@
 # Filament Lab · Manuale utente
 
-Guida a Filament Lab 0.5.1 per archiviare, importare e raccontare le stampe.
+Guida a Filament Lab 0.6.0 per archiviare, importare e raccontare le stampe.
 
 [Installazione](#1-installazione) · [Archivio](#2-archivio) · [Confronto](#confronto-dei-tentativi) · [Memoria 3D e chat](#memoria-3d-e-chat) · [Importazione](#3-importazione) · [Articolo e PDF](#4-articolo-e-pdf) · [AI per bozza e correzione](#5-ai-per-bozza-e-correzione) · [Blog e GitHub Pages](#6-blog-e-github-pages) · [Backup e assistenza](#7-backup-e-assistenza)
 
@@ -49,6 +49,16 @@ Appena termina l’importazione in **Nuova stampa** o **Modifica tentativo**, ve
 Se ci sono valori diversi per lo stesso campo e ambito, verifica le fonti e usa **Correzione manuale** sulla voce pertinente. Il valore originale e l'avviso restano visibili. Le stime di Cura rimangono stime anche dopo la conferma. Un progetto 3MF non affettato può fornire profili senza durata o consumo.
 
 Usa **Conserva come allegato inerte** per mantenere un file di cui il lettore non può confermare i dati. Rimuovi gli allegati non desiderati dalla bozza o annulla l'intero import. Gli originali sono copiati nell'archivio e byte identici sono conservati una sola volta tra gli allegati. Per le miniature dell'album del tentativo usa **Aggiungi foto…**.
+
+### Anteprima 3D degli allegati
+
+Espandi un tentativo salvato e poi un allegato STL, OBJ o GLB. Apri **Anteprima 3D**. Trascina il modello per ruotarlo, usa la rotella per lo zoom e **Ripristina vista** per tornare all’inquadratura iniziale. La barra destra mostra gli ingombri lungo X, Y e Z e lo stato della mesh. L’operazione è annullabile.
+
+GLB usa i metri dichiarati dal formato. Per STL e OBJ, seleziona l’unità usata per esportare il file. Fino a quel momento gli ingombri sono espressi nelle unità del file. Quando l’unità è nota, gli ingombri sono mostrati in millimetri e il volume in millimetri cubi.
+
+Il volume stima la regione racchiusa da una sola superficie chiusa con bordi coerenti. La verifica topologica cerca bordi aperti, bordi condivisi da più di due facce, orientamenti incoerenti e facce degeneri. Le autointersezioni non sono verificate. Il valore riguarda l’involucro del modello. Riempimento, supporti e consumo effettivo si leggono dai dati del tentativo. Per file grandi possono essere disponibili solo l’anteprima, gli ingombri e il conteggio delle facce.
+
+L’anteprima supporta STL binario e ASCII, superfici OBJ poligonali e scene GLB 2.0 statiche con triangoli incorporati. Materiali e texture non sono caricati. Skin, morph target, mesh compresse e buffer geometrici esterni possono rendere il file incompatibile. Per 3MF e G-code resta disponibile la lettura dei dati di importazione.
 
 ## 4. Articolo e PDF
 

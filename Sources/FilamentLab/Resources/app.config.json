@@ -18,6 +18,16 @@
     "metadataBytes": 4194304,
     "secondsPerFile": 45
   },
+  "geometry": {
+    "inputBytes": 67108864,
+    "jsonBytes": 4194304,
+    "vertices": 1500000,
+    "triangles": 2500000,
+    "topologyTriangles": 350000,
+    "sceneNodes": 4096,
+    "faceVertices": 128,
+    "seconds": 30
+  },
   "blog": {
     "imageSide": 1200,
     "imageQuality": 0.76,

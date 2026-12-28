@@ -90,6 +90,32 @@ public final class PrintStore {
         try photoRecords(for: attemptID).map(\.photo)
     }
 
+    package func geometryPreview(attachmentID: UUID, attemptID: UUID) async throws -> GeometryPreview {
+        try Task.checkCancellation()
+        var descriptor = FetchDescriptor<AttemptRecord>(predicate: #Predicate { $0.id == attemptID })
+        descriptor.fetchLimit = 1
+        guard let row = try context.fetch(descriptor).first,
+              let attachment = try PropertyListDecoder().decode(PrintAttempt.self, from: row.payload)
+                .attachments?.first(where: { $0.id == attachmentID && $0.confirmed })
+        else { throw ArchiveError.invalidAttachment }
+        guard attachment.report.format.canPreviewGeometry else { throw GeometryError.unsupported }
+        let limits = configuration.geometryLimits
+        guard attachment.byteCount > 0 else { throw GeometryError.empty }
+        guard attachment.byteCount <= limits.inputBytes else { throw GeometryError.limit }
+
+        let originals = originals
+        let lineBytes = configuration.imports.lineBytes
+        let worker = Task.detached(priority: .userInitiated) {
+            let deadline = ContinuousClock.now.advanced(by: .seconds(limits.seconds))
+            let original = try originals.inspect(attachment, deadline: deadline)
+            return try GeometryDecoder.preview(original.bytes, format: attachment.report.format,
+                                               limits: limits, lineBytes: lineBytes, deadline: deadline)
+        }
+        return try await withTaskCancellationHandler {
+            try await worker.value
+        } onCancel: { worker.cancel() }
+    }
+
     package func comparisonPhotoIDs(for attemptID: UUID) throws -> [UUID] {
         try photoRecords(for: attemptID).map(\.id)
     }

@@ -137,7 +137,7 @@ private struct AttemptRow: View {
                     field(.supports, withSource(support ? text(.yes) : text(.no), field: .supports))
                 }
                 if !attempt.notes.isEmpty { Text(attempt.notes).textSelection(.enabled) }
-                AttachmentDetails(attachments: attempt.attachments ?? [], text: text)
+                AttachmentDetails(attachments: attempt.attachments ?? [], attemptID: attempt.id, store: library.store, text: text)
                 if !photos.isEmpty {
                     ScrollView(.horizontal) {
                         HStack(spacing: 10) {

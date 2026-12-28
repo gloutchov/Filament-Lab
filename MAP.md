@@ -2,19 +2,19 @@
 
 ## Italiano
 
-Mappa di Filament Lab 0.5.1.
+Mappa di Filament Lab 0.6.0.
 
 ```text
 Filament-Lab/
 |-- Package.swift              # Target SwiftPM, Swift 6, macOS 14
 |-- Sources/
 |   |-- FilamentLabCore/       # Modelli, tentativi, precompilamento, confronto, fonti e ricerca della wiki, proiezione PDF e configurazione
-|   |-- FilamentLabImport/     # Staging e lettori di formato con limiti
+|   |-- FilamentLabImport/     # Staging, lettori di formato con limiti e analisi mesh STL, OBJ e GLB
 |   |-- FilamentLabStorage/    # SwiftData, migrazione, eliminazione, originali, articoli, note di confronto, compatibilità wiki e backup
 |   |-- FilamentLabDocument/   # Editor AppKit, layout testo/foto, correzione e PDF
 |   |-- FilamentLabPublishing/ # Proiezione pubblica, BlogStaging, BlogExport, immagini e PagesPublisher
 |   |-- FilamentLabAI/         # Richieste editoriali, chat, tag, client AI e cataloghi
-|   `-- FilamentLab/           # App SwiftUI, confronto, Memoria 3D con barra laterale (MemoryMap.swift) e camera SceneKit (MemoryMapScene.swift), chat, revisione tag, modali, contenuto PDF, impostazioni AI, localizzazione, Keychain e risorse
+|   `-- FilamentLab/           # App SwiftUI, confronto, anteprima locale delle mesh (GeometryPreviewSheet.swift e GeometryScene.swift), Memoria 3D con barra laterale (MemoryMap.swift) e camera SceneKit (MemoryMapScene.swift), chat, revisione tag, modali, contenuto PDF, impostazioni AI, localizzazione, Keychain e risorse
 |-- Tests/FilamentLabTests/    # Test sintetici per dominio, confronto, wiki e citazioni, storage, backup, PDF, contratti AI, Blog e simulazioni Pages
 |-- docs/                     # Landing bilingue e asset sintetici
 |   |-- CNAME                 # Dominio della landing su GitHub Pages
@@ -44,19 +44,19 @@ Filament-Lab/
 
 ## English
 
-Repository map for Filament Lab 0.5.1.
+Repository map for Filament Lab 0.6.0.
 
 ```text
 Filament-Lab/
 |-- Package.swift              # SwiftPM targets, Swift 6, macOS 14
 |-- Sources/
 |   |-- FilamentLabCore/       # Models, attempts, prefilling, comparison, wiki sources and retrieval, PDF projection, and configuration
-|   |-- FilamentLabImport/     # Staging and bounded format readers
+|   |-- FilamentLabImport/     # Staging, bounded readers, and STL, OBJ, and GLB mesh analysis
 |   |-- FilamentLabStorage/    # SwiftData, migration, deletion, originals, articles, comparison notes, wiki compatibility, and backup
 |   |-- FilamentLabDocument/   # AppKit editor, text/photo layout, proofreading, and PDF
 |   |-- FilamentLabPublishing/ # Public projection, BlogStaging, BlogExport, images, and PagesPublisher
 |   |-- FilamentLabAI/         # Editorial requests, chat, tags, AI clients, and catalogs
-|   `-- FilamentLab/           # SwiftUI app, comparison, memory map sidebar (MemoryMap.swift) and SceneKit camera (MemoryMapScene.swift), chat, tag review, sheets, PDF content, AI settings, localization, Keychain, resources
+|   `-- FilamentLab/           # SwiftUI app, comparison, local mesh preview (GeometryPreviewSheet.swift and GeometryScene.swift), memory map sidebar (MemoryMap.swift) and SceneKit camera (MemoryMapScene.swift), chat, tag review, sheets, PDF content, AI settings, localization, Keychain, resources
 |-- Tests/FilamentLabTests/    # Synthetic domain, comparison, wiki and citations, storage, backup, PDF, AI contracts, Blog, and simulated Pages
 |-- docs/                     # Bilingual landing page and synthetic assets
 |   |-- CNAME                 # Landing domain on GitHub Pages

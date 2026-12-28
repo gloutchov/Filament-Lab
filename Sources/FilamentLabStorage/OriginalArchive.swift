@@ -13,7 +13,7 @@ struct BackupOriginal: Codable, Sendable {
     }
 }
 
-struct OriginalArchive {
+struct OriginalArchive: Sendable {
     let root: URL
     let staging: URL
     private let originals: URL
@@ -25,10 +25,37 @@ struct OriginalArchive {
     }
 
     func inspect(_ attachment: PrintAttachment) throws -> BackupOriginal {
+        try inspect(attachment, deadline: nil)
+    }
+
+    func inspect(_ attachment: PrintAttachment, deadline: ContinuousClock.Instant?) throws -> BackupOriginal {
         let path = try path(for: attachment.digest)
-        guard try verifyAttributes(path, count: attachment.byteCount) else { throw ArchiveError.invalidAttachment }
-        let bytes = try LocalFiles.read(path, maxBytes: max(1, attachment.byteCount))
-        guard bytes.count == attachment.byteCount, BackupOriginal.hash(bytes) == attachment.digest
+        let fd = open(path.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
+        guard fd >= 0 else { throw ArchiveError.invalidAttachment }
+        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        defer { try? handle.close() }
+        var state = stat()
+        guard fstat(fd, &state) == 0, state.st_mode & S_IFMT == S_IFREG,
+              state.st_uid == geteuid(), state.st_nlink == 1, state.st_mode & 0o077 == 0,
+              state.st_size == attachment.byteCount, state.st_size >= 0 else {
+            throw ArchiveError.invalidAttachment
+        }
+
+        var bytes = Data()
+        bytes.reserveCapacity(attachment.byteCount)
+        var checksum = SHA256()
+        while bytes.count < attachment.byteCount {
+            if let deadline {
+                try Task.checkCancellation()
+                guard .now < deadline else { throw GeometryError.timedOut }
+            }
+            guard let block = try handle.read(upToCount: min(attachment.byteCount - bytes.count, 256 * 1024)),
+                  !block.isEmpty else { throw ArchiveError.invalidAttachment }
+            checksum.update(data: block)
+            bytes.append(block)
+        }
+        guard try handle.read(upToCount: 1)?.isEmpty != false,
+              checksum.finalize().map({ String(format: "%02x", $0) }).joined() == attachment.digest
         else { throw ArchiveError.invalidAttachment }
         return BackupOriginal(digest: attachment.digest, bytes: bytes)
     }
