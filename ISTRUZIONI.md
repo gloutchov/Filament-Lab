@@ -1,6 +1,6 @@
 # Filament Lab · Manuale utente
 
-Guida a Filament Lab 0.5.0 per archiviare, importare e raccontare le stampe.
+Guida a Filament Lab 0.5.1 per archiviare, importare e raccontare le stampe.
 
 [Installazione](#1-installazione) · [Archivio](#2-archivio) · [Confronto](#confronto-dei-tentativi) · [Memoria 3D e chat](#memoria-3d-e-chat) · [Importazione](#3-importazione) · [Articolo e PDF](#4-articolo-e-pdf) · [AI per bozza e correzione](#5-ai-per-bozza-e-correzione) · [Blog e GitHub Pages](#6-blog-e-github-pages) · [Backup e assistenza](#7-backup-e-assistenza)
 
@@ -32,7 +32,9 @@ Apri **Nota di confronto** e salva il testo. L’app conserva una nota per model
 
 ### Memoria 3D e chat
 
-La wiki usa i tentativi dell’archivio, con testo degli articoli, tag, parametri inseriti e letture dei file. Le modifiche salvate sono disponibili alla prossima apertura della mappa o domanda. **Memoria 3D** è il pulsante prima del globo. Con un modello selezionato mostra i nodi dei suoi tentativi e le stampe che condividono quei dati. Deseleziona il modello dalla barra sinistra per vedere l’archivio intero. Trascina per ruotare, scorri per avvicinarti e passa sopra un nodo per vedere i tentativi collegati. Seleziona un tentativo per aprirlo, oppure usa **Cerca nella mappa** per trovare un nodo per nome.
+La wiki usa i tentativi dell’archivio, con testo degli articoli, tag, parametri inseriti e letture dei file. Le modifiche salvate sono disponibili alla prossima apertura della mappa o domanda. Apri **Memoria 3D** dal pulsante prima del globo. La mappa mostra tutto l’archivio, anche quando una stampa è selezionata. Ogni tentativo ha il proprio nodo. Trascina per ruotare e usa la rotella per ingrandire o ridurre la vista, mantenendola centrata.
+
+Clicca un nodo o trovalo con **Cerca nella mappa** per isolare i suoi collegamenti diretti. Nella barra destra puoi cercare e scegliere un tag del tentativo selezionato. Clicca una stampa nell’elenco per spostarti sul suo nodo. **Apri stampa** apre il tentativo nell’archivio. **Ripristina mappa** torna alla vista completa con rotazione e zoom iniziali.
 
 Apri o chiudi **Chat AI** dal pulsante accanto a quello della barra sinistra. Con un modello attivo in **Impostazioni → AI locale**, puoi chiedere «Quanto ci ha messo il supporto?» o «Perché ho scelto quel soggetto?». Il modello compone una risposta dalle evidenze selezionate e i riferimenti aprono i tentativi. **Nuova chat** cerca in tutto l’archivio. Dopo una risposta con riferimenti, le domande successive cercano tra le stampe correlate alla conversazione. Le conversazioni sono disponibili finché l’app resta aperta.
 

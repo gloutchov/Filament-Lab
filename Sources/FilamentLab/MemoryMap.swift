@@ -1,16 +1,14 @@
-import AppKit
-import SceneKit
 import SwiftUI
 import FilamentLabCore
 
 struct MemoryMap: View {
     let graph: MemoryGraph
-    let modelName: String?
     let text: InterfaceText
     let open: (WikiSource) -> Void
     let close: () -> Void
-    @State private var hovered: MemoryGraph.Point?
-    @State private var pinned = false
+    @State private var selectedID: String?
+    @State private var followedTagID: String?
+    @State private var resetCount = 0
     @State private var showingPoints = false
     @State private var query = ""
 
@@ -19,13 +17,24 @@ struct MemoryMap: View {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(text.local("Memoria 3D", "3D memory")).font(.headline)
-                    Text(modelName ?? text.local("Tutto l’archivio", "Entire archive"))
+                    Text(selectedID == nil
+                         ? text.local("Tutto l’archivio", "Entire archive")
+                         : text.local("Collegamenti diretti", "Direct connections"))
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer()
+                Button {
+                    selectedID = nil
+                    followedTagID = nil
+                    resetCount += 1
+                } label: {
+                    Label(text.local("Ripristina mappa", "Reset map"), systemImage: "arrow.counterclockwise")
+                }
+                .disabled(graph.points.isEmpty)
                 Button { showingPoints.toggle() } label: {
                     Label(text.local("Cerca nella mappa", "Search the map"), systemImage: "magnifyingglass")
                 }
+                .disabled(graph.points.isEmpty)
                 .popover(isPresented: $showingPoints) { search }
                 Button(text(.close), action: close).keyboardShortcut(.cancelAction)
             }
@@ -36,30 +45,48 @@ struct MemoryMap: View {
                                        systemImage: "point.3.connected.trianglepath.dotted")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ZStack(alignment: .topTrailing) {
-                    MemoryScene(graph: graph, hover: { if !pinned { hovered = $0 } }, click: {
-                        hovered = $0
-                        pinned = $0 != nil
-                    })
-                    if let hovered {
-                        popup(hovered).padding(12)
+                HStack(spacing: 0) {
+                    MemoryMapScene(graph: graph, selectedID: selectedID, resetCount: resetCount) {
+                        selectPoint($0)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    Divider()
+                    if let point = selectedID.flatMap(graph.point) {
+                        MemoryMapSidebar(point: point, tags: graph.directTags(of: point),
+                                         initialTagID: followedTagID, text: text, open: open) { print, tagID in
+                            selectPoint(MemoryGraph.printID(print.record.attemptID), tagID: tagID)
+                        }
+                        .id(point.id)
+                    } else {
+                        ContentUnavailableView(text.local("Seleziona un nodo", "Select a node"),
+                                               systemImage: "point.3.connected.trianglepath.dotted",
+                                               description: Text(text.local("Qui vedrai i tag e le stampe collegate.",
+                                                                            "Related tags and prints appear here.")))
+                            .frame(width: 290)
+                            .frame(maxHeight: .infinity)
+                            .background(.bar)
                     }
                 }
             }
             Divider()
             HStack(spacing: 14) {
-                legend(.model, text.local("Stampe", "Prints"))
+                legend(.print, text.local("Stampe", "Prints"))
                 legend(.tag, text.local("Tag", "Tags"))
                 legend(.article, text.local("Articoli", "Articles"))
                 legend(.term, text.local("Parole in comune", "Shared words"))
                 legend(.datum, text.local("Dati tecnici", "Technical data"))
                 Spacer()
-                Text(text.local("Trascina per ruotare · Scorri per avvicinarti", "Drag to rotate · Scroll to zoom"))
+                Text(text.local("Trascina per ruotare · Rotella per lo zoom", "Drag to rotate · Scroll to zoom"))
                     .foregroundStyle(.secondary)
             }
             .font(.caption).padding(10)
         }
-        .frame(minWidth: 820, idealWidth: 990, minHeight: 540, idealHeight: 640)
+        .frame(minWidth: 850, idealWidth: 1_060, minHeight: 540, idealHeight: 660)
+    }
+
+    private func selectPoint(_ id: String, tagID: String? = nil) {
+        followedTagID = tagID
+        selectedID = id
     }
 
     private func legend(_ kind: MemoryGraph.Point.Kind, _ label: String) -> some View {
@@ -71,51 +98,115 @@ struct MemoryMap: View {
     private var search: some View {
         VStack(alignment: .leading) {
             TextField(text.local("Cerca nodi", "Find nodes"), text: $query)
-            List(graph.points.filter { query.isEmpty || pointTitle($0).localizedStandardContains(query) }) { point in
-                Button(pointTitle(point)) {
-                    hovered = point
-                    pinned = true
+            List(graph.points.filter { query.isEmpty || text.memoryPointTitle($0).localizedStandardContains(query) }) { point in
+                Button {
+                    selectPoint(point.id)
                     showingPoints = false
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(text.memoryPointTitle(point)).lineLimit(2)
+                        if point.kind == .print, let print = point.prints.first {
+                            Text(text.memoryPrint(print)).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .lineLimit(2)
             }
             .listStyle(.plain)
         }
         .padding(12).frame(width: 320, height: 300)
     }
+}
 
-    private func popup(_ point: MemoryGraph.Point) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(pointTitle(point)).font(.headline).lineLimit(4)
-                Spacer(minLength: 4)
-                Button {
-                    hovered = nil
-                    pinned = false
-                } label: { Image(systemName: "xmark") }
-                .buttonStyle(.borderless).accessibilityLabel(text(.close))
-            }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 7) {
-                    ForEach(point.prints) { print in
-                        Button { open(print) } label: {
-                            Label(text.memoryPrint(print), systemImage: "arrow.up.right.square")
-                                .multilineTextAlignment(.leading)
-                        }
-                        .buttonStyle(.link)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .frame(height: min(185, CGFloat(point.prints.count) * 40))
-        }
-        .padding(13).frame(width: 286)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-        .onHover { inside in if inside { pinned = true } }
+private struct MemoryMapSidebar: View {
+    let point: MemoryGraph.Point
+    let tags: [MemoryGraph.Point]
+    let initialTagID: String?
+    let text: InterfaceText
+    let open: (WikiSource) -> Void
+    let focus: (WikiSource, String?) -> Void
+    @State private var query = ""
+    @State private var tagID: String?
+
+    private var matchingTags: [MemoryGraph.Point] {
+        let term = String(query.trimmingCharacters(in: .whitespacesAndNewlines).drop(while: { $0 == "#" }))
+        return tags.filter { term.isEmpty || $0.label.localizedStandardContains(term) }
     }
 
-    private func pointTitle(_ point: MemoryGraph.Point) -> String {
+    private var tag: MemoryGraph.Point? {
+        matchingTags.first { $0.id == (tagID ?? initialTagID) } ?? matchingTags.first
+    }
+    private var prints: [WikiSource] { tags.isEmpty ? point.prints : tag?.prints ?? [] }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(text.memoryPointTitle(point))
+                .font(.headline).lineLimit(4).textSelection(.enabled)
+            if point.kind == .print, let print = point.prints.first {
+                Text(text.memoryPrint(print)).font(.caption).foregroundStyle(.secondary)
+            }
+            if point.prints.count == 1, let print = point.prints.first {
+                Button { open(print) } label: {
+                    Label(text.local("Apri stampa", "Open print"), systemImage: "arrow.up.right.square")
+                }
+            }
+            if point.kind == .print || point.kind == .tag {
+                TextField(text.local("Cerca tra i tag", "Search tags"), text: $query)
+                    .disabled(tags.isEmpty)
+                if matchingTags.isEmpty {
+                    Text(tags.isEmpty ? text.local("Nessun tag collegato", "No linked tags")
+                         : text.local("Nessun tag corrispondente", "No matching tags"))
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Picker(text.local("Tag collegati", "Linked tags"), selection: Binding(
+                        get: { tag?.id }, set: { tagID = $0 }
+                    )) {
+                        ForEach(matchingTags) { tag in Text("#" + tag.label).tag(Optional(tag.id)) }
+                    }
+                    .pickerStyle(.menu)
+                }
+            }
+            if !prints.isEmpty {
+                Divider()
+                Text(tag == nil ? text.local("Stampe collegate", "Related prints")
+                     : text.local("Stampe con questo tag", "Prints with this tag"))
+                    .font(.subheadline.weight(.semibold))
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 4) {
+                        ForEach(prints) { print in printRow(print) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .frame(width: 290)
+        .frame(maxHeight: .infinity, alignment: .topLeading)
+        .background(.bar)
+    }
+
+    private func printRow(_ print: WikiSource) -> some View {
+        let current = point.id == MemoryGraph.printID(print.record.attemptID)
+        return Button { focus(print, tag?.id) } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(verbatim: text.memoryPrint(print)).multilineTextAlignment(.leading)
+                Spacer(minLength: 3)
+                Image(systemName: current ? "location.fill" : "arrow.right")
+                    .font(.caption).accessibilityHidden(true)
+            }
+            .padding(.vertical, 6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(current)
+    }
+}
+
+extension InterfaceText {
+    func memoryPointTitle(_ point: MemoryGraph.Point) -> String {
         if point.kind == .tag { return "#" + point.label }
         guard let fact = point.fact, point.kind == .datum else { return point.label }
         let fields: [WikiTopic: InterfaceKey] = [
@@ -123,178 +214,20 @@ struct MemoryMap: View {
             .supports: .supports, .maker: .filamentMaker, .observation: .attemptNotes,
         ]
         let column = Measurement.allCases.first { $0.rawValue == fact.topic.rawValue }?.label
-        let imported = fact.fieldName.flatMap(MetadataField.init(rawValue:)).map(text.metadata)
-        let contextLabel = fact.fieldName.flatMap(ComparisonDimension.init(rawValue:)).map(text.comparisonDimension)
-        let label = (fields[fact.topic] ?? column).map { text($0) } ??
+        let imported = fact.fieldName.flatMap(MetadataField.init(rawValue:)).map(metadata)
+        let contextLabel = fact.fieldName.flatMap(ComparisonDimension.init(rawValue:)).map(comparisonDimension)
+        let label = (fields[fact.topic] ?? column).map { self($0) } ??
             (fact.topic == .context ? contextLabel : imported) ?? fact.fieldName ?? ""
-        let value = fact.topic == .supports ? text(fact.value == "true" ? .yes : .no) : fact.value
+        let value = fact.topic == .supports ? self(fact.value == "true" ? .yes : .no) : fact.value
         let scope = fact.origin?.scope ?? ""
         let basis = switch fact.basis {
-        case .measured: text.local("misura", "measurement")
-        case .slicerEstimate, .estimate: text.local("stima", "estimate")
-        case .setpoint: text.local("richiesto", "requested")
-        case .profile: text.local("profilo", "profile")
+        case .measured: local("misura", "measurement")
+        case .slicerEstimate, .estimate: local("stima", "estimate")
+        case .setpoint: local("richiesto", "requested")
+        case .profile: local("profilo", "profile")
         default: ""
         }
         let amount = [value, fact.unit].filter { !$0.isEmpty }.joined(separator: " ")
         return [label, amount, basis, scope].filter { !$0.isEmpty }.joined(separator: " · ")
-    }
-}
-
-private struct MemoryScene: NSViewRepresentable {
-    let graph: MemoryGraph
-    let hover: (MemoryGraph.Point) -> Void
-    let click: (MemoryGraph.Point?) -> Void
-
-    func makeNSView(context: Context) -> GraphSceneView {
-        let view = GraphSceneView(frame: .zero)
-        view.scene = MemorySceneLayout.scene(for: graph)
-        view.backgroundColor = NSColor(srgbRed: 0.045, green: 0.065, blue: 0.10, alpha: 1)
-        view.allowsCameraControl = true
-        view.defaultCameraController.inertiaEnabled = true
-        view.antialiasingMode = .multisampling4X
-        view.points = graph.points
-        view.setAccessibilityLabel("3D")
-        return view
-    }
-
-    func updateNSView(_ view: GraphSceneView, context: Context) {
-        view.hover = hover
-        view.click = click
-    }
-
-    final class GraphSceneView: SCNView {
-        var points: [MemoryGraph.Point] = []
-        var hover: ((MemoryGraph.Point) -> Void)?
-        var click: ((MemoryGraph.Point?) -> Void)?
-        private var area: NSTrackingArea?
-        private var pressed: NSPoint?
-        private var last: Int?
-
-        override func updateTrackingAreas() {
-            if let area { removeTrackingArea(area) }
-            let next = NSTrackingArea(rect: .zero, options: [.inVisibleRect, .mouseMoved, .activeInKeyWindow],
-                                      owner: self, userInfo: nil)
-            addTrackingArea(next)
-            area = next
-            super.updateTrackingAreas()
-        }
-
-        override func mouseMoved(with event: NSEvent) {
-            let index = hit(event)
-            guard last != index else { return }
-            last = index
-            if let index { hover?(points[index]) }
-        }
-
-        override func mouseDown(with event: NSEvent) {
-            pressed = event.locationInWindow
-            super.mouseDown(with: event)
-        }
-
-        override func mouseUp(with event: NSEvent) {
-            super.mouseUp(with: event)
-            guard let pressed, hypot(pressed.x - event.locationInWindow.x, pressed.y - event.locationInWindow.y) < 4 else { return }
-            last = nil
-            click?(hit(event).map { points[$0] })
-        }
-
-        private func hit(_ event: NSEvent) -> Int? {
-            let at = convert(event.locationInWindow, from: nil)
-            return hitTest(at, options: [.categoryBitMask: 2, .searchMode: SCNHitTestSearchMode.closest.rawValue])
-                .first?.node.name.flatMap(Int.init).flatMap { points.indices.contains($0) ? $0 : nil }
-        }
-    }
-}
-
-enum MemorySceneLayout {
-    static func scene(for graph: MemoryGraph) -> SCNScene {
-        let scene = SCNScene()
-        let root = scene.rootNode
-        let models = graph.points.filter { $0.kind == .model }
-        let radius = max(4.0, pow(Double(graph.points.count), 1.0 / 3.0) * 1.55)
-        let modelPositions = Dictionary(uniqueKeysWithValues: models.enumerated().compactMap { index, point in
-            point.prints.first.map {
-                ($0.record.modelID, models.count == 1 ? SCNVector3Zero : position(index, count: models.count, radius: radius * 0.80))
-            }
-        })
-        let spheres = Dictionary(uniqueKeysWithValues: MemoryGraph.Point.Kind.allCases.map { kind in
-            let sphere = SCNSphere(radius: kind == .model ? 0.25 : 0.11)
-            sphere.segmentCount = 10
-            sphere.firstMaterial?.diffuse.contents = kind.tint
-            sphere.firstMaterial?.lightingModel = .constant
-            return (kind, sphere)
-        })
-        var vertices: [SCNVector3] = []
-        for (index, point) in graph.points.enumerated() {
-            let node = SCNNode(geometry: spheres[point.kind])
-            node.name = String(index)
-            node.categoryBitMask = 2
-            let modelIDs = Set(point.prints.map(\.record.modelID)).sorted { $0.uuidString < $1.uuidString }
-            let origins = modelIDs.compactMap { modelPositions[$0] }
-            if point.kind == .model, let first = origins.first {
-                node.position = first
-                if models.count <= 18 { node.addChildNode(label(point.label)) }
-            } else {
-                let scatter = position(index, count: graph.points.count, radius: radius)
-                let divisor = CGFloat(max(1, origins.count))
-                let sum = origins.reduce(SCNVector3Zero) {
-                    SCNVector3($0.x + $1.x, $0.y + $1.y, $0.z + $1.z)
-                }
-                node.position = SCNVector3(sum.x / divisor + scatter.x * 0.62,
-                                           sum.y / divisor + scatter.y * 0.62,
-                                           sum.z / divisor + scatter.z * 0.62)
-                for origin in origins { vertices += [origin, node.position] }
-            }
-            root.addChildNode(node)
-        }
-        if !vertices.isEmpty {
-            let source = SCNGeometrySource(vertices: vertices)
-            let element = SCNGeometryElement(indices: vertices.indices.map(UInt32.init), primitiveType: .line)
-            let edges = SCNGeometry(sources: [source], elements: [element])
-            edges.firstMaterial?.lightingModel = .constant
-            edges.firstMaterial?.diffuse.contents = NSColor(srgbRed: 0.36, green: 0.55, blue: 0.74, alpha: 0.45)
-            root.addChildNode(SCNNode(geometry: edges))
-        }
-
-        let camera = SCNNode()
-        camera.camera = SCNCamera()
-        camera.camera?.zFar = radius * 30
-        camera.position = SCNVector3(0, 0, radius * 3.1)
-        root.addChildNode(camera)
-        return scene
-    }
-
-    private static func position(_ index: Int, count: Int, radius: Double) -> SCNVector3 {
-        let y = 1 - 2 * (Double(index) + 0.5) / Double(max(1, count))
-        let phase = Double(index) * Double.pi * (3 - sqrt(5))
-        let radial = sqrt(max(0, 1 - y * y))
-        return SCNVector3(radius * radial * cos(phase), radius * y, radius * radial * sin(phase))
-    }
-
-    private static func label(_ name: String) -> SCNNode {
-        let text = SCNText(string: String(name.prefix(24)), extrusionDepth: 0)
-        text.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
-        text.firstMaterial?.lightingModel = .constant
-        text.firstMaterial?.diffuse.contents = NSColor.white
-        let node = SCNNode(geometry: text)
-        node.scale = SCNVector3(0.024, 0.024, 0.024)
-        node.position = SCNVector3(0.25, 0.16, 0)
-        node.constraints = [SCNBillboardConstraint()]
-        return node
-    }
-}
-
-extension MemoryGraph.Point.Kind: CaseIterable {
-    package static var allCases: [Self] { [.model, .tag, .datum, .article, .term] }
-
-    var tint: NSColor {
-        switch self {
-        case .model: NSColor(srgbRed: 0.35, green: 0.80, blue: 1, alpha: 1)
-        case .tag: NSColor(srgbRed: 0.48, green: 0.93, blue: 0.71, alpha: 1)
-        case .datum: NSColor(srgbRed: 1, green: 0.73, blue: 0.40, alpha: 1)
-        case .article: NSColor(srgbRed: 0.80, green: 0.68, blue: 1, alpha: 1)
-        case .term: NSColor(srgbRed: 0.94, green: 0.58, blue: 0.76, alpha: 1)
-        }
     }
 }

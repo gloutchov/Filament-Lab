@@ -73,31 +73,46 @@ struct MemoryTests {
         #expect(fact.origin?.corrected == true)
     }
 
-    @Test func mapFocusAndChatScopeShareCorrelations() throws {
-        func source(_ title: String, _ tag: String, _ basis: RecordedQuantityBasis) throws -> WikiSource {
-            var model = PrintModel()
-            model.title = title
+    @Test func mapFocusKeepsOnlyDirectLinksAndIdentifiesEachAttempt() throws {
+        func source(_ model: PrintModel, _ title: String, _ story: String,
+                    _ basis: RecordedQuantityBasis) throws -> WikiSource {
             var attempt = PrintAttempt(modelID: model.id)
             attempt.durationMinutes = 42
             attempt.durationBasis = basis
             var post = Article(attemptID: attempt.id, title: title)
-            post.story = .init(runs: [.text("Numero di serie del reperto #\(tag).", .init())])
+            post.story = .init(runs: [.text(story, .init())])
             return try WikiSource(model: model, attempt: attempt, comparison: nil, article: post, includeMemory: true)
         }
-        let first = try source("Alfa", "Dima", .measured)
-        let second = try source("Beta", "dima", .estimated)
-        var model = PrintModel()
-        model.title = "Gamma"
-        let third = try WikiSource(model: model, attempt: PrintAttempt(modelID: model.id), comparison: nil)
-        let full = MemoryGraph(sources: [first, second, third])
-        let focused = MemoryGraph(sources: full.sources, modelID: first.record.modelID)
-        #expect(full.points.filter { $0.kind == .model }.count == 3)
-        #expect(focused.points.filter { $0.kind == .model }.count == 1)
-        let shared = try #require(focused.points.first { $0.kind == .tag })
+        var alpha = PrintModel()
+        alpha.title = "Alfa"
+        var beta = PrintModel()
+        beta.title = "Beta"
+        let first = try source(alpha, "Prima dima", "Numero di serie del reperto #Dima", .measured)
+        let second = try source(beta, "Dima corta", "Numero di serie del reperto #dima #curva", .estimated)
+        let older = try source(alpha, "Prova precedente", "Verifica dell’altezza #verticale", .estimated)
+        let full = MemoryGraph(sources: [first, second, older])
+        let firstID = MemoryGraph.printID(first.record.attemptID)
+        let secondID = MemoryGraph.printID(second.record.attemptID)
+        let olderID = MemoryGraph.printID(older.record.attemptID)
+        #expect(full.points.filter { $0.kind == .print }.count == 3)
+        let firstPoint = try #require(full.point(firstID))
+        let secondPoint = try #require(full.point(secondID))
+        let olderPoint = try #require(full.point(olderID))
+        #expect(firstPoint.prints == [first])
+        #expect(olderPoint.prints == [older])
+        #expect(full.directTags(of: firstPoint).map(\.label) == ["Dima"])
+        #expect(full.directTags(of: secondPoint).map(\.label) == ["curva", "Dima"])
+        #expect(full.directTags(of: olderPoint).map(\.label) == ["verticale"])
+        let shared = try #require(full.directTags(of: firstPoint).first)
         #expect(shared.prints == [first, second])
-        #expect(focused.points.contains { $0.kind == .term && $0.label == "reperto" })
+        #expect(Set(full.directLinks(to: shared.id).map(\.printID)) == [firstID, secondID])
+        #expect(full.directLinks(to: shared.id).allSatisfy { $0.pointID == shared.id })
+        #expect(full.directLinks(to: firstID).allSatisfy { $0.printID == firstID })
+        #expect(full.links.contains { $0.printID == olderID }) // The full view includes the unrelated links.
+        #expect(full.points.contains { $0.kind == .term && $0.label == "reperto" })
         #expect(full.points.filter { $0.fact?.topic == .duration }.count == 2)
-        #expect(full.filterRelated(to: [first.record.attemptID]) == [first, second])
+        // The chat still follows attempts for the same model, as well as shared evidence.
+        #expect(full.filterRelated(to: [first.record.attemptID]) == [first, second, older])
     }
 
     @Test func memoryModelWritesAnAnswerAndRejectsUnknownCitationsAndRemoteProviders() async throws {

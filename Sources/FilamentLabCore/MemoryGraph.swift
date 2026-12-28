@@ -2,7 +2,7 @@ import Foundation
 
 package struct MemoryGraph: Sendable {
     package struct Point: Identifiable, Sendable {
-        package enum Kind: String, Sendable { case model, tag, datum, article, term }
+        package enum Kind: String, CaseIterable, Sendable { case print, tag, datum, article, term }
         package let id: String
         package let kind: Kind
         package let label: String
@@ -10,10 +10,18 @@ package struct MemoryGraph: Sendable {
         package var prints: [WikiSource]
     }
 
-    package let points: [Point]
-    package let sources: [WikiSource]
+    package struct Link: Equatable, Hashable, Sendable {
+        package let printID: String
+        package let pointID: String
+    }
 
-    package init(sources: [WikiSource], modelID: UUID? = nil) {
+    package let points: [Point]
+    package let links: [Link]
+    private let sources: [WikiSource]
+    private let pointsByID: [String: Point]
+    private let linksByPoint: [String: [Link]]
+
+    package init(sources: [WikiSource]) {
         var points: [String: Point] = [:]
         func add(_ id: String, _ kind: Point.Kind, _ label: String, _ source: WikiSource, fact: WikiFact? = nil) {
             if points[id] == nil { points[id] = Point(id: id, kind: kind, label: label, fact: fact, prints: []) }
@@ -21,7 +29,8 @@ package struct MemoryGraph: Sendable {
         }
         for source in sources {
             let record = source.record
-            add("model:\(record.modelID)", .model, record.modelTitle, source)
+            let title = record.facts.first { $0.topic == .articleTitle }?.value ?? record.modelTitle
+            add(Self.printID(record.attemptID), .print, title, source)
             for fact in record.facts where fact.basis != .unavailable {
                 let kind: Point.Kind = switch fact.topic {
                 case .tag: .tag
@@ -37,11 +46,34 @@ package struct MemoryGraph: Sendable {
                 }
             }
         }
+        let visible = points.values.filter { $0.kind != .term || $0.prints.count > 1 }
+            .sorted { ($0.kind.rawValue, $0.id) < ($1.kind.rawValue, $1.id) }
+        let links = visible.filter { $0.kind != .print }.flatMap { point in
+            point.prints.map { Link(printID: Self.printID($0.record.attemptID), pointID: point.id) }
+        }
+        var adjacent: [String: [Link]] = [:]
+        for link in links {
+            adjacent[link.printID, default: []].append(link)
+            adjacent[link.pointID, default: []].append(link)
+        }
         self.sources = sources
-        self.points = points.values.filter { point in
-            (point.kind != .term || point.prints.count > 1)
-                && (modelID.map { id in point.prints.contains { $0.record.modelID == id } } ?? true)
-        }.sorted { ($0.kind.rawValue, $0.id) < ($1.kind.rawValue, $1.id) }
+        self.points = visible
+        self.links = links
+        pointsByID = Dictionary(uniqueKeysWithValues: visible.map { ($0.id, $0) })
+        linksByPoint = adjacent
+    }
+
+    package static func printID(_ attemptID: UUID) -> String { "print:\(attemptID)" }
+
+    package func point(_ id: String) -> Point? { pointsByID[id] }
+
+    package func directLinks(to id: String) -> [Link] { linksByPoint[id] ?? [] }
+
+    package func directTags(of point: Point) -> [Point] {
+        if point.kind == .tag { return [point] }
+        guard point.kind == .print else { return [] }
+        return directLinks(to: point.id).compactMap { pointsByID[$0.pointID] }.filter { $0.kind == .tag }
+            .sorted { $0.label.localizedStandardCompare($1.label) == .orderedAscending }
     }
 
     package func filterRelated(to seed: Set<UUID>) -> [WikiSource] {
@@ -50,7 +82,9 @@ package struct MemoryGraph: Sendable {
     }
 
     package func relatedAttempts(to seed: Set<UUID>) -> Set<UUID> {
-        points.reduce(into: seed) { ids, point in
+        let models = Set(sources.filter { seed.contains($0.record.attemptID) }.map(\.record.modelID))
+        let sameModel = sources.filter { models.contains($0.record.modelID) }.map(\.record.attemptID)
+        return points.reduce(into: seed.union(sameModel)) { ids, point in
             // Generic outcomes, units and binary settings alone create noisy chat scopes.
             guard point.kind != .article, ![.outcome, .supports].contains(point.fact?.topic),
                   point.prints.contains(where: { seed.contains($0.record.attemptID) }) else { return }

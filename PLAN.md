@@ -245,6 +245,12 @@ M1.1 consegna l’archivio manuale e M1.2 aggiunge estrazione e conferma dei met
 - **Esiti** — La mappa collega articoli, tag e dati tecnici, mostra l’intero archivio o le correlazioni del modello selezionato e apre i tentativi dai nodi. La ricerca nella mappa permette di trovare i nodi per nome. La copertura sintetica verifica vista generale, vista focalizzata, valori misurati e stimati, e relazioni di più stampe con lo stesso tag. La landing mostra la scena dimostrativa in italiano e inglese.
 - **Limiti** — Il confronto diretto fra due nodi e le misure di prestazione su archivi grandi restano fuori dal perimetro consegnato.
 
+### Patch 0.5.1 · Navigazione della mappa 3D
+
+- **Stato** — In revisione sul ramo `patch/0.5.1-memory-map`. Tag versione previsto `v0.5.1`.
+- **Attività** — Vista iniziale sull’intero archivio, nodi per tentativo, rotazione e zoom centrati, isolamento dei collegamenti diretti e ripristino della vista. La barra destra cerca e seleziona i tag, porta al nodo del tentativo collegato e permette di aprirlo nell’archivio.
+- **Verifiche** — 88 test automatici, compreso il grafo con più tentativi dello stesso modello e il perimetro della chat. Collaudo SceneKit su Apple Silicon con zoom in/out, centratura dopo il cambio di larghezza, legami diretti e ripristino. In una finestra di prova con dati sintetici verificati selezione del nodo, ricerca tag, navigazione verso un’altra stampa, apertura e ripristino. Manuali IT/EN allineati.
+
 ### Revisione, pubblicazione e decisioni aperte
 
 Per ogni milestone applicativa si lavora sul ramo dedicato con commit locali, documenti allineati e build di revisione quando applicabile. Al termine, presentare hash locale, diff rispetto a `main`, test, risultati e limiti. Attendere controllo personale e approvazione esplicita del commit indicato prima di merge, tag, push o eliminazione. Una modifica del commit riapre il controllo. Formalizzare lo stato `C<n>`, creare il checkpoint annotato sul commit finale di `main` e verificare `main` e checkpoint sul remoto prima della milestone seguente. Per le release autorizzate verificare anche versione, artifact, checksum e CI prevista.

@@ -1,6 +1,6 @@
 # Filament Lab · User guide
 
-A guide to Filament Lab 0.5.0 for archiving, importing, and writing about prints.
+A guide to Filament Lab 0.5.1 for archiving, importing, and writing about prints.
 
 [Installation](#1-installation) · [Archive](#2-archive) · [Comparison](#comparing-attempts) · [3D memory and chat](#3d-memory-and-chat) · [Import](#3-import) · [Article and PDF](#4-article-and-pdf) · [AI drafting and proofreading](#5-ai-drafting-and-proofreading) · [Blog and GitHub Pages](#6-blog-and-github-pages) · [Backup and help](#7-backup-and-help)
 
@@ -32,7 +32,9 @@ Open **Comparison note** and save your text. The app keeps one note per model an
 
 ### 3D memory and chat
 
-The wiki uses the print archive, including article text, tags, entered settings, and readings extracted from files. Saved changes appear the next time you open the map or ask a question. **3D memory** is the button before the globe. Select a model to see points from its attempts and the prints that share those data. Clear the model selection in the left sidebar to see the entire archive. Drag to rotate, scroll to zoom, and hover over a point to see linked attempts. Select an attempt to open it. Use **Search the map** to find points by name.
+The wiki uses the print archive, including article text, tags, entered settings, and readings extracted from files. Saved changes appear the next time you open the map or ask a question. Open **3D memory** with the button before the globe. The map shows the entire archive, even when a print is selected. Each attempt has its own point. Drag to rotate and use the scroll wheel to zoom around the center of the view.
+
+Click a node or find it with **Search the map** to isolate its direct connections. In the right sidebar, find and choose a tag from the selected attempt. Click a related print to focus its node. **Open print** opens that attempt in the archive. **Reset map** restores the full view and resets rotation and zoom.
 
 Open **AI chat** from the button beside the left sidebar control. With an enabled model under **Settings → Local AI**, ask a question such as “How long did the bracket take?” or “Why did I choose that subject?”. The model writes a reply using retrieved evidence, and references open the supporting attempts. **New chat** searches the entire archive. After an answer with references, follow-up questions search prints related to that conversation. Conversations stay available while the app is open.
 

@@ -30,7 +30,6 @@ struct LibraryView: View {
     private struct MapSelection: Identifiable {
         let id = UUID()
         let graph: MemoryGraph
-        let modelName: String?
     }
     @State private var editingArticle: ArticleEntry?
     @State private var queuedArticle: ArticleEntry?
@@ -94,7 +93,7 @@ struct LibraryView: View {
             }
         }
         .sheet(item: $map) { map in
-            MemoryMap(graph: map.graph, modelName: map.modelName, text: text,
+            MemoryMap(graph: map.graph, text: text,
                       open: { openPrint($0); self.map = nil }, close: { self.map = nil })
         }
         .sheet(item: $startupReview, onDismiss: nextStartupReview) { article in
@@ -297,10 +296,7 @@ struct LibraryView: View {
     private func showMap() {
         library.record {
             guard let store = library.store else { throw ArchiveError.unavailable }
-            let model = filter.orderedModels(library.models, attemptsByModel: groupedAttempts)
-                .first { $0.id == selectedID }
-            map = MapSelection(graph: MemoryGraph(sources: try store.memorySources(), modelID: model?.id),
-                               modelName: model?.title)
+            map = MapSelection(graph: MemoryGraph(sources: try store.memorySources()))
         }
     }
 
