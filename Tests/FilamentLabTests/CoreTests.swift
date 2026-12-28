@@ -33,6 +33,46 @@ import FilamentLabCore
     #expect(filter.visible([attempt, other], for: model) == [other])
 }
 
+@Test func sidebarUsesTheNewestVisibleAttemptDate() {
+    func model(_ title: String) -> PrintModel {
+        var value = PrintModel()
+        value.title = title
+        return value
+    }
+
+    func attempt(for model: PrintModel, on day: Double?, material: String = "PLA",
+                 archived: Bool = false) -> PrintAttempt {
+        var value = PrintAttempt(modelID: model.id)
+        value.date = day.map { Date(timeIntervalSinceReferenceDate: $0 * 86_400) }
+        value.material = material
+        value.archived = archived
+        return value
+    }
+
+    let alpha = model("Alpha")
+    let zeta = model("Zeta")
+    let bravo = model("Bravo")
+    let historical = model("A historical print")
+    let empty = model("Empty model")
+    let models = [empty, historical, alpha, zeta, bravo]
+    let attempts = [
+        attempt(for: alpha, on: 2), attempt(for: alpha, on: 7, archived: true),
+        attempt(for: zeta, on: 1), attempt(for: zeta, on: 5, material: "PETG"),
+        attempt(for: bravo, on: 2), attempt(for: historical, on: nil)
+    ]
+    let groups = Dictionary(grouping: attempts, by: \.modelID)
+
+    var filter = ArchiveFilter()
+    #expect(filter.orderedModels(models, attemptsByModel: groups) == [zeta, alpha, bravo, historical, empty])
+    filter.scope = .all
+    #expect(filter.orderedModels(models, attemptsByModel: groups) == [alpha, zeta, bravo, historical, empty])
+    filter.scope = .active
+    filter.material = "PLA"
+    #expect(filter.orderedModels(models, attemptsByModel: groups) == [alpha, bravo, zeta, historical])
+    filter.scope = .archived
+    #expect(filter.orderedModels(models, attemptsByModel: groups) == [alpha])
+}
+
 @Test func configurationFallbackAndInputBounds() throws {
     #expect(Configuration.load(Data("{}".utf8)).usedFallback)
     let bytes = try JSONEncoder().encode(Configuration.defaults)

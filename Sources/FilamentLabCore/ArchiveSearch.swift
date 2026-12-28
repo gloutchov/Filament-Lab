@@ -37,6 +37,25 @@ public struct ArchiveFilter: Equatable, Sendable {
         return attempts.filter { matchesAttempt($0, model: model, modelMatches: modelMatches) }
     }
 
+    package func orderedModels(_ models: [PrintModel], attemptsByModel: [UUID: [PrintAttempt]]) -> [PrintModel] {
+        let visibleModels = models.compactMap { model -> (model: PrintModel, date: Date?)? in
+            let attempts = attemptsByModel[model.id] ?? []
+            guard matches(model, attempts: attempts) else { return nil }
+            return (model, visible(attempts, for: model).lazy.compactMap(\.date).max())
+        }
+        return visibleModels.sorted { first, second in
+            switch (first.date, second.date) {
+            case let (left?, right?) where left != right: return left > right
+            case (_?, nil): return true
+            case (nil, _?): return false
+            default:
+                let titleOrder = first.model.title.localizedStandardCompare(second.model.title)
+                if titleOrder != .orderedSame { return titleOrder == .orderedAscending }
+                return first.model.id.uuidString < second.model.id.uuidString
+            }
+        }.map(\.model)
+    }
+
     private func matchesQuery(_ model: PrintModel) -> Bool {
         let text = [model.title, model.subject, model.tags, model.creator, model.notes].joined(separator: " ")
         return contains(text, query)

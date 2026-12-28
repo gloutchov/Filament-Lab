@@ -16,6 +16,8 @@ Use **New print** to create or choose a model. Enter the model title, one print 
 
 From the model page you can add an attempt, edit a model or attempt, and archive entries from their action menus. Choose **Archived** to find and restore them. Search model and attempt text or filter by printer, material, and outcome. Change language and appearance in **Settings**.
 
+The sidebar lists models from newest print to oldest, using the most recent attempt that matches the current view and filters. Models with the same date are listed alphabetically. Models with no matching dated attempt appear at the bottom.
+
 To delete a model, open **Model actions → Delete model…**. The confirmation shows the model and the number of print attempts affected, including archived ones. The archive removes those attempts and their photos, attachment links, and articles. Source files and existing backups remain available. Use **Archive model** to hide a model temporarily. To remove an individual print, choose **Attempt actions → Delete attempt…**. Confirm to remove the attempt, its photos, attachment links, and article. Use **Archive attempt** to hide it temporarily.
 
 ### Comparing attempts

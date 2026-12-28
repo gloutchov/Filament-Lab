@@ -26,11 +26,6 @@ struct LibraryView: View {
         Dictionary(grouping: library.attempts, by: \.modelID)
     }
 
-    private var shownModels: [PrintModel] {
-        let groups = groupedAttempts
-        return library.models.filter { filter.matches($0, attempts: groups[$0.id] ?? []) }
-    }
-
     var body: some View {
         Group {
             if let error = library.startupError {
@@ -138,7 +133,9 @@ struct LibraryView: View {
     }
 
     private var navigation: some View {
-        NavigationSplitView {
+        let groups = groupedAttempts
+        let shownModels = filter.orderedModels(library.models, attemptsByModel: groups)
+        return NavigationSplitView {
             VStack(spacing: 0) {
                 Picker(text(.archive), selection: $filter.scope) {
                     ForEach(ArchiveScope.allCases) { scope in Text(text.scope(scope)).tag(scope) }
@@ -165,7 +162,7 @@ struct LibraryView: View {
         } detail: {
             VStack(spacing: 0) {
                 if let model = shownModels.first(where: { $0.id == selectedID }) {
-                    ModelDetail(model: model, attempts: filter.visible(groupedAttempts[model.id] ?? [], for: model),
+                    ModelDetail(model: model, attempts: filter.visible(groups[model.id] ?? [], for: model),
                                 library: library, text: text,
                                 compare: { comparingModel = model },
                                 add: { sheet = EntrySheet(modelID: model.id) },
@@ -179,7 +176,7 @@ struct LibraryView: View {
                         }
                     })
                 } else {
-                    landing
+                    landing(hasVisibleModels: !shownModels.isEmpty)
                 }
                 if library.usedFallback {
                     Text(text(.configurationFallback))
@@ -223,7 +220,7 @@ struct LibraryView: View {
         }
     }
 
-    private var landing: some View {
+    private func landing(hasVisibleModels: Bool) -> some View {
         VStack(spacing: 16) {
             Image(systemName: "shippingbox")
                 .font(.system(size: 48, weight: .light))
@@ -235,7 +232,7 @@ struct LibraryView: View {
             if library.models.isEmpty {
                 Button(text(.newPrint)) { sheet = EntrySheet(modelID: nil) }
                     .buttonStyle(.borderedProminent)
-            } else if shownModels.isEmpty {
+            } else if !hasVisibleModels {
                 Text(text(.noModelsMatchTheseFilters))
                     .foregroundStyle(.secondary)
             }

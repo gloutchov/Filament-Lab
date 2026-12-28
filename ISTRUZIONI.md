@@ -16,6 +16,8 @@ Con **Nuova stampa** crea un modello o scegline uno esistente. Inserisci il tito
 
 Dalla scheda del modello puoi aggiungere un tentativo, modificare un modello o un tentativo e archiviare le voci dal rispettivo menu azioni. Seleziona **Archiviati** per ritrovarle e ripristinarle. Cerca per parole nei dati del modello e del tentativo o filtra per stampante, materiale ed esito. Puoi cambiare lingua e tema in **Impostazioni**.
 
+L’elenco a sinistra ordina i modelli dalla stampa più recente alla più vecchia, usando la data dell’ultimo tentativo che corrisponde alla vista e ai filtri attivi. A parità di data, l’ordine è alfabetico. I modelli senza un tentativo datato corrispondente compaiono in fondo.
+
 Per cancellare un modello, apri **Azioni modello → Elimina modello…**. La conferma mostra il modello e il numero di tentativi coinvolti, compresi quelli archiviati. Vengono rimossi i tentativi e le loro foto, i collegamenti agli allegati e gli articoli. Gli originali dei file sorgenti e i backup precedenti restano disponibili. Per nascondere temporaneamente un modello, usa **Archivia modello**. Per rimuovere una singola stampa, usa **Azioni tentativo → Elimina tentativo…**. Dopo la conferma vengono rimossi il tentativo e le sue foto, i collegamenti agli allegati e l’articolo. Puoi usare **Archivia tentativo** per nasconderlo temporaneamente.
 
 ### Confronto dei tentativi
