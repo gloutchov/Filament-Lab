@@ -199,8 +199,8 @@ figcaption { margin-top: .8rem; color: var(--secondary); font-size: .84rem; }
 .providers dt { color: var(--accent); font-weight: 720; }
 .providers dd { margin: .2rem 0 0; color: var(--secondary); }
 .privacy > div > p:first-child { margin-top: 0; }
-.manuals { display: flex; flex-wrap: wrap; gap: .35rem 1.3rem; margin-top: 1.15rem; }
-.manuals a { font-weight: 650; }
+.privacy .manual { margin-top: 1.15rem; }
+.manual a { font-weight: 650; }
 footer {
   display: flex;
   flex-wrap: wrap;

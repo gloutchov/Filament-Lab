@@ -27,6 +27,8 @@ const translations = {
     privacyLocal: "L’archivio, i file originali e gli articoli restano sul tuo Mac.",
     privacyAI: "Se usi un provider AI remoto, rivedi il testo e la destinazione prima di approvare ogni condivisione. La revisione della richiesta è attiva di default e l’invio richiede un’azione esplicita.",
     privacyBlog: "Prima di pubblicare il blog su GitHub Pages, controlla l’anteprima dell’edizione e conferma i contenuti che vuoi rendere pubblici.",
+    manual: "Manuale d’uso",
+    manualFile: "ISTRUZIONI.md",
     preferences: "Preferenze",
     features: "Funzionalità",
     personalHome: "Homepage personale",
@@ -61,6 +63,8 @@ const translations = {
     privacyLocal: "Your archive, original files and articles stay on your Mac.",
     privacyAI: "If you use a remote AI provider, review the text and its destination before approving each request. Request review is enabled by default, and sending takes an explicit action.",
     privacyBlog: "Before publishing your blog to GitHub Pages, review the edition preview and confirm what you want to make public.",
+    manual: "User guide",
+    manualFile: "INSTRUCTIONS.md",
     preferences: "Preferences",
     features: "Features",
     personalHome: "Personal homepage",
@@ -75,7 +79,7 @@ const root = document.documentElement;
 const archivePreview = document.querySelector("#archive-preview");
 const languageButton = document.querySelector("#language");
 const themeButton = document.querySelector("#theme");
-const manuals = document.querySelector(".manuals");
+const manualLink = document.querySelector("#manual-link");
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
 
 function read(key) {
@@ -113,8 +117,8 @@ function updateLanguage() {
   });
   const image = "assets/archive-" + language + ".png";
   if (archivePreview.getAttribute("src") !== image) archivePreview.src = image;
-  const activeManual = manuals.querySelector('[data-manual="' + language + '"]');
-  if (manuals.firstElementChild !== activeManual) manuals.prepend(activeManual);
+  manualLink.href = new URL(strings.manualFile, manualLink.href).href;
+  manualLink.hreflang = language;
   languageButton.textContent = language === "it" ? "EN" : "IT";
   languageButton.setAttribute("aria-label", strings.language);
   languageButton.lang = language === "it" ? "en" : "it";
