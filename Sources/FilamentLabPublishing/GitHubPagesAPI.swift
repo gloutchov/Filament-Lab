@@ -6,6 +6,11 @@ struct GitHubPagesAPI: Sendable {
     let token: String
     let seconds: Int
     let transport: Transport
+    static let treeResponseBytes = 7_000_000
+
+    struct RateLimit: Error {
+        let delay: Int
+    }
 
     struct Site: Decodable {
         struct Source: Decodable { let branch: String; let path: String }
@@ -74,7 +79,7 @@ struct GitHubPagesAPI: Sendable {
 
     func tree(_ id: String) async throws -> [Entry] {
         let response: Tree = try await request("/git/trees/" + Self.sha(id), operation: .readRepository)
-        guard !response.truncated else { throw BlogError.unmanagedFiles }
+        guard !response.truncated else { throw BlogError.pagesLimit(.tree) }
         return response.tree
     }
 
@@ -150,23 +155,49 @@ struct GitHubPagesAPI: Sendable {
             request.httpBody = try JSONEncoder().encode(body)
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
-        let (status, data): (Int, Data)
-        do {
-            (status, data) = try await transport(request)
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch {
-            throw BlogError.network
-        }
+        let (status, data) = try await perform(request)
         switch status {
         case 200...299:
             guard let value = try? JSONDecoder().decode(Response.self, from: data) else { throw BlogError.service }
             return value
         case 401, 403, 404: throw BlogError.pagesAccess(operation, status: status)
         case 409: throw BlogError.destinationChanged
+        case 429: throw BlogError.rateLimited
         case 422 where method == "PATCH": throw BlogError.destinationChanged
         default: throw BlogError.service
         }
+    }
+
+    private func perform(_ request: URLRequest) async throws -> (Int, Data) {
+        for attempt in 0...3 {
+            try Task.checkCancellation()
+            do {
+                return try await transport(request)
+            } catch let limitation as RateLimit {
+                guard attempt < 3, limitation.delay <= 3600 else { throw BlogError.rateLimited }
+                try await Task.sleep(for: .seconds(limitation.delay))
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch let error as BlogError {
+                throw error
+            } catch {
+                try Task.checkCancellation()
+                throw BlogError.network
+            }
+        }
+        throw BlogError.rateLimited
+    }
+
+    private static func rateLimit(_ response: HTTPURLResponse) -> RateLimit? {
+        guard response.statusCode == 429 || response.statusCode == 403 else { return nil }
+        if let value = response.value(forHTTPHeaderField: "Retry-After"), let seconds = Int(value), seconds >= 0 {
+            return RateLimit(delay: max(1, seconds))
+        }
+        if response.value(forHTTPHeaderField: "X-RateLimit-Remaining") == "0",
+           let value = response.value(forHTTPHeaderField: "X-RateLimit-Reset"), let timestamp = Int(value), timestamp >= 0 {
+            return RateLimit(delay: max(1, timestamp - Int(Date().timeIntervalSince1970) + 1))
+        }
+        return response.statusCode == 429 ? RateLimit(delay: 60) : nil
     }
 
     static func send(_ request: URLRequest) async throws -> (Int, Data) {
@@ -180,12 +211,29 @@ struct GitHubPagesAPI: Sendable {
         defer { session.invalidateAndCancel() }
         let (bytes, response) = try await session.bytes(for: request)
         guard let response = response as? HTTPURLResponse else { throw BlogError.service }
+        if let limitation = rateLimit(response) { throw limitation }
+        if response.statusCode == 403 {
+            // Secondary limits may arrive as a 403 with only an explanatory JSON body.
+            var detail = Data()
+            for try await byte in bytes {
+                guard detail.count < 4096 else { break }
+                detail.append(byte)
+            }
+            struct Failure: Decodable { let message: String }
+            if let error = try? JSONDecoder().decode(Failure.self, from: detail),
+               error.message.localizedCaseInsensitiveContains("secondary rate limit") {
+                throw RateLimit(delay: 60)
+            }
+            return (response.statusCode, Data())
+        }
         guard (200...299).contains(response.statusCode) else { return (response.statusCode, Data()) }
-        let limit = 2 * 1024 * 1024
-        guard response.expectedContentLength <= limit else { throw BlogError.tooLarge }
+        let isTree = request.url?.path.contains("/git/trees") == true
+        let limit = isTree ? treeResponseBytes : 2 * 1024 * 1024
+        let sizeError: BlogError = isTree ? .pagesLimit(.tree) : .service
+        guard response.expectedContentLength <= limit else { throw sizeError }
         var data = Data()
         for try await byte in bytes {
-            guard data.count < limit else { throw BlogError.tooLarge }
+            guard data.count < limit else { throw sizeError }
             data.append(byte)
         }
         return (response.statusCode, data)

@@ -16,8 +16,9 @@ struct BlogView: View {
     @State private var busy = false
     @State private var issue: String?
     @State private var pages = false
+    @State private var operation: Task<Void, Never>?
+    @State private var progress: (done: Int, total: Int)?
     @State private var exporting = false
-    @State private var site: BlogSiteFile?
     @State private var exported = false
     @Environment(\.dismiss) private var dismiss
 
@@ -31,7 +32,7 @@ struct BlogView: View {
             HStack {
                 Text(text.blog(.blog)).font(.title2.bold())
                 Spacer()
-                Button(text(.close)) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(text(.close)) { dismiss() }.keyboardShortcut(.cancelAction).disabled(busy)
             }
             .padding()
             Divider()
@@ -51,20 +52,13 @@ struct BlogView: View {
                 focused = workspace.drafts.first?.id
             } catch { issue = text.error(error) }
         }
-        .onChange(of: preferences.authorURL) { _, _ in workspace.invalidate() }
+        .onChange(of: preferences.editionOptions) { _, _ in workspace.invalidate() }
         .onChange(of: text.language) { _, _ in workspace.invalidate() }
         .onChange(of: year) { _, _ in
             if !visibleDrafts.contains(where: { $0.id == focused }) { focused = visibleDrafts.first?.id }
         }
         .sheet(isPresented: $pages) { BlogPagesView(workspace: workspace, text: text) }
-        .fileExporter(isPresented: $exporting, document: site, contentType: .folder,
-                      defaultFilename: "Filament-Lab-Blog") { result in
-            site = nil
-            do { _ = try result.get(); exported = true }
-            catch {
-                if (error as? CocoaError)?.code != .userCancelled { issue = text.blogError(error) }
-            }
-        }
+        .onDisappear { operation?.cancel() }
         .alert(text(.operationFailed), isPresented: Binding(get: { issue != nil }, set: { if !$0 { issue = nil } })) {
             Button(text(.close)) { issue = nil }
         } message: { Text(issue ?? "") }
@@ -206,9 +200,20 @@ struct BlogView: View {
     }
 
     @ViewBuilder private var preview: some View {
-        if busy { ProgressView(text.blog(.buildingPreview)) }
-        else if let edition = workspace.edition { BlogPreview(edition: edition) }
-        else {
+        if busy {
+            let label = text.blog(exporting ? .exporting : .buildingPreview)
+            if let progress {
+                ProgressView(value: Double(progress.done), total: Double(progress.total)) {
+                    Text(label)
+                } currentValueLabel: {
+                    Text("\(progress.done) / \(progress.total)")
+                }.frame(maxWidth: 280)
+            } else {
+                ProgressView(label)
+            }
+        } else if let edition = workspace.edition {
+            BlogPreview(edition: edition)
+        } else {
             ContentUnavailableView(text.blog(.preview), systemImage: "globe",
                                    description: Text(text.blog(.previewHint)))
         }
@@ -218,23 +223,75 @@ struct BlogView: View {
         HStack {
             if exported { Label(text.blog(.exported), systemImage: "checkmark.circle") }
             Spacer()
+            if busy { Button(text(.cancel)) { operation?.cancel() } }
             Button(text.blog(.preview)) {
-                busy = true
-                exported = false
-                Task {
-                    defer { busy = false }
-                    do { try await workspace.render(text: text, authorURL: preferences.authorURL) }
-                    catch { issue = text.blogError(error) }
+                let languageText = text
+                let options = preferences.editionOptions
+                run {
+                    try await workspace.render(text: languageText, options: options) { done, total in
+                        await MainActor.run { progress = (done, total) }
+                    }
                 }
             }
             .disabled(workspace.choices.isEmpty || busy)
-            Button(text.blog(.export)) {
-                do {
-                    site = BlogSiteFile(edition: try workspace.currentEdition(text: text, authorURL: preferences.authorURL))
-                    exporting = true
-                } catch { issue = text.blogError(error) }
-            }.disabled(workspace.edition == nil || busy)
+            Button(text.blog(.export)) { selectExportFolder() }
+                .disabled(workspace.edition == nil || busy)
             Button(text.blog(.pages)) { pages = true }.disabled(busy)
+        }
+    }
+
+    private func selectExportFolder() {
+        let picker = NSOpenPanel()
+        picker.canChooseFiles = false
+        picker.canChooseDirectories = true
+        picker.canCreateDirectories = true
+        picker.prompt = text.blog(.export)
+        picker.message = text.blog(.exportDestination)
+        let name = NSTextField(string: "Filament-Lab-Blog")
+        name.setAccessibilityLabel(text.blog(.exportName))
+        name.widthAnchor.constraint(greaterThanOrEqualToConstant: 200).isActive = true
+        let accessory = NSStackView(views: [NSTextField(labelWithString: text.blog(.exportName)), name])
+        accessory.edgeInsets = NSEdgeInsets(top: 8, left: 8, bottom: 8, right: 8)
+        picker.accessoryView = accessory
+        picker.isAccessoryViewDisclosed = true
+        picker.begin { response in
+            guard response == .OK, let parent = picker.url else { return }
+            let folderName = name.stringValue
+            exporting = true
+            run {
+                let edition = try workspace.currentEdition(text: text, options: preferences.editionOptions)
+                let reserve = workspace.limits.diskReserveBytes
+                let archive = workspace.store.blogStagingParent.resolvingSymlinksInPath()
+                let task = Task.detached(priority: .userInitiated) {
+                    let access = parent.startAccessingSecurityScopedResource()
+                    defer { if access { parent.stopAccessingSecurityScopedResource() } }
+                    let location = parent.resolvingSymlinksInPath()
+                    guard !location.pathComponents.starts(with: archive.pathComponents) else { throw BlogError.workspace }
+                    let folder = try BlogEdition.exportDestination(in: parent, named: folderName)
+                    try await edition.export(to: folder, reserve: reserve) { done, total in
+                        await MainActor.run { progress = (done, total) }
+                    }
+                }
+                try await withTaskCancellationHandler(operation: { try await task.value }, onCancel: { task.cancel() })
+                exported = true
+            }
+        }
+    }
+
+    private func run(_ action: @escaping @MainActor () async throws -> Void) {
+        busy = true
+        exported = false
+        progress = nil
+        operation = Task {
+            defer {
+                busy = false
+                exporting = false
+                progress = nil
+                operation = nil
+            }
+            do { try await action() }
+            catch is CancellationError {}
+            catch { issue = text.blogError(error) }
         }
     }
 }

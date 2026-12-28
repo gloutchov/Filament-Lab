@@ -11,6 +11,8 @@ struct BlogPagesView: View {
     private var blogPreferences = BlogPreferences()
     @State private var keyPresence: LocalCredential.Presence = .missing
     @State private var busy = false
+    @State private var operation: Task<Void, Never>?
+    @State private var progress: (done: Int, total: Int)?
     @State private var historyAvailable = false
     @State private var issue: String?
     @State private var approval: PagesPlan?
@@ -68,7 +70,18 @@ struct BlogPagesView: View {
             .disabled(busy)
             Divider()
             HStack {
-                if busy { ProgressView().controlSize(.small).accessibilityLabel(text.blog(.checkingPages)) }
+                if busy {
+                    if let progress {
+                        ProgressView(value: Double(progress.done), total: Double(progress.total)) {
+                            Text(text.blog(.uploading))
+                        } currentValueLabel: {
+                            Text("\(progress.done) / \(progress.total)")
+                        }
+                    } else {
+                        ProgressView().controlSize(.small).accessibilityLabel(text.blog(.checkingPages))
+                    }
+                    Button(text(.cancel)) { operation?.cancel() }
+                }
                 if workspace.edition == nil {
                     Text(text.blog(.reviewBeforePages)).font(.caption).foregroundStyle(.secondary)
                 }
@@ -92,7 +105,8 @@ struct BlogPagesView: View {
             Button(text(.cancel), role: .cancel) { approval = nil }
         } message: { plan in
             Text(plan.destination.label + "\n" + plan.website.absoluteString
-                 + "\n" + String(plan.fingerprint.prefix(16)) + "\n\n" + text.blog(.publishMessage))
+                 + "\n" + String(plan.fingerprint.prefix(16)) + "\n\n" + text.pagesSummary(plan)
+                 + "\n\n" + text.blog(.publishMessage))
         }
         .confirmationDialog(text.blog(.retryBuild), isPresented: $confirmingRetry, titleVisibility: .visible,
                             presenting: retrying) { receipt in
@@ -101,10 +115,17 @@ struct BlogPagesView: View {
         } message: { receipt in
             Text(receipt.destination.label + "\n" + receipt.website.absoluteString + "\n" + receipt.commit)
         }
+        .onDisappear { operation?.cancel() }
         .onChange(of: destination) { _, _ in
+            operation?.cancel()
             approval = nil
             confirming = false
             keyPresence = PagesPreferences.credential.presence
+        }
+        .onChange(of: workspace.edition?.id) { _, _ in
+            operation?.cancel()
+            approval = nil
+            confirming = false
         }
         .onReceive(NotificationCenter.default.publisher(for: PagesPreferences.credentialChanged)) { _ in
             keyPresence = PagesPreferences.credential.presence
@@ -117,9 +138,14 @@ struct BlogPagesView: View {
     private func prepare() {
         perform {
             guard let destination else { throw BlogError.invalidDestination }
-            let edition = try workspace.currentEdition(text: text, authorURL: blogPreferences.authorURL)
+            let edition = try workspace.currentEdition(text: text, options: blogPreferences.editionOptions)
             let publisher = try publisher(for: destination)
-            approval = try await publisher.prepare(edition, history: workspace.receipts)
+            let plan = try await publisher.prepare(edition, history: workspace.receipts)
+            try Task.checkCancellation()
+            guard destination == plan.destination,
+                  try workspace.currentEdition(text: text, options: blogPreferences.editionOptions).fingerprint == plan.fingerprint
+            else { throw BlogError.stale }
+            approval = plan
             confirming = true
         }
     }
@@ -128,11 +154,20 @@ struct BlogPagesView: View {
         approval = nil
         perform {
             guard destination == plan.destination else { throw BlogError.destinationChanged }
-            let edition = try workspace.currentEdition(text: text, authorURL: blogPreferences.authorURL)
+            let edition = try workspace.currentEdition(text: text, options: blogPreferences.editionOptions)
             let publisher = try publisher(for: plan.destination)
-            let receipt = try await publisher.publish(edition, plan: plan) { receipt in
-                try await workspace.record(receipt)
-            }
+            let receipt = try await publisher.publish(
+                edition, plan: plan,
+                progress: { done, total in await MainActor.run { progress = (done, total) } },
+                confirmCurrent: {
+                    try await MainActor.run {
+                        guard destination == plan.destination else { throw BlogError.destinationChanged }
+                        guard try workspace.currentEdition(text: text, options: blogPreferences.editionOptions).fingerprint
+                                == plan.fingerprint else { throw BlogError.stale }
+                    }
+                },
+                record: { receipt in try await workspace.record(receipt) }
+            )
             try workspace.record(try await publisher.refresh(receipt))
         }
     }
@@ -157,9 +192,15 @@ struct BlogPagesView: View {
 
     private func perform(_ action: @escaping @MainActor () async throws -> Void) {
         busy = true
-        Task {
-            defer { busy = false }
+        progress = nil
+        operation = Task {
+            defer {
+                busy = false
+                progress = nil
+                operation = nil
+            }
             do { try await action() }
+            catch is CancellationError {}
             catch { issue = text.blogError(error) }
         }
     }

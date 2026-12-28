@@ -2,7 +2,7 @@
 
 ## Italiano
 
-Mappa della Review di M3.
+Mappa di Filament Lab 0.3.1.
 
 ```text
 Filament-Lab/
@@ -12,13 +12,14 @@ Filament-Lab/
 |   |-- FilamentLabImport/     # Staging e lettori di formato con limiti
 |   |-- FilamentLabStorage/    # SwiftData, migrazione, eliminazione, originali, articoli e backup
 |   |-- FilamentLabDocument/   # Editor AppKit, layout testo/foto, correzione e PDF
-|   |-- FilamentLabPublishing/ # Selezione articolo per modello, edizioni, immagini e GitHub Pages
+|   |-- FilamentLabPublishing/ # Proiezione pubblica, BlogStaging, BlogExport, immagini e PagesPublisher
 |   |-- FilamentLabAI/         # Richieste testuali, client AI e cataloghi
 |   `-- FilamentLab/           # App SwiftUI, modali, contenuto PDF, impostazioni AI, localizzazione, Keychain e risorse
 |-- Tests/FilamentLabTests/    # Test sintetici per dominio, storage, backup, PDF, contratti AI, Blog e simulazioni Pages
 |-- docs/                     # Landing bilingue e asset sintetici
-|-- config/                   # Info.plist ed entitlements per Review
-|-- scripts/                  # Disegno icona e packaging ZIP/DMG arm64
+|   `-- CNAME                  # Dominio della landing su GitHub Pages
+|-- config/                   # Template Info.plist ed entitlements App Sandbox
+|-- scripts/                  # Icona e build-review.sh per Review e release arm64
 |-- README.md                 # Avvio e sviluppo
 |-- ISTRUZIONI.md               # Manuale italiano
 |-- INSTRUCTIONS.md            # Manuale inglese
@@ -31,16 +32,16 @@ Filament-Lab/
 |-- VERSION                    # Versione canonica
 |-- .gitignore                 # Esclusioni locali e build
 |-- .build/                    # Cache di build, ignorata
-|-- dist/                      # Output Review, ignorato
+|-- dist/                      # Output di collaudo e release, ignorato
 |-- example/                   # Campioni locali, ignorati
 `-- .local/                    # Nota M0 e verifiche locali, ignorate
 ```
 
-`Sources/FilamentLab/Resources/app.config.json` è la configurazione canonica. Il packaging Review copia solo binario, configurazione, icona, logo e stile del blog, licenza e attribuzioni. Dati di avvio, backup e cronologia Pages sono esterni al repository.
+`Sources/FilamentLab/Resources/app.config.json` è la configurazione canonica. Il packaging copia solo binario, configurazione, icona, logo e stile del blog, licenza e attribuzioni. Dati di avvio, backup e cronologia Pages sono esterni al repository.
 
 ## English
 
-Repository map for the M3 Review build.
+Repository map for Filament Lab 0.3.1.
 
 ```text
 Filament-Lab/
@@ -50,13 +51,14 @@ Filament-Lab/
 |   |-- FilamentLabImport/     # Staging and bounded format readers
 |   |-- FilamentLabStorage/    # SwiftData, migration, deletion, originals, articles, and backup
 |   |-- FilamentLabDocument/   # AppKit editor, text/photo layout, proofreading, and PDF
-|   |-- FilamentLabPublishing/ # Article selection per model, editions, images, and GitHub Pages
+|   |-- FilamentLabPublishing/ # Public projection, BlogStaging, BlogExport, images, and PagesPublisher
 |   |-- FilamentLabAI/         # Text requests, AI clients, and catalogs
 |   `-- FilamentLab/           # SwiftUI app, sheets, PDF content, AI settings, localization, Keychain, resources
 |-- Tests/FilamentLabTests/    # Synthetic domain, storage, backup, PDF, AI contracts, Blog, and simulated Pages
 |-- docs/                     # Bilingual landing page and synthetic assets
-|-- config/                   # Review Info.plist and entitlements
-|-- scripts/                  # Icon renderer and arm64 ZIP/DMG packaging
+|   `-- CNAME                  # Landing domain on GitHub Pages
+|-- config/                   # Info.plist template and App Sandbox entitlements
+|-- scripts/                  # Icon renderer and build-review.sh for arm64 Review and release
 |-- README.md                 # Getting started and development
 |-- ISTRUZIONI.md               # Italian user guide
 |-- INSTRUCTIONS.md            # English user guide
@@ -69,9 +71,9 @@ Filament-Lab/
 |-- VERSION                    # Canonical version
 |-- .gitignore                 # Local and build exclusions
 |-- .build/                    # Git-ignored build cache
-|-- dist/                      # Output Review, Git-ignored
+|-- dist/                      # Review and release output, Git-ignored
 |-- example/                   # Git-ignored local samples
 `-- .local/                    # Git-ignored M0 notes and local checks
 ```
 
-`Sources/FilamentLab/Resources/app.config.json` is the canonical configuration. Review packaging copies only the binary, configuration, icon, blog logo and stylesheet, license, and attribution. Runtime data, backups, and Pages history live outside the repository.
+`Sources/FilamentLab/Resources/app.config.json` is the canonical configuration. Packaging copies only the binary, configuration, icon, blog logo and stylesheet, license, and attribution. Runtime data, backups, and Pages history live outside the repository.

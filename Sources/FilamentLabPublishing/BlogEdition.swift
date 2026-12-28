@@ -1,4 +1,5 @@
 import CryptoKit
+import Darwin
 import Foundation
 import FilamentLabCore
 
@@ -8,7 +9,8 @@ package enum PagesOperation: Equatable, Sendable {
 
 package enum BlogError: Error, Equatable {
     case empty, tooLarge, photo, privateText, stale, invalidDestination, destinationChanged
-    case unmanagedFiles, authorization, service, network
+    case unmanagedFiles, authorization, service, network, diskSpace, workspace, exportExists, invalidExportName, invalidTitle
+    case pagesLimit(PagesSizeLimit), rateLimited
     case pagesAccess(PagesOperation, status: Int)
 }
 
@@ -22,12 +24,13 @@ package struct BlogSelection: Equatable, Sendable {
 
 package struct BlogInput: Sendable {
     let post: BlogPost
-    let images: [StoryPhoto]
+    let readPhoto: @Sendable (UUID) async throws -> Data
     let sheet: StorySheet?
 
-    package init(post: BlogPost, images: [StoryPhoto], catalog: BlogCatalog, selection: BlogSelection) {
+    package init(post: BlogPost, catalog: BlogCatalog, selection: BlogSelection,
+                 readPhoto: @escaping @Sendable (UUID) async throws -> Data) {
         self.post = post
-        self.images = images
+        self.readPhoto = readPhoto
         self.sheet = catalog.sheet(for: selection)
     }
 }
@@ -53,6 +56,18 @@ package enum BlogAuthorLink {
     }
 }
 
+package enum BlogTitle {
+    package static func defaultName(italian: Bool) -> String { italian ? "Diario di Stampa" : "Print journal" }
+
+    package static func normalized(_ raw: String) throws -> String {
+        let name = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard name.utf8.count <= 500, !name.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains)
+        else { throw BlogError.invalidTitle }
+        _ = try BlogMarkup.copy(name)
+        return name
+    }
+}
+
 package struct BlogEdition: Sendable {
     package struct Resource: Codable, Equatable, Sendable {
         package let path: String
@@ -60,41 +75,100 @@ package struct BlogEdition: Sendable {
         package let bytes: Int
     }
 
-    package let files: [String: Data]
+    private let staging: BlogStaging
+    private let byPath: [String: Resource]
+    package let id = UUID()
     package let resources: [Resource]
+    package let files: [Resource]
     package let fingerprint: String
+    package let byteCount: Int
+    package let postCount: Int
 
-    init(files: [String: Data], limits: BlogLimits) throws {
-        guard files.keys.allSatisfy(Self.validPath), files["index.html"] != nil,
-              files.count + 1 <= limits.assets, files.values.reduce(0, { $0 + $1.count }) <= limits.editionBytes
-        else { throw BlogError.tooLarge }
-        let resources = files.keys.sorted().map { path in
-            let bytes = files[path, default: Data()]
-            return Resource(path: path, sha256: Self.digest(bytes), bytes: bytes.count)
-        }
+    init(staging: BlogStaging, resources: [Resource], postCount: Int) throws {
+        guard resources.allSatisfy({ Self.validPath($0.path) && $0.path != "edition.json" }),
+              Set(resources.map(\.path)).count == resources.count,
+              resources.contains(where: { $0.path == "index.html" }) else { throw BlogError.workspace }
+        let ordered = resources.sorted { $0.path < $1.path }
+        let writer = try staging.writer("edition.json")
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        let manifest = try encoder.encode(resources)
-        guard files.values.reduce(manifest.count, { $0 + $1.count }) <= limits.editionBytes else { throw BlogError.tooLarge }
-        var publishedFiles = files
-        publishedFiles["edition.json"] = manifest
-        self.files = publishedFiles
-        self.resources = resources
-        self.fingerprint = Self.digest(manifest)
+        try writer.append("[")
+        for (index, resource) in ordered.enumerated() {
+            if index > 0 { try writer.append(",") }
+            try writer.append(encoder.encode(resource))
+        }
+        try writer.append("]")
+        let manifest = try writer.finish()
+        let files = (ordered + [manifest]).sorted { $0.path < $1.path }
+        self.staging = staging
+        self.byPath = Dictionary(uniqueKeysWithValues: files.map { ($0.path, $0) })
+        self.resources = ordered
+        self.files = files
+        self.fingerprint = manifest.sha256
+        self.byteCount = files.reduce(0) { $0 + $1.bytes }
+        self.postCount = postCount
     }
+
+    package static func recover(in directory: URL) throws { try BlogStaging.recover(in: directory) }
 
     package func allowsNavigation(to url: URL) -> Bool {
         guard let key = key(from: url), Self.isPage(key) else { return false }
-        return files[key] != nil
+        return byPath[key] != nil
     }
 
     package func resource(at url: URL) -> (Data, String)? {
-        guard let key = key(from: url), Self.validPath(key), let contents = files[key] else { return nil }
-        if Self.isPage(key) { return (contents, "text/html") }
-        if key == "theme.css" { return (contents, "text/css") }
-        if key == "blog-logo.png" { return (contents, "image/png") }
-        if Self.isImage(key) { return (contents, "image/jpeg") }
+        guard let key = key(from: url), let type = Self.contentType(key),
+              let data = try? contents(of: key) else { return nil }
+        return (data, type)
+    }
+
+    private static func contentType(_ path: String) -> String? {
+        if isPage(path) { return "text/html" }
+        if path == "theme.css" { return "text/css" }
+        if path == "blog-logo.png" { return "image/png" }
+        if isImage(path) { return "image/jpeg" }
         return nil
+    }
+
+    package func contents(of path: String) throws -> Data {
+        guard let resource = byPath[path] else { throw BlogError.stale }
+        var result = Data()
+        try read(resource) { result.append($0) }
+        return result
+    }
+
+    func gitBlobID(for resource: Resource) throws -> String {
+        var hash = Insecure.SHA1()
+        hash.update(data: Data("blob \(resource.bytes)\0".utf8))
+        try read(resource) { hash.update(data: $0) }
+        return Self.hex(hash.finalize())
+    }
+
+    func read(_ resource: Resource, consume: (Data) throws -> Void) throws {
+        guard byPath[resource.path] == resource else { throw BlogError.stale }
+        let url = staging.directory.appendingPathComponent(resource.path)
+        let descriptor = open(url.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
+        guard descriptor >= 0 else { throw BlogError.stale }
+        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+        defer { try? handle.close() }
+        var info = stat()
+        guard fstat(descriptor, &info) == 0, info.st_mode & S_IFMT == S_IFREG,
+              info.st_uid == geteuid(), info.st_nlink == 1, info.st_size == resource.bytes
+        else { throw BlogError.stale }
+        var hash = SHA256()
+        var bytes = 0
+        while bytes < resource.bytes {
+            try autoreleasepool {
+                try Task.checkCancellation()
+                let count = min(resource.bytes - bytes, 64 * 1024)
+                guard let chunk = try handle.read(upToCount: count), !chunk.isEmpty else { throw BlogError.stale }
+                bytes += chunk.count
+                hash.update(data: chunk)
+                try consume(chunk)
+            }
+        }
+        let trailingBytes = try handle.read(upToCount: 1) ?? Data()
+        guard trailingBytes.isEmpty, Self.hex(hash.finalize()) == resource.sha256 else { throw BlogError.stale }
     }
 
     private func key(from url: URL) -> String? {
@@ -105,20 +179,22 @@ package struct BlogEdition: Sendable {
         return String(path.dropFirst())
     }
 
-    static func digest(_ data: Data) -> String {
-        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    static func digest(_ data: Data) -> String { hex(SHA256.hash(data: data)) }
+
+    static func hex(_ bytes: some Sequence<UInt8>) -> String {
+        bytes.map { String(format: "%02x", $0) }.joined()
     }
 
-    private static func validPath(_ name: String) -> Bool {
+    static func validPath(_ name: String) -> Bool {
         [".nojekyll", "edition.json", "theme.css", "blog-logo.png"].contains(name) || isPage(name) || isImage(name)
     }
 
     private static func isPage(_ name: String) -> Bool {
         ["index.html", "missed.html"].contains(name)
-            || name.range(of: #"^post-[0-9]+\.html$"#, options: .regularExpression) != nil
+            || name.range(of: #"\Apost-[0-9]+\.html\z"#, options: .regularExpression) != nil
     }
 
     private static func isImage(_ name: String) -> Bool {
-        name.range(of: #"^(?:photo-[0-9]+-[0-9]+|cover-[0-9]+)\.jpg$"#, options: .regularExpression) != nil
+        name.range(of: #"\A(?:photo-[0-9]+-[0-9]+|cover-[0-9]+)\.jpg\z"#, options: .regularExpression) != nil
     }
 }

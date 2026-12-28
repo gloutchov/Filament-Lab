@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 import FilamentLabCore
 import Testing
 @testable import FilamentLabPublishing
@@ -66,7 +67,7 @@ struct PagesPublisherTests {
         #expect(await log.states == [.staged, .submitted])
         #expect(receipt.status == .submitted)
         #expect(await fixture.uploads.count == edition.files.count)
-        #expect(Set(await fixture.uploads) == Set(edition.files.values))
+        #expect(Set(await fixture.uploads) == Set(try edition.files.map { try edition.contents(of: $0.path) }))
         #expect(await fixture.preservedRoot)
         #expect(await fixture.nonForce)
         await fixture.setBuild(commit: String(repeating: "a", count: 40), status: "built")
@@ -102,13 +103,14 @@ struct PagesPublisherTests {
         let fixture = GitHubFixture()
         await fixture.setPlaceholders(names)
         let publisher = try makePublisher(fixture)
-        let edition = try BlogEdition(files: [".nojekyll": Data(), "index.html": Data("Approved".utf8)],
-                                      limits: Configuration.defaults.blogLimits)
+        let edition = try makeEdition(files: [".nojekyll": Data(), "index.html": Data("Approved".utf8)])
         let plan = try await publisher.prepare(edition, history: [])
         #expect(await fixture.writes.isEmpty)
         let receipt = try await publisher.publish(edition, plan: plan) { _ in }
         #expect(receipt.status == .submitted)
-        #expect(await fixture.uploads.contains(Data()))
+        #expect(!((await fixture.uploads).contains(Data())))
+        #expect(plan.reusable.contains(gitID(Data())))
+        #expect(plan.resourceCount == edition.files.count)
     }
 
     @Test func rejectsNonemptyOrNonregularNoJekyllAndOtherUnmanagedFiles() async throws {
@@ -201,6 +203,29 @@ struct PagesPublisherTests {
         _ = try await publisher.prepare(edition, history: [recovered])
     }
 
+    @Test func rejectsRemoteSizeLimitsBeforeWritesAndAllowsCancellationDuringUpload() async throws {
+        let fixture = GitHubFixture()
+        let destination = try PagesDestination(owner: "synthetic-owner", repository: "sample-project",
+                                               branch: "site/review", folder: .docs)
+        let small = PagesPublisher(destination: destination, token: "fixture-token", seconds: 5,
+                                   limits: .init(siteBytes: 1, fileBytes: 1, treeEntries: 1, treeBytes: 1),
+                                   transport: { try await fixture.send($0) })
+        let edition = try makeEdition()
+        await #expect(throws: BlogError.pagesLimit(.site)) { try await small.prepare(edition, history: []) }
+        #expect(await fixture.writes.isEmpty)
+        let publisher = try makePublisher(fixture)
+        let plan = try await publisher.prepare(edition, history: [])
+        let log = Receipts()
+        let operation = Task {
+            try await publisher.publish(edition, plan: plan, progress: { _, _ in
+                withUnsafeCurrentTask { $0?.cancel() }
+            }, record: { await log.insert($0) })
+        }
+        await #expect(throws: CancellationError.self) { try await operation.value }
+        #expect(await fixture.writes == ["POST /git/blobs"])
+        #expect(await log.states.isEmpty)
+    }
+
     private func makePublisher(_ fixture: GitHubFixture) throws -> PagesPublisher {
         let destination = try PagesDestination(owner: "synthetic-owner", repository: "sample-project",
                                                branch: "site/review", folder: .docs)
@@ -208,8 +233,17 @@ struct PagesPublisherTests {
     }
 
     private func makeEdition(title: String = "Approved") throws -> BlogEdition {
-        try BlogEdition(files: ["index.html": Data(title.utf8), "theme.css": Data()],
-                        limits: Configuration.defaults.blogLimits)
+        try makeEdition(files: ["index.html": Data(title.utf8), "theme.css": Data()])
+    }
+
+    private func makeEdition(files: [String: Data]) throws -> BlogEdition {
+        let staging = try BlogStaging(parent: FileManager.default.temporaryDirectory, reserve: 0)
+        let resources = try files.map { path, data in
+            let writer = try staging.writer(path)
+            try writer.append(data)
+            return try writer.finish()
+        }
+        return try BlogEdition(staging: staging, resources: resources, postCount: 1)
     }
 }
 
@@ -220,7 +254,7 @@ private actor Receipts {
     func insert(_ receipt: PagesReceipt) { entries.append(receipt) }
 }
 
-private actor GitHubFixture {
+actor GitHubFixture {
     private let base = String(repeating: "1", count: 40)
     private let root = String(repeating: "2", count: 40)
     private let nextRoot = String(repeating: "3", count: 40)
@@ -229,6 +263,13 @@ private actor GitHubFixture {
     private let placeholderTree = String(repeating: "6", count: 40)
     private let unknownTree = String(repeating: "7", count: 40)
     private var current: String?
+    private var managedFiles: [[String: Any]] = []
+    var treeBlobIDs: [String: String] {
+        Dictionary(uniqueKeysWithValues: managedFiles.compactMap { file in
+            guard let path = file["path"] as? String, let sha = file["sha"] as? String else { return nil }
+            return (path, sha)
+        })
+    }
     private var unknownDocs = false
     private var placeholders: [String] = []
     private var placeholderSize = 0
@@ -281,22 +322,29 @@ private actor GitHubFixture {
             return try json(["tree": [entry("outside", id: base)], "truncated": false])
         case ("GET", "/git/trees/" + placeholderTree):
             let files: [[String: Any]] = placeholders.map { name in
-                ["path": name, "sha": base, "mode": placeholderMode, "type": "blob", "size": placeholderSize]
+                ["path": name, "sha": gitID(Data()), "mode": placeholderMode, "type": "blob", "size": placeholderSize]
             }
             return try json(["tree": files, "truncated": false])
         case ("GET", "/git/trees/" + nextRoot):
             return try json(["tree": [entry("docs", id: site)], "truncated": false])
+        case ("GET", "/git/trees/" + site):
+            return try json(["tree": managedFiles, "truncated": false])
         case ("POST", "/git/blobs"):
             let object = try body(request)
             let encoded = try #require(object["content"] as? String)
             let data = try #require(Data(base64Encoded: encoded))
             uploads.append(data)
-            return try json(["sha": base], code: 201)
+            return try json(["sha": gitID(data)], code: 201)
         case ("POST", "/git/trees"):
             let object = try body(request)
             if let parent = object["base_tree"] as? String {
                 preservedRoot = parent == root
                 return try json(["sha": nextRoot], code: 201)
+            }
+            managedFiles = try #require(object["tree"] as? [[String: Any]]).map { entry in
+                var stored = entry
+                stored["size"] = uploads.first { gitID($0) == entry["sha"] as? String }?.count
+                return stored
             }
             return try json(["sha": site], code: 201)
         case ("POST", "/git/commits"):
@@ -334,4 +382,9 @@ private actor GitHubFixture {
         let bytes = try #require(request.httpBody)
         return try #require(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
     }
+}
+
+private func gitID(_ data: Data) -> String {
+    let gitBlob = Data("blob \(data.count)\0".utf8) + data
+    return Insecure.SHA1.hash(data: gitBlob).map { String(format: "%02x", $0) }.joined()
 }

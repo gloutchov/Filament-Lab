@@ -2,8 +2,17 @@ import SwiftUI
 import FilamentLabPublishing
 
 struct BlogPreferences: DynamicProperty {
+    struct EditionOptions: Equatable, Sendable {
+        let title: String
+        let authorURL: URL?
+    }
+
+    @AppStorage("blog.title") var title = ""
     @AppStorage("blog.author.homepage") var authorHomepage = ""
-    var authorURL: URL? { BlogAuthorLink.url(authorHomepage) }
+
+    var editionOptions: EditionOptions {
+        EditionOptions(title: title, authorURL: BlogAuthorLink.url(authorHomepage))
+    }
 }
 
 struct PagesPreferences: DynamicProperty {
@@ -24,31 +33,50 @@ struct PagesPreferences: DynamicProperty {
 
 struct BlogSettingsView: View {
     let text: InterfaceText
+    @State private var title = ""
     @State private var homepage = ""
     private var preferences = BlogPreferences()
 
     var body: some View {
         Form {
+            Section(text.blog(.blog)) {
+                TextField(text.blog(.blogName), text: $title,
+                          prompt: Text(BlogTitle.defaultName(italian: text.language.usesItalian)))
+                    .onSubmit(save)
+                if validTitle == nil { Text(text.blog(.invalidBlogName)).foregroundStyle(.red) }
+            }
             Section(text.blog(.authorHomepage)) {
                 TextField(text.blog(.authorHomepageURL), text: $homepage, prompt: Text("https://"))
                     .onSubmit(save)
                 Text(text.blog(.authorHomepageHint)).foregroundStyle(.secondary)
-                Button(text.blog(.saveBlogSettings), action: save)
-                    .disabled(homepage == preferences.authorHomepage || !isValid)
-                if !isValid { Text(text.blog(.invalidAuthorHomepage)).foregroundStyle(.red) }
+                if !validHomepage { Text(text.blog(.invalidAuthorHomepage)).foregroundStyle(.red) }
             }
+            Button(text.blog(.saveBlogSettings), action: save)
+                .disabled(!canSave)
         }
         .formStyle(.grouped)
-        .onAppear { homepage = preferences.authorHomepage }
+        .onAppear {
+            title = preferences.title
+            homepage = preferences.authorHomepage
+        }
+        .onChange(of: preferences.title) { _, value in title = value }
         .onChange(of: preferences.authorHomepage) { _, value in homepage = value }
     }
 
-    private var isValid: Bool {
+    private var validTitle: String? { try? BlogTitle.normalized(title) }
+
+    private var validHomepage: Bool {
         homepage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || BlogAuthorLink.url(homepage) != nil
     }
 
+    private var canSave: Bool {
+        validTitle != nil && validHomepage
+            && (title != preferences.title || homepage != preferences.authorHomepage)
+    }
+
     private func save() {
-        guard isValid else { return }
+        guard let validTitle, validHomepage else { return }
+        preferences.title = validTitle
         preferences.authorHomepage = BlogAuthorLink.url(homepage)?.absoluteString ?? ""
     }
 }

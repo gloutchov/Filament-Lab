@@ -16,17 +16,16 @@ body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; back
 .frame { width: min(calc(100% - 2.5rem), 76rem); margin-inline: auto; }
 a { color: var(--accent); text-underline-offset: .2em; }
 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-.bar { position: sticky; top: 0; z-index: 1; background: var(--paper); border-bottom: 1px solid var(--line); }
-.bar-inner { display: flex; justify-content: space-between; align-items: center; min-height: 4.1rem; }
-.brand { display: inline-flex; gap: .55rem; align-items: center; color: var(--ink); text-decoration: none; font-weight: 720; }
-.author-home { display: grid; width: 2.6rem; height: 2.6rem; place-items: center; border: 1px solid var(--line); border-radius: .4rem; text-decoration: none; font: 1.65rem/1 system-ui; }
+.journal-title { display: flex; align-items: center; gap: clamp(.55rem, 3vw, 1.25rem); margin-block-end: clamp(1.6rem, 5vw, 3.4rem); }
+.journal-title img { flex: none; width: clamp(2.5rem, 8vw, 4rem); height: auto; }
+.author-home { display: grid; flex: none; width: 2.75rem; height: 2.75rem; place-items: center; border: 1px solid var(--line); border-radius: .4rem; text-decoration: none; font: 1.65rem/1 system-ui; }
 .author-home:hover { background: var(--panel); }
 main { flex: 1; padding-block: clamp(2rem, 5vw, 4.5rem); }
 h1, h2, h3 { margin: .2em 0 .45em; line-height: 1.08; overflow-wrap: anywhere; }
 h1, h2 { font-family: var(--serif); font-weight: 400; }
 h1 { font-size: clamp(2.5rem, 7vw, 5.25rem); letter-spacing: -.05em; }
 h2 { font-size: clamp(1.7rem, 4vw, 2.5rem); }
-.page-title { margin-bottom: .65em; }
+.page-title { flex: 1; min-width: 0; margin: 0; }
 .feed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.85rem, 3vw, 1.7rem); }
 .card { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: .55rem; }
 .card-body { padding: clamp(1.1rem, 3vw, 2rem); }

@@ -78,7 +78,18 @@ public final class PrintStore {
         try photoRecords(for: attemptID).map(\.photo)
     }
 
+    package func blogPhoto(id: UUID, attemptID: UUID) throws -> Data? {
+        // Use a short-lived context to release each externally stored photo after encoding.
+        let reader = ModelContext(container)
+        var request = FetchDescriptor<PhotoRecord>(predicate: #Predicate {
+            $0.id == id && $0.attemptID == attemptID
+        })
+        request.fetchLimit = 1
+        return try reader.fetch(request).first?.bytes
+    }
+
     public var importStaging: URL { originals.staging }
+    package var blogStagingParent: URL { root }
 
     public func save(model: PrintModel, attempt: PrintAttempt, photos: [PrintPhoto],
                      attachments: [AttachmentDraft]? = nil) throws {

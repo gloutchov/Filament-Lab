@@ -106,7 +106,12 @@ package struct PagesPlan: Equatable, Sendable {
     package let website: URL
     package let fingerprint: String
     let base: String
-    let managedTree: String?
+    package let articleCount: Int
+    package let resourceCount: Int
+    package let byteCount: Int
+    package let uploadBytes: Int
+    let blobs: [String: String]
+    let reusable: Set<String>
     let rootTree: String
 }
 

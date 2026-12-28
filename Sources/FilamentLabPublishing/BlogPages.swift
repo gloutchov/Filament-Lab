@@ -4,14 +4,26 @@ struct BlogPages {
     let italian: Bool
     let postCount: Int
     let hasOmissions: Bool
+    let heading: String
     let authorURL: URL?
 
-    func index(cards: [String]) -> String {
-        let heading = copy("Diario di stampa", "Print journal")
-        return document(title: "Filament Lab", body: """
-        <main class="frame"><h1 class="page-title">\(heading)</h1>
-        <div class="feed">\(cards.joined(separator: "\n"))</div></main>
-        """)
+    func index() -> (start: String, end: String) {
+        let page = layout(title: heading)
+        let intro = """
+        <main class="frame">
+        <div class="journal-title"><img src="blog-logo.png" alt="" width="64" height="64">
+        <h1 class="page-title">\(heading)</h1>\(authorHome)</div>
+        <div class="feed">
+        """
+        return (page.start + "\n" + intro,
+                "</div></main>\n" + page.end)
+    }
+
+    private var authorHome: String {
+        guard let link = authorURL.flatMap({ try? BlogMarkup.copy($0.absoluteString) }) else { return "" }
+        return """
+        <a class="author-home" href="\(link)" aria-label="\(copy("Pagina dell’autore", "Author homepage"))" rel="noreferrer noopener"><span aria-hidden="true">⌂</span></a>
+        """
     }
 
     func card(title: String, date: String, excerpt: String, cover: String, url: String, featured: Bool) -> String {
@@ -27,20 +39,20 @@ struct BlogPages {
     }
 
     func post(title: String, date: String, body: String, sheet: String) -> String {
-        document(title: title + " · Filament Lab", body: """
+        document(title: title + " · " + heading, body: """
         <main class="frame reading"><a class="back" href="index.html">\(copy("← Tutti i post", "← All posts"))</a>
         <article><header class="post-title">\(date)<h1>\(title)</h1></header>
         <div class="story">\(body)</div>\(sheet)</article></main>
         """)
     }
 
-    func missed(_ entries: [(title: String, date: String)]) -> String {
+    func missed() -> (start: String, end: String) {
         let heading = copy("Cosa ti sei perso…", "What you missed…")
-        let rows = entries.map { "<li><span>\($0.title)</span>\($0.date)</li>" }.joined(separator: "\n")
-        return document(title: heading + " · Filament Lab", body: """
+        let page = layout(title: heading + " · " + self.heading)
+        return (page.start + "\n" + """
         <main class="frame reading"><a class="back" href="index.html">\(copy("← Tutti i post", "← All posts"))</a>
-        <h1>\(heading)</h1><ul class="missed-list">\(rows)</ul></main>
-        """)
+        <h1>\(heading)</h1><ul class="missed-list">
+        """, "</ul></main>\n" + page.end)
     }
 
     func date(_ date: Date?, showUnknown: Bool = false) -> String {
@@ -58,13 +70,15 @@ struct BlogPages {
     }
 
     private func document(title: String, body: String) -> String {
+        let page = layout(title: title)
+        return page.start + "\n" + body + "\n" + page.end
+    }
+
+    private func layout(title: String) -> (start: String, end: String) {
         let missedLink = hasOmissions ? "<a href=\"missed.html\">\(copy("Cosa ti sei perso…", "What you missed…"))</a>" : ""
-        let home = authorURL.flatMap { try? BlogMarkup.copy($0.absoluteString) }.map {
-            "<a class=\"author-home\" href=\"\($0)\" aria-label=\"\(copy("Pagina dell’autore", "Author homepage"))\" rel=\"noreferrer noopener\"><span aria-hidden=\"true\">⌂</span></a>"
-        } ?? ""
         let number = postCount.formatted(.number.locale(Locale(identifier: italian ? "it_IT" : "en_US")))
         let count = postCount == 1 ? copy("post pubblicato", "published post") : copy("post pubblicati", "published posts")
-        return """
+        let start = """
         <!doctype html>
         <html lang="\(italian ? "it" : "en")">
         <head>
@@ -77,14 +91,12 @@ struct BlogPages {
         <link rel="stylesheet" href="theme.css">
         </head>
         <body>
-        <header class="bar"><div class="frame bar-inner">
-        <a class="brand" href="index.html"><img src="blog-logo.png" alt="" width="42" height="42">Filament Lab</a>
-        \(home)
-        </div></header>
-        \(body)
+        """
+        let end = """
         <footer class="frame footer"><p>\(number) \(count)</p>\(missedLink)</footer>
         </body></html>
         """
+        return (start, end)
     }
 
     private func copy(_ it: String, _ en: String) -> String { italian ? it : en }

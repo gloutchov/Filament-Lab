@@ -22,7 +22,7 @@ final class BlogWorkspace {
     private(set) var receipts: [PagesReceipt] = []
     private var editionDrafts: [BlogPost] = []
     private var editionOmissions: [UUID: BlogOmission]?
-    private var editionAuthorURL: URL?
+    private var editionOptions: BlogPreferences.EditionOptions?
     private var italian = false
     private var generation: UInt64 = 0
 
@@ -54,24 +54,23 @@ final class BlogWorkspace {
         }
     }
 
-    func render(text: InterfaceText, authorURL: URL?) async throws {
+    func render(text: InterfaceText, options: BlogPreferences.EditionOptions,
+                progress: @escaping @Sendable (Int, Int) async -> Void) async throws {
         let currentGeneration = generation
         let selection = choices
         let selected = drafts.filter { selection[$0.id] != nil }
         guard !selected.isEmpty else { throw BlogError.empty }
-        guard selected.count <= limits.articles else { throw BlogError.tooLarge }
         let current = try availablePosts()
         let currentByID = Dictionary(uniqueKeysWithValues: current.map { ($0.id, $0) })
         let inputs = try selected.map { draft in
             guard let choice = selection[draft.id], currentByID[draft.id] == draft else { throw BlogError.stale }
-            let photos = try store.photos(for: draft.attempt.id)
-            let byID = Dictionary(uniqueKeysWithValues: photos.map { ($0.id, $0) })
-            let images = try draft.article.photos.map { item in
-                guard let photo = byID[item.id] else { throw BlogError.photo }
-                return StoryPhoto(id: photo.id, data: photo.bytes)
-            }
             let catalog = BlogCatalog(attempt: draft.attempt, locale: text.language.locale)
-            return BlogInput(post: draft, images: images, catalog: catalog, selection: choice)
+            let attemptID = draft.attempt.id
+            return BlogInput(post: draft, catalog: catalog, selection: choice) { [store] id in
+                guard let photo = try await store.blogPhoto(id: id, attemptID: attemptID)
+                else { throw BlogError.photo }
+                return photo
+            }
         }
         let withOmissions = includeOmissions && canIncludeOmissions
         let omitted = withOmissions ? omissions(in: current, except: Set(selection.keys)) : nil
@@ -79,23 +78,31 @@ final class BlogWorkspace {
         let sortedOmissions = current.compactMap { omitted?[$0.id] }
         let italian = text.language.usesItalian
         let limits = limits
+        let parent = store.blogStagingParent
         let task = Task.detached(priority: .userInitiated) {
-            try BlogRenderer.render(inputs, omissions: sortedOmissions, authorURL: authorURL, italian: italian, limits: limits)
+            try await BlogRenderer.render(inputs, omissions: sortedOmissions, authorURL: options.authorURL,
+                                          title: options.title, italian: italian,
+                                          limits: limits, parent: parent, progress: progress)
         }
         let result = try await withTaskCancellationHandler(operation: {
             try await task.value
         }, onCancel: { task.cancel() })
         try Task.checkCancellation()
-        guard generation == currentGeneration else { throw BlogError.stale }
+        let refreshed = try availablePosts()
+        let refreshedByID = Dictionary(uniqueKeysWithValues: refreshed.map { ($0.id, $0) })
+        guard generation == currentGeneration,
+              selected.allSatisfy({ refreshedByID[$0.id] == $0 }),
+              omitted.map({ $0 == omissions(in: refreshed, except: Set(selection.keys)) }) != false
+        else { throw BlogError.stale }
         editionDrafts = selected
         editionOmissions = omitted
-        editionAuthorURL = authorURL
+        editionOptions = options
         self.italian = italian
         edition = result
     }
 
-    func currentEdition(text: InterfaceText, authorURL: URL?) throws -> BlogEdition {
-        guard let edition, italian == text.language.usesItalian, editionAuthorURL == authorURL else {
+    func currentEdition(text: InterfaceText, options: BlogPreferences.EditionOptions) throws -> BlogEdition {
+        guard let edition, italian == text.language.usesItalian, editionOptions == options else {
             invalidate()
             throw BlogError.stale
         }

@@ -1,5 +1,6 @@
 import Foundation
 import CoreGraphics
+import Darwin
 import ImageIO
 import UniformTypeIdentifiers
 import Testing
@@ -9,7 +10,7 @@ import FilamentLabStorage
 
 @Suite("Public blog editions")
 struct BlogTests {
-    @Test func rendersSelectedContentWithDerivativesAndAStableManifest() throws {
+    @Test func rendersSelectedContentWithDerivativesAndAStableManifest() async throws {
         var attempt = PrintAttempt(modelID: UUID())
         attempt.nozzleCelsius = 205
         attempt.cost = 71
@@ -42,20 +43,20 @@ struct BlogTests {
                                                          StoryPhoto(id: second, data: bytes)],
                               catalog: catalog, selection: selection)
         let limits = Configuration.defaults.blogLimits
-        let edition = try BlogRenderer.render([input], italian: false, limits: limits)
-        let repeated = try BlogRenderer.render([input], italian: false, limits: limits)
+        let edition = try await BlogRenderer.render([input], italian: false, limits: limits)
+        let repeated = try await BlogRenderer.render([input], italian: false, limits: limits)
         #expect(edition.fingerprint == repeated.fingerprint)
         #expect(edition.files == repeated.files)
-        #expect(Set(edition.files.keys) == [".nojekyll", "index.html", "edition.json", "theme.css", "blog-logo.png",
+        #expect(Set(edition.files.map(\.path)) == [".nojekyll", "index.html", "edition.json", "theme.css", "blog-logo.png",
                                            "post-1.html", "photo-1-1.jpg", "photo-1-2.jpg"])
-        let manifest = try #require(edition.files["edition.json"])
+        let manifest = try edition.contents(of: "edition.json")
         #expect(BlogEdition.digest(manifest) == edition.fingerprint)
         for resource in try JSONDecoder().decode([BlogEdition.Resource].self, from: manifest) {
-            let contents = try #require(edition.files[resource.path])
+            let contents = try edition.contents(of: resource.path)
             #expect(BlogEdition.digest(contents) == resource.sha256)
             #expect(contents.count == resource.bytes)
         }
-        let html = try #require(edition.files["post-1.html"]).asText
+        let html = try edition.contents(of: "post-1.html").asText
         #expect(html.contains("Test bracket &amp; jig"))
         #expect(html.contains("&lt;script&gt;"))
         #expect(html.contains("layer=1&amp;mode=2"))
@@ -68,7 +69,7 @@ struct BlogTests {
         #expect(!html.contains("71"))
         #expect(!html.contains("PRIVATE"))
         #expect(!manifest.asText.contains(article.id.uuidString))
-        let derived = try #require(edition.files["photo-1-1.jpg"])
+        let derived = try edition.contents(of: "photo-1-1.jpg")
         #expect(derived != bytes)
         #expect(!derived.asText.contains("PRIVATE"))
         let image = try #require(CGImageSourceCreateWithData(derived as CFData, nil))
@@ -80,18 +81,18 @@ struct BlogTests {
         #expect(properties[kCGImagePropertyPixelHeight] as? Int == 16)
     }
 
-    @Test func rejectsLocalPathsAndServesOnlyAllowlistedPreviewFiles() throws {
+    @Test func rejectsLocalPathsAndServesOnlyAllowlistedPreviewFiles() async throws {
         let attempt = PrintAttempt(modelID: UUID())
         let catalog = BlogCatalog(attempt: attempt, locale: Locale(identifier: "en_US"))
         var article = Article(attemptID: attempt.id, title: "Safe")
         article.story = StoryDocument(runs: [.text("At /Use", .init()), .text("rs/demo/private", .init())])
         let limits = Configuration.defaults.blogLimits
-        #expect(throws: BlogError.privateText) {
-            try BlogRenderer.render([BlogInput(post: BlogPost(article: article, attempt: attempt), images: [], catalog: catalog, selection: .init())],
+        await #expect(throws: BlogError.privateText) {
+            try await BlogRenderer.render([BlogInput(post: BlogPost(article: article, attempt: attempt), images: [], catalog: catalog, selection: .init())],
                                     italian: false, limits: limits)
         }
         article.story = StoryDocument(runs: [.text("A safe paragraph", .init())])
-        let edition = try BlogRenderer.render([BlogInput(post: BlogPost(article: article, attempt: attempt), images: [], catalog: catalog, selection: .init())],
+        let edition = try await BlogRenderer.render([BlogInput(post: BlogPost(article: article, attempt: attempt), images: [], catalog: catalog, selection: .init())],
                                              italian: false, limits: limits)
         for url in ["https://edition/index.html", "file:///index.html", "filament-preview://other/index.html",
                     "filament-preview://edition/%69ndex.html", "filament-preview://edition/../index.html",
@@ -99,8 +100,8 @@ struct BlogTests {
             #expect(edition.resource(at: try #require(URL(string: url))) == nil)
         }
         let home = try #require(URL(string: "filament-preview://edition/index.html"))
-        #expect(edition.resource(at: home)?.0 == edition.files["index.html"])
-        #expect(edition.files["index.html"]?.asText.contains("Technical sheet") == false)
+        #expect(edition.resource(at: home)?.0 == (try edition.contents(of: "index.html")))
+        #expect((try edition.contents(of: "index.html")).asText.contains("Technical sheet") == false)
     }
 
     @Test func readingsKeepProvenanceAndDeduplicateEquivalentValues() throws {
@@ -133,7 +134,7 @@ struct BlogTests {
         #expect(catalog.sheet(for: selection) == nil)
     }
 
-    @Test func indexHighlightsLatestPrintAndTheOptionalListOnlyExposesTitlesAndDates() throws {
+    @Test func indexHighlightsLatestPrintAndTheOptionalListOnlyExposesTitlesAndDates() async throws {
         let limits = Configuration.defaults.blogLimits
         let now = Date(timeIntervalSince1970: 1_798_281_600)
         let old = now.addingTimeInterval(-8_640_000)
@@ -154,13 +155,23 @@ struct BlogTests {
             return BlogInput(post: BlogPost(article: article, attempt: attempt), images: [], catalog: catalog, selection: .init())
         }
         let inputs = [input("Earlier post", old), input("Newest post", now)]
-        let defaults = try BlogRenderer.render(inputs, italian: false, limits: limits)
-        #expect(defaults.files["missed.html"] == nil)
-        #expect(defaults.files["index.html"]?.asText.contains("What you missed") == false)
-        let edition = try BlogRenderer.render(inputs, omissions: [.init(title: "One omitted post", datePrinted: old),
+        let defaults = try await BlogRenderer.render(inputs, italian: false, limits: limits)
+        #expect(!defaults.files.contains { $0.path == "missed.html" })
+        #expect(try !defaults.contents(of: "index.html").asText.contains("What you missed"))
+        #expect(try defaults.contents(of: "index.html").asText.contains("<h1 class=\"page-title\">Print journal</h1>"))
+        #expect(try !defaults.contents(of: "index.html").asText.contains("class=\"author-home\""))
+        await #expect(throws: BlogError.privateText) {
+            try await BlogRenderer.render(inputs, title: "My files at /Users/demo/Documents", italian: false, limits: limits)
+        }
+        let edition = try await BlogRenderer.render(inputs, omissions: [.init(title: "One omitted post", datePrinted: old),
                                                                   .init(title: "<Older unavailable>", datePrinted: nil)],
-                                              authorURL: publicURL, italian: false, limits: limits)
-        let home = try #require(edition.files["index.html"]).asText
+                                              authorURL: publicURL, title: " Print & <journal> ", italian: false, limits: limits)
+        #expect(edition.fingerprint != defaults.fingerprint)
+        let home = try edition.contents(of: "index.html").asText
+        #expect(home.contains("<title>Print &amp; &lt;journal&gt;</title>"))
+        #expect(home.contains("<div class=\"journal-title\"><img src=\"blog-logo.png\""))
+        #expect(home.contains("<h1 class=\"page-title\">Print &amp; &lt;journal&gt;</h1><a class=\"author-home\""))
+        #expect(!home.contains("<header class=\"bar\""))
         #expect(home.contains(#"class="card featured"#))
         #expect(home.contains(#"href="post-1.html">Newest post"#))
         #expect(home.contains(#"href="post-2.html">Earlier post"#))
@@ -169,10 +180,10 @@ struct BlogTests {
         #expect(home.contains("missed.html"))
         #expect(!home.contains("FULL-ARTICLE-END"))
         #expect(!home.contains("One omitted post"))
-        let post = try #require(edition.files["post-1.html"]).asText
+        let post = try edition.contents(of: "post-1.html").asText
         #expect(post.contains("FULL-ARTICLE-END"))
         #expect(post.contains("index.html"))
-        let missed = try #require(edition.files["missed.html"]).asText
+        let missed = try edition.contents(of: "missed.html").asText
         #expect(missed.contains("One omitted post"))
         #expect(missed.contains("&lt;Older unavailable&gt;"))
         #expect(missed.contains("<time "))
@@ -187,7 +198,7 @@ struct BlogTests {
         #expect(!edition.allowsNavigation(to: publicURL))
     }
 
-    @Test func blogUsesTheLatestSuccessfulAttemptForEachModel() throws {
+    @Test func blogUsesTheLatestSuccessfulAttemptForEachModel() async throws {
         let modelID = UUID()
         let early = Date(timeIntervalSince1970: 1_718_452_800)
         let successDate = Date(timeIntervalSince1970: 1_750_075_200)
@@ -222,8 +233,8 @@ struct BlogTests {
         var selection = BlogSelection()
         selection.includePrintData = true
         let input = BlogInput(post: selected, images: [], catalog: catalog, selection: selection)
-        let edition = try BlogRenderer.render([input], italian: false, limits: Configuration.defaults.blogLimits)
-        let post = try #require(edition.files["post-1.html"]).asText
+        let edition = try await BlogRenderer.render([input], italian: false, limits: Configuration.defaults.blogLimits)
+        let post = try edition.contents(of: "post-1.html").asText
         #expect(post.contains("Successful print"))
         #expect(post.contains("205 °C"))
         #expect(post.contains("2025-"))
@@ -255,7 +266,7 @@ struct BlogTests {
         #expect(afterSuccess.map(\.attempt.id) == [separate.id])
     }
 
-    @Test func articleAndCoverImagesHaveSeparatePixelAndByteBudgets() throws {
+    @Test func articleAndCoverImagesHaveSeparatePixelAndByteBudgets() async throws {
         let original = try makePhoto(width: 1580, height: 980, noisy: true)
         let attempt = PrintAttempt(modelID: UUID())
         var article = Article(attemptID: attempt.id, title: "Textured fixture")
@@ -265,9 +276,9 @@ struct BlogTests {
         let input = BlogInput(post: BlogPost(article: article, attempt: attempt), images: [.init(id: photo, data: original)],
                               catalog: BlogCatalog(attempt: attempt, locale: .current), selection: .init())
         let limits = Configuration.defaults.blogLimits
-        let edition = try BlogRenderer.render([input], italian: true, limits: limits)
-        let post = try #require(edition.files["photo-1-1.jpg"])
-        let cover = try #require(edition.files["cover-1.jpg"])
+        let edition = try await BlogRenderer.render([input], italian: true, limits: limits)
+        let post = try edition.contents(of: "photo-1-1.jpg")
+        let cover = try edition.contents(of: "cover-1.jpg")
         #expect(post.count <= limits.imageBytes)
         #expect(cover.count <= limits.coverBytes)
         #expect(cover.count < post.count)
@@ -275,9 +286,139 @@ struct BlogTests {
         #expect(max(width, height) <= limits.coverSide)
         let (detailWidth, detailHeight) = try dimensions(post)
         #expect(max(detailWidth, detailHeight) <= limits.imageSide)
-        #expect(edition.files["index.html"]?.asText.contains("cover-1.jpg") == true)
-        #expect(edition.files["index.html"]?.asText.contains("photo-1-1.jpg") == false)
-        #expect(edition.files["post-1.html"]?.asText.contains("photo-1-1.jpg") == true)
+        #expect((try edition.contents(of: "index.html")).asText.contains("cover-1.jpg") == true)
+        #expect((try edition.contents(of: "index.html")).asText.contains("photo-1-1.jpg") == false)
+        #expect((try edition.contents(of: "post-1.html")).asText.contains("photo-1-1.jpg") == true)
+    }
+
+    @Test func largeBlogKeepsOneEditionAcrossPreviewAndExport() async throws {
+        let count = Int(ProcessInfo.processInfo.environment["FILAMENT_BLOG_TEST_POSTS"] ?? "") ?? 72
+        let photoCount = 7
+        let root = try makeStagingParent()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = root.appendingPathComponent("synthetic-original.jpg")
+        let bytes = try makePhoto(width: 1580, height: 980, noisy: true)
+        try bytes.write(to: source)
+        let input = (1...count).map { number in
+            var attempt = PrintAttempt(modelID: UUID())
+            attempt.date = Date(timeIntervalSince1970: 1_798_281_600 - Double(number) * 86_400)
+            var article = Article(attemptID: attempt.id, title: "Synthetic print \(number)")
+            let photos = (1...photoCount).map { _ in UUID() }
+            article.photos = photos.map { .init(id: $0, caption: "Synthetic photo") }
+            article.story = StoryDocument(runs: [.text("A synthetic entry recorded for the capacity test.", .init())]
+                                          + photos.map { .image($0) })
+            return BlogInput(post: BlogPost(article: article, attempt: attempt),
+                             catalog: BlogCatalog(attempt: attempt, locale: .current), selection: .init()) { _ in
+                try Data(contentsOf: source)
+            }
+        }
+        let limits = Configuration.defaults.blogLimits
+        let clock = ContinuousClock()
+        let started = clock.now
+        let edition = try await BlogRenderer.render(input, italian: true, limits: limits, parent: root)
+        let generated = started.duration(to: clock.now)
+        var usage = rusage()
+        #expect(getrusage(RUSAGE_SELF, &usage) == 0)
+        let renderRSS = usage.ru_maxrss
+        #expect(edition.postCount == count)
+        #expect(edition.files.count == count * (photoCount + 2) + 5)
+        if count >= 72 {
+            #expect(edition.postCount > 30)
+            #expect(edition.files.count > 260)
+            #expect(edition.byteCount > 64 * 1024 * 1024)
+        }
+        let directory = root.appendingPathComponent("Export")
+        let index = try #require(URL(string: "filament-preview://edition/index.html"))
+        let home = try #require(edition.resource(at: index)?.0)
+        #expect(home.asText.contains("Synthetic print \(count)"))
+        let exportStarted = clock.now
+        try await edition.export(to: directory, reserve: limits.diskReserveBytes)
+        let exportTime = exportStarted.duration(to: clock.now)
+        #expect(try Data(contentsOf: directory.appendingPathComponent("index.html")) == home)
+        #expect(try Data(contentsOf: source) == bytes)
+        var allocated = 0
+        for file in edition.files {
+            try autoreleasepool {
+                let url = directory.appendingPathComponent(file.path)
+                let exported = try Data(contentsOf: url)
+                #expect(exported.count == file.bytes)
+                #expect(BlogEdition.digest(exported) == file.sha256)
+                allocated += try url.resourceValues(forKeys: [.totalFileAllocatedSizeKey]).totalFileAllocatedSize ?? file.bytes
+            }
+        }
+        let fixture = GitHubFixture()
+        let destination = try PagesDestination(owner: "synthetic-owner", repository: "sample-project",
+                                               branch: "site/review", folder: .docs)
+        let publisher = PagesPublisher(destination: destination, token: "fixture-token", seconds: 5,
+                                       transport: { try await fixture.send($0) })
+        let uploadStarted = clock.now
+        let plan = try await publisher.prepare(edition, history: [])
+        let receipt = try await publisher.publish(edition, plan: plan) { _ in }
+        let uploadTime = uploadStarted.duration(to: clock.now)
+        #expect(receipt.fingerprint == edition.fingerprint)
+        #expect(await fixture.treeBlobIDs == plan.blobs)
+        #expect(try edition.files.allSatisfy { try edition.gitBlobID(for: $0) == plan.blobs[$0.path] })
+        #expect(await fixture.uploads.reduce(0) { $0 + $1.count } == plan.uploadBytes)
+        #expect(getrusage(RUSAGE_SELF, &usage) == 0)
+        print("Blog capacity fixture: \(count) articles, \(edition.files.count) files, \(edition.byteCount) bytes, generation \(generated), export \(exportTime)")
+        print("Blog resource measurement: \(allocated) allocated export bytes, render peak RSS \(renderRSS), total peak RSS \(usage.ru_maxrss)")
+        print("Blog Pages fixture: preflight and mock upload \(uploadTime), \(plan.uploadBytes) distinct bytes")
+    }
+
+    @Test func cancellationAndDiskErrorsPreserveEarlierExportsAndRecoverOnlyStaging() async throws {
+        let root = try makeStagingParent()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let marker = root.appendingPathComponent("original.txt")
+        #expect(try BlogEdition.exportDestination(in: root, named: " Édition locale ").lastPathComponent == "Édition locale")
+        #expect(throws: BlogError.invalidExportName) { try BlogEdition.exportDestination(in: root, named: "../elsewhere") }
+        try Data("keep".utf8).write(to: marker)
+        let output = root.appendingPathComponent("Previous")
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: false)
+        try Data("previous".utf8).write(to: output.appendingPathComponent("index.html"))
+        let attempt = PrintAttempt(modelID: UUID())
+        let post = BlogPost(article: Article(attemptID: attempt.id, title: "Synthetic"), attempt: attempt)
+        let input = BlogInput(post: post, images: [], catalog: BlogCatalog(attempt: attempt, locale: .current),
+                              selection: .init())
+        let cancelled = Task {
+            try await BlogRenderer.render([input, input], italian: true, limits: Configuration.defaults.blogLimits,
+                                          parent: root) { _, _ in
+                withUnsafeCurrentTask { $0?.cancel() }
+            }
+        }
+        await #expect(throws: CancellationError.self) { try await cancelled.value }
+        #expect(Set(try FileManager.default.contentsOfDirectory(atPath: root.path)) == ["original.txt", "Previous"])
+
+        let edition = try await BlogRenderer.render([input], italian: true, limits: Configuration.defaults.blogLimits,
+                                                    parent: root)
+        await #expect(throws: BlogError.diskSpace) {
+            try await edition.export(to: root.appendingPathComponent("No space"), reserve: .max)
+        }
+        await #expect(throws: BlogError.exportExists) { try await edition.export(to: output, reserve: 0) }
+        let incomplete = root.appendingPathComponent("Cancelled")
+        let interrupted = Task {
+            try await edition.export(to: incomplete, reserve: 0) { _, _ in
+                withUnsafeCurrentTask { $0?.cancel() }
+            }
+        }
+        await #expect(throws: CancellationError.self) { try await interrupted.value }
+        #expect(!FileManager.default.fileExists(atPath: incomplete.path))
+        #expect(try Data(contentsOf: output.appendingPathComponent("index.html")).asText == "previous")
+        #expect(try Data(contentsOf: marker).asText == "keep")
+        let orphan = root.appendingPathComponent("orphan-archive")
+        try FileManager.default.createDirectory(at: orphan, withIntermediateDirectories: false)
+        let abandoned = try BlogStaging(parent: orphan, reserve: 0)
+        let linked = orphan.appendingPathComponent(".filament-blog-" + UUID().uuidString)
+        try FileManager.default.createSymbolicLink(at: linked, withDestinationURL: output)
+        try BlogEdition.recover(in: orphan)
+        #expect(!FileManager.default.fileExists(atPath: abandoned.directory.path))
+        #expect(FileManager.default.fileExists(atPath: linked.path))
+        #expect(FileManager.default.fileExists(atPath: output.path))
+    }
+
+    private func makeStagingParent() throws -> URL {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("BlogTests-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        return root
     }
 
     private func dimensions(_ bytes: Data) throws -> (Int, Int) {
@@ -324,4 +465,14 @@ struct BlogTests {
 
 private extension Data {
     var asText: String { String(decoding: self, as: UTF8.self) }
+}
+
+private extension BlogInput {
+    init(post: BlogPost, images: [StoryPhoto], catalog: BlogCatalog, selection: BlogSelection) {
+        let photoByID = Dictionary(uniqueKeysWithValues: images.map { ($0.id, $0.data) })
+        self.init(post: post, catalog: catalog, selection: selection) { id in
+            guard let data = photoByID[id] else { throw BlogError.photo }
+            return data
+        }
+    }
 }

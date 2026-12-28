@@ -2,17 +2,17 @@
 
 ## Italiano
 
-Filament Lab è un'app macOS gratuita e open source per archiviare stampe 3D. La Review di M3 consente di comporre un blog da articoli selezionati, esportare un sito statico e pubblicare su una destinazione GitHub Pages configurata dall’utente. Archivio, importazione, editor, PDF, backup ed export del sito funzionano offline. Bozze e correzioni AI sono facoltative. Configura i percorsi testuali separati nelle schede **AI locale** e **AI cloud** di Impostazioni.
+Filament Lab è un'app macOS gratuita e open source per archiviare stampe 3D. Filament Lab consente di comporre un blog da articoli selezionati, esportare un sito statico e pubblicare su una destinazione GitHub Pages configurata dall’utente. Archivio, importazione, editor, PDF, backup ed export del sito funzionano offline. Bozze e correzioni AI sono facoltative. Configura i percorsi testuali separati nelle schede **AI locale** e **AI cloud** di Impostazioni.
 
 [Stato](#1-stato) · [Primo avvio](#2-primo-avvio) · [Sviluppo](#3-sviluppo)
 
 ### 1. Stato
 
-Versione di collaudo `0.3.0`, licenza [Apache-2.0](LICENSE). Build Review per Apple Silicon, deployment target macOS 14. Lettura iniziale di STL binario, OBJ, GLB 2.0, G-code Cura/Marlin, 3MF Creality Print e JPEG. Confronto dei tentativi e rendering 3D sono pianificati separatamente. Le attribuzioni dell’editor e dei client AI sono in [NOTICE](NOTICE).
+Versione `0.3.1`, licenza [Apache-2.0](LICENSE). Pacchetti per Apple Silicon, con target macOS 14. Lettura iniziale di STL binario, OBJ, GLB 2.0, G-code Cura/Marlin, 3MF Creality Print e JPEG. Confronto dei tentativi e rendering 3D sono pianificati separatamente. Le attribuzioni dell’editor e dei client AI sono in [NOTICE](NOTICE).
 
 ### 2. Primo avvio
 
-Aprire **Filament Lab Review** e scegliere **Nuova stampa**. Inserire un modello o selezionarne uno esistente, aggiungere un tentativo con eventuali foto e file. I G-code e 3MF compatibili possono precompilare i parametri. Confermare i metadati degli allegati e salvare. Al salvataggio si apre l’articolo del tentativo. Per riaprirlo, usa **Articolo** nella scheda della stampa. Apri **Blog** dalla barra strumenti per selezionare gli articoli per anno di stampa e vedere l’anteprima della home e dei singoli post. Le schede **Blog** e **GitHub Pages** delle Impostazioni contengono le rispettive configurazioni. Per installazione, uso dell’editor, provider compatibili e ripristino consultare il [manuale italiano](ISTRUZIONI.md).
+Aprire **Filament Lab** e scegliere **Nuova stampa**. Inserire un modello o selezionarne uno esistente, aggiungere un tentativo con eventuali foto e file. I G-code e 3MF compatibili possono precompilare i parametri. Confermare i metadati degli allegati e salvare. Al salvataggio si apre l’articolo del tentativo. Per riaprirlo, usa **Articolo** nella scheda della stampa. Apri **Blog** dalla barra strumenti per selezionare gli articoli per anno di stampa e vedere l’anteprima della home e dei singoli post. Le schede **Blog** e **GitHub Pages** delle Impostazioni contengono le rispettive configurazioni. Per installazione, uso dell’editor, provider compatibili e ripristino consultare il [manuale italiano](ISTRUZIONI.md).
 
 ### 3. Sviluppo
 
@@ -24,21 +24,21 @@ CLANG_MODULE_CACHE_PATH="$PWD/.build/clang-cache" swift test --build-system nati
 bash scripts/build-review.sh
 ```
 
-La Review è firmata ad hoc, senza notarizzazione, e genera ZIP, DMG e checksum SHA-256 per il collaudo locale. La configurazione è in [app.config.json](Sources/FilamentLab/Resources/app.config.json). La [landing](docs/index.html) include schermate con dati sintetici. Consultare il [piano](PLAN.md), la [mappa](MAP.md), il [modello di sicurezza](SECURITY_MODEL.md) e le [regole operative](AGENTS.md).
+Per preparare il pacchetto di distribuzione usa `./scripts/build-review.sh --release`. Entrambe le modalità producono ZIP, DMG con collegamento ad Applicazioni e checksum SHA-256. I bundle hanno firma ad hoc e sono privi di notarizzazione. La modalità Review usa un profilo isolato. La configurazione è in [app.config.json](Sources/FilamentLab/Resources/app.config.json). La [landing](docs/index.html) include schermate con dati sintetici. Consultare il [piano](PLAN.md), la [mappa](MAP.md), il [modello di sicurezza](SECURITY_MODEL.md) e le [regole operative](AGENTS.md).
 
 ## English
 
-Filament Lab is a free and open-source macOS app for archiving 3D prints. The M3 Review build lets you compose a blog from selected articles, export a static site, and publish to a GitHub Pages destination you configure. The archive, import, editor, PDF, backup, and site export work offline. AI drafting and proofreading are optional. Configure the text-only routes separately under **Local AI** and **Cloud AI** in Settings.
+Filament Lab is a free and open-source macOS app for archiving 3D prints. Filament Lab lets you compose a blog from selected articles, export a static site, and publish to a GitHub Pages destination you configure. The archive, import, editor, PDF, backup, and site export work offline. AI drafting and proofreading are optional. Configure the text-only routes separately under **Local AI** and **Cloud AI** in Settings.
 
 [Status](#1-status) · [Getting started](#2-getting-started) · [Development](#3-development)
 
 ### 1. Status
 
-Review version `0.3.0`, under the [Apache-2.0 license](LICENSE). The Review build targets Apple Silicon, with macOS 14 as its deployment target. Initial readers support binary STL, OBJ, GLB 2.0, Cura/Marlin G-code, Creality Print 3MF, and JPEG. Print comparisons and 3D rendering are planned separately. See [NOTICE](NOTICE) for editor and AI client attribution.
+Version `0.3.1`, under the [Apache-2.0 license](LICENSE). Packages target Apple Silicon, with macOS 14 as the deployment target. Initial readers support binary STL, OBJ, GLB 2.0, Cura/Marlin G-code, Creality Print 3MF, and JPEG. Print comparisons and 3D rendering are planned separately. See [NOTICE](NOTICE) for editor and AI client attribution.
 
 ### 2. Getting started
 
-Open **Filament Lab Review** and choose **New print**. Create or select a model, add an attempt with optional photographs and files. Compatible G-code and 3MF files can prefill print settings. Confirm the attachment metadata and save. Saving opens the article for the attempt. Use **Article** on the attempt row to reopen it. Open **Blog** from the toolbar to select articles by print year and preview the homepage and individual posts. The **Blog** and **GitHub Pages** tabs in Settings contain their respective settings. For installation, editing, compatible providers, and restore, see the [English user guide](INSTRUCTIONS.md).
+Open **Filament Lab** and choose **New print**. Create or select a model, add an attempt with optional photographs and files. Compatible G-code and 3MF files can prefill print settings. Confirm the attachment metadata and save. Saving opens the article for the attempt. Use **Article** on the attempt row to reopen it. Open **Blog** from the toolbar to select articles by print year and preview the homepage and individual posts. The **Blog** and **GitHub Pages** tabs in Settings contain their respective settings. For installation, editing, compatible providers, and restore, see the [English user guide](INSTRUCTIONS.md).
 
 ### 3. Development
 
@@ -50,4 +50,4 @@ CLANG_MODULE_CACHE_PATH="$PWD/.build/clang-cache" swift test --build-system nati
 bash scripts/build-review.sh
 ```
 
-The Review build is ad hoc signed, without notarization, and produces ZIP and DMG packages and SHA-256 checksums for local testing. See [app.config.json](Sources/FilamentLab/Resources/app.config.json) for configuration. The [landing page](docs/index.html) shows screenshots with synthetic data. See the [roadmap](PLAN.md), [repository map](MAP.md), [security model](SECURITY_MODEL.md), and [operating instructions](AGENTS.md).
+Use `./scripts/build-review.sh --release` to prepare distribution packages. Both modes produce a ZIP, a DMG with an Applications link, and SHA-256 checksums. The bundles are ad hoc signed without notarization. Review mode uses an isolated profile. See [app.config.json](Sources/FilamentLab/Resources/app.config.json) for configuration. The [landing page](docs/index.html) shows screenshots with synthetic data. See the [roadmap](PLAN.md), [repository map](MAP.md), [security model](SECURITY_MODEL.md), and [operating instructions](AGENTS.md).

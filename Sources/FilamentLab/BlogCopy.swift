@@ -3,12 +3,12 @@ import FilamentLabPublishing
 
 enum BlogKey {
     case blog, noArticles, selectArticle, moreReadings, year, allYears, undated, selectAll, includeOmissions, omissionsHint
-    case authorHomepage, authorHomepageURL, authorHomepageHint, invalidAuthorHomepage, saveBlogSettings
+    case blogName, invalidBlogName, authorHomepage, authorHomepageURL, authorHomepageHint, invalidAuthorHomepage, saveBlogSettings
     case openPagesSettings
     case preview, previewHint, buildingPreview, export, exported, pages
     case destination, owner, repository, branch, folder, accessToken, saveToken, forgetToken
     case history, noHistory, checkStatus, retryBuild, checkingPages, checkDestination, reviewBeforePages
-    case confirmPublish, publish, publishMessage
+    case confirmPublish, publish, publishMessage, exporting, exportDestination, exportName, uploading
 }
 
 extension InterfaceText {
@@ -25,10 +25,13 @@ extension InterfaceText {
         case .includeOmissions: ("Includi «Cosa ti sei perso…»", "Include “What you missed…”")
         case .omissionsHint: ("Mostra nel blog titolo e data di stampa dei post non selezionati.",
                              "Show the titles and print dates of unselected posts on the blog.")
+        case .blogName: ("Nome del blog", "Blog name")
+        case .invalidBlogName: ("Inserisci un nome del blog valido (fino a 500 byte, senza percorsi locali).",
+                                "Enter a valid blog name (up to 500 bytes, without local paths).")
         case .authorHomepage: ("Pagina dell’autore", "Author homepage")
         case .authorHomepageURL: ("URL della pagina", "Homepage URL")
-        case .authorHomepageHint: ("Il link è visibile dalla casetta nell’intestazione del blog.",
-                                   "The home icon in the blog header links to this page.")
+        case .authorHomepageHint: ("Il link è nella casetta a destra del titolo della home.",
+                                   "The home icon to the right of the blog title links to this page.")
         case .invalidAuthorHomepage: ("Inserisci un indirizzo HTTPS valido.", "Enter a valid HTTPS address.")
         case .saveBlogSettings: ("Salva", "Save")
         case .openPagesSettings: ("Apri Impostazioni GitHub Pages", "Open GitHub Pages Settings")
@@ -36,6 +39,10 @@ extension InterfaceText {
         case .previewHint: ("Scegli gli articoli e genera l’anteprima del sito.", "Choose articles and generate the site preview.")
         case .buildingPreview: ("Preparazione dell’anteprima…", "Preparing preview…")
         case .export: ("Esporta sito…", "Export site…")
+        case .exporting: ("Esportazione del sito…", "Exporting site…")
+        case .exportDestination: ("Scegli dove creare la cartella del sito.", "Choose where to create the site folder.")
+        case .exportName: ("Nome cartella", "Folder name")
+        case .uploading: ("Preparazione dei file su GitHub…", "Preparing files on GitHub…")
         case .exported: ("Sito esportato", "Site exported")
         case .pages: ("GitHub Pages", "GitHub Pages")
         case .destination: ("Destinazione", "Destination")
@@ -137,11 +144,37 @@ extension InterfaceText {
                 "GitHub, HTTP \(status), operation “\(stage.1)”. \(guidance.1)")
     }
 
+    func pagesSummary(_ plan: PagesPlan) -> String {
+        let locale = language.locale
+        let articles = plan.articleCount.formatted(.number.locale(locale))
+        let files = plan.resourceCount.formatted(.number.locale(locale))
+        let total = plan.byteCount.formatted(.byteCount(style: .file).locale(locale))
+        let upload = plan.uploadBytes.formatted(.byteCount(style: .file).locale(locale))
+        return language.usesItalian
+            ? "Articoli \(articles) · File \(files) · Dimensione \(total) · Contenuto da inviare \(upload)"
+            : "Articles \(articles) · Files \(files) · Size \(total) · Content to upload \(upload)"
+    }
+
     func blogError(_ error: Error) -> String {
         let copy: (String, String) = switch error as? BlogError {
         case .empty: ("Scegli almeno un articolo.", "Choose at least one article.")
-        case .tooLarge: ("L’edizione supera i limiti di articoli, immagini o dimensione. Riduci la selezione.",
-                         "The edition exceeds its article, image, or size limit. Reduce the selection.")
+        case .tooLarge: ("Una risorsa supera la dimensione prevista.", "A resource exceeds its allowed size.")
+        case .diskSpace: ("Spazio su disco insufficiente per preparare il sito.",
+                          "There is not enough disk space to prepare the site.")
+        case .workspace: ("Impossibile scrivere i file dell’edizione. Controlla l’accesso alla cartella.",
+                          "Unable to write the edition files. Check folder access.")
+        case .exportExists: ("Esiste già una cartella con questo nome. Scegli un altro nome o destinazione.",
+                             "A folder with this name already exists. Choose a different name or location.")
+        case .invalidTitle: (blog(.invalidBlogName), blog(.invalidBlogName))
+        case .invalidExportName: ("Inserisci un nome valido per la cartella del sito.", "Enter a valid site folder name.")
+        case .pagesLimit(.site): ("Il sito supera il limite di 1 GB di GitHub Pages. Puoi esportarlo in locale.",
+                                  "The site exceeds the GitHub Pages 1 GB limit. You can export it locally.")
+        case .pagesLimit(.file): ("Un file supera la dimensione accettata da GitHub. Puoi esportare il sito in locale.",
+                                  "A file exceeds the size accepted by GitHub. You can export the site locally.")
+        case .pagesLimit(.tree): ("Il numero di risorse supera il limite del servizio GitHub. Puoi esportare il sito in locale.",
+                                  "The number of resources exceeds the GitHub service limit. You can export the site locally.")
+        case .rateLimited: ("GitHub ha limitato le richieste. Puoi riprovare più tardi.",
+                            "GitHub has limited requests. You can try again later.")
         case .photo: ("Una foto non può essere preparata per il sito. Verificala o deselezionala.",
                       "A photo could not be prepared for the site. Check or deselect it.")
         case .privateText: ("Un contenuto selezionato contiene un percorso locale. Correggi l’articolo o modifica la selezione.",

@@ -3,6 +3,7 @@ import Observation
 import FilamentLabCore
 import FilamentLabStorage
 import FilamentLabImport
+import FilamentLabPublishing
 
 @MainActor @Observable
 final class LibraryState {
@@ -34,11 +35,14 @@ final class LibraryState {
             let name: String
             switch identifier {
             case "it.glaucosilvestri.filamentlab": name = "Filament Lab"
+            // The first published bundle used this name and identifier.
             case "it.glaucosilvestri.filamentlab.review": name = "Filament Lab Review"
+            case "it.glaucosilvestri.filamentlab.review.isolated": name = "Filament Lab Review"
             default: name = "Filament Lab Development"
             }
             store = try PrintStore(root: support.appendingPathComponent(name, isDirectory: true),
                                    configuration: config)
+            if let store { try BlogEdition.recover(in: store.blogStagingParent) }
             try reload()
         } catch {
             startupError = error
