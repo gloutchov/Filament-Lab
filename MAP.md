@@ -2,7 +2,7 @@
 
 ## Italiano
 
-Mappa di Filament Lab 0.6.0.
+Mappa di Filament Lab 0.7.0.
 
 ```text
 Filament-Lab/
@@ -10,7 +10,7 @@ Filament-Lab/
 |-- Sources/
 |   |-- FilamentLabCore/       # Modelli, tentativi, precompilamento, confronto, fonti e ricerca della wiki, proiezione PDF e configurazione
 |   |-- FilamentLabImport/     # Staging, lettori di formato con limiti e analisi mesh STL, OBJ e GLB
-|   |-- FilamentLabStorage/    # SwiftData, migrazione, eliminazione, originali, articoli, note di confronto, compatibilità wiki e backup
+|   |-- FilamentLabStorage/    # SwiftData, migrazione, eliminazione, originali, articoli, note di confronto, compatibilità wiki e backup incrementale v6 (StreamingBackup.swift)
 |   |-- FilamentLabDocument/   # Editor AppKit, layout testo/foto, correzione e PDF
 |   |-- FilamentLabPublishing/ # Proiezione pubblica, BlogStaging, BlogExport, immagini e PagesPublisher
 |   |-- FilamentLabAI/         # Richieste editoriali, chat, tag, client AI e cataloghi
@@ -44,7 +44,7 @@ Filament-Lab/
 
 ## English
 
-Repository map for Filament Lab 0.6.0.
+Repository map for Filament Lab 0.7.0.
 
 ```text
 Filament-Lab/
@@ -52,7 +52,7 @@ Filament-Lab/
 |-- Sources/
 |   |-- FilamentLabCore/       # Models, attempts, prefilling, comparison, wiki sources and retrieval, PDF projection, and configuration
 |   |-- FilamentLabImport/     # Staging, bounded readers, and STL, OBJ, and GLB mesh analysis
-|   |-- FilamentLabStorage/    # SwiftData, migration, deletion, originals, articles, comparison notes, wiki compatibility, and backup
+|   |-- FilamentLabStorage/    # SwiftData, migration, deletion, originals, articles, comparison notes, wiki compatibility, and incremental v6 backup (StreamingBackup.swift)
 |   |-- FilamentLabDocument/   # AppKit editor, text/photo layout, proofreading, and PDF
 |   |-- FilamentLabPublishing/ # Public projection, BlogStaging, BlogExport, images, and PagesPublisher
 |   |-- FilamentLabAI/         # Editorial requests, chat, tags, AI clients, and catalogs

@@ -51,7 +51,7 @@ extension PrintStore {
         else { throw ArchiveError.invalidEntry }
         try transaction {
             try putWiki(wiki)
-            try checkBackupCapacity()
+            try validateBackupReferences()
         }
     }
 

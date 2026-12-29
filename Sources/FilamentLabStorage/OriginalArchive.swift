@@ -60,6 +60,29 @@ struct OriginalArchive: Sendable {
         return BackupOriginal(digest: attachment.digest, bytes: bytes)
     }
 
+    func write(_ attachment: PrintAttachment, to output: FileHandle) throws {
+        let url = try path(for: attachment.digest)
+        guard try verifyAttributes(url, count: attachment.byteCount) else { throw ArchiveError.invalidAttachment }
+        let (reader, size) = try StreamingBackup.opened(url)
+        defer { try? reader.close() }
+        var info = stat()
+        guard size == UInt64(attachment.byteCount), fstat(reader.fileDescriptor, &info) == 0,
+              info.st_uid == geteuid(), info.st_nlink == 1, info.st_mode & 0o077 == 0 else { throw ArchiveError.invalidAttachment }
+        guard StreamingBackup.hex(try StreamingBackup.hash(reader, count: attachment.byteCount, output: output)) == attachment.digest,
+              try reader.read(upToCount: 1)?.isEmpty != false else { throw ArchiveError.invalidAttachment }
+    }
+
+    func restoreStream(_ digest: String, size: Int, from backup: VerifiedStreamingBackup) throws -> Bool {
+        if try existing(digest, size: size) { return false }
+        let temporary = staging.appendingPathComponent(UUID().uuidString)
+        let output = try StreamingBackup.newFile(temporary)
+        defer { try? output.close(); _ = unlink(temporary.path) }
+        try backup.copyOriginal(digest, to: output)
+        try output.synchronize(); try output.close()
+        try promote(temporary, digest: digest)
+        return true
+    }
+
     func add(_ attachment: PrintAttachment, from prepared: PreparedOriginal, seconds: Int) throws -> Bool {
         if try existing(attachment.digest, size: attachment.byteCount) { return false }
         let temporary = staging.appendingPathComponent(UUID().uuidString)
@@ -116,10 +139,12 @@ struct OriginalArchive: Sendable {
         var checksum = SHA256()
         var remaining = size
         while remaining > 0 {
-            guard let block = try handle.read(upToCount: min(remaining, 256 * 1024)), !block.isEmpty
-            else { throw ArchiveError.invalidAttachment }
-            remaining -= block.count
-            checksum.update(data: block)
+            try autoreleasepool {
+                guard let block = try handle.read(upToCount: min(remaining, 256 * 1024)), !block.isEmpty
+                else { throw ArchiveError.invalidAttachment }
+                remaining -= block.count
+                checksum.update(data: block)
+            }
         }
         guard checksum.finalize().map({ String(format: "%02x", $0) }).joined() == digest,
               try handle.read(upToCount: 1)?.isEmpty != false

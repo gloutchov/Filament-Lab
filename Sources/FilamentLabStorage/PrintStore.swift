@@ -33,17 +33,27 @@ public struct AttemptDeletion: Equatable, Sendable {
 public struct RestorePreview: Sendable {
     public var models: Int { snapshot.models.count }
     public var attempts: Int { snapshot.attempts.count }
-    public var photos: Int { snapshot.groups.reduce(0) { $0 + $1.photos.count } }
+    public var photos: Int { streaming?.manifest.photos.reduce(0) { $0 + $1.photos.count } ?? snapshot.groups.reduce(0) { $0 + $1.photos.count } }
     public var attachments: Int { snapshot.attempts.reduce(0) { $0 + ($1.attachments?.count ?? 0) } }
     public var comparisonNotes: Int { snapshot.comparisonNotes?.count ?? 0 }
-
     public var technicalWikis: Int { snapshot.technicalWikis?.count ?? 0 }
 
     let snapshot: ArchiveSnapshot
+    let streaming: VerifiedStreamingBackup?
+
+    init(snapshot: ArchiveSnapshot) { self.snapshot = snapshot; streaming = nil }
+    init(streaming: VerifiedStreamingBackup) { self.streaming = streaming; snapshot = streaming.manifest.snapshot }
 
     public static func read(_ url: URL, configuration: Configuration) throws -> Self {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let (probe, length) = try StreamingBackup.opened(url)
+        let prefix = try probe.read(upToCount: StreamingBackup.magic.count)
+        try probe.close()
+        if prefix == StreamingBackup.magic {
+            return try Self(streaming: VerifiedStreamingBackup.stage(url, configuration: configuration))
+        }
+        guard length <= UInt64(configuration.backupBytes) else { throw ArchiveError.tooLarge }
         let bytes = try LocalFiles.read(url, maxBytes: configuration.backupBytes)
         return try Self(snapshot: BackupCodec.decode(bytes, configuration: configuration))
     }
@@ -165,7 +175,7 @@ public final class PrintStore {
                 try put(model)
                 try put(attempt)
                 try applyPhotos(photos, to: attempt.id)
-                try checkBackupCapacity()
+                try validateBackupReferences()
                 for draft in attachments ?? [] {
                     if let prepared = draft.prepared,
                        try originals.add(draft.attachment, from: prepared, seconds: configuration.imports.secondsPerFile) {
@@ -269,9 +279,22 @@ public final class PrintStore {
         context.delete(attempt)
     }
 
+    /// Legacy in-memory API for reading/testing existing format; the application uses writeBackup(to:).
     public func backup() throws -> Data {
-        try checkBackupCapacity()
+        try validateBackupReferences()
+        // Fail early rather than accumulating a large archive through the legacy Data API.
         let content = try contents()
+        var remaining = configuration.backupBytes - 65_536
+        for size in try ArchiveSnapshot.references(content.attempts, configuration: configuration).values {
+            guard size <= remaining - 256 else { throw ArchiveError.tooLarge }
+            remaining -= size + 256
+        }
+        var photoSizes = FetchDescriptor<PhotoRecord>()
+        photoSizes.propertiesToFetch = [\.byteCount]
+        for row in try context.fetch(photoSizes) {
+            guard row.byteCount <= remaining - 256 else { throw ArchiveError.tooLarge }
+            remaining -= row.byteCount + 256
+        }
         let rows = try context.fetch(FetchDescriptor<PhotoRecord>(sortBy: [SortDescriptor(\.position)]))
         let groups = Dictionary(grouping: rows, by: \.attemptID)
             .map { PhotoGroup(attemptID: $0.key, photos: $0.value.map(\.photo)) }
@@ -284,26 +307,71 @@ public final class PrintStore {
         return try BackupCodec.encode(snapshot, maxBytes: configuration.backupBytes)
     }
 
+    public func writeBackup(to url: URL) throws {
+        let content = try contents()
+        var index: [PhotoIndex] = []
+        for attempt in content.attempts {
+            let records = try photoRecords(for: attempt.id)
+            if !records.isEmpty {
+                index.append(PhotoIndex(attemptID: attempt.id, photos: records.map {
+                    PhotoIndex.Item(id: $0.id, byteCount: $0.byteCount, digest: $0.digest)
+                }))
+            }
+        }
+        let snapshot = ArchiveSnapshot(models: content.models, attempts: content.attempts, groups: [],
+                                       originals: nil, articles: try articles(), comparisonNotes: try comparisonNotes(),
+                                       technicalWikis: try technicalWikis())
+        let manifest = StreamingManifest(snapshot: snapshot, photos: index)
+        try manifest.validate(configuration)
+        let links = Dictionary(grouping: content.attempts.flatMap { $0.attachments ?? [] }, by: \.digest)
+        try StreamingBackup.write(to: url) { output in
+            try output.write(contentsOf: StreamingBackup.header(manifest))
+            for group in index {
+                for item in group.photos {
+                    try Task.checkCancellation()
+                    guard let photo = try singlePhoto(id: item.id, attemptID: group.attemptID, read: { $0.photo }),
+                          photo.digest == item.digest, photo.bytes.count == item.byteCount else { throw ArchiveError.invalidPhoto }
+                    try photo.verify(configuration: configuration)
+                    try output.write(contentsOf: photo.bytes)
+                }
+            }
+            for (digest, _) in try manifest.originals(configuration) {
+                guard let attachment = links[digest]?.first else { throw ArchiveError.invalidAttachment }
+                try originals.write(attachment, to: output)
+            }
+        }
+    }
+
     public func prepareRestore(_ bytes: Data) throws -> RestorePreview {
         try RestorePreview(snapshot: BackupCodec.decode(bytes, configuration: configuration))
     }
 
     @discardableResult
     public func restore(_ preview: RestorePreview) throws -> URL {
+        try Task.checkCancellation()
         let safetyCopy = root.appendingPathComponent("before-restore-\(UUID().uuidString).filamentbackup")
-        try backup().write(to: safetyCopy, options: .atomic)
+        try writeBackup(to: safetyCopy)
         let snapshot = preview.snapshot
         var promoted = Set<String>()
         do {
             try transaction {
-                try applySnapshot(snapshot)
+                try Task.checkCancellation()
+                try applySnapshot(snapshot, streaming: preview.streaming)
                 try restoreArticles(snapshot.articles ?? [])
                 try restoreComparisonNotes(snapshot.comparisonNotes ?? [])
                 try restoreTechnicalWikis(snapshot.technicalWikis ?? [])
-                try checkBackupCapacity()
-                for original in snapshot.originals ?? [] where try originals.restore(original) {
-                    promoted.insert(original.digest)
+                try validateBackupReferences()
+                if let streaming = preview.streaming {
+                    for (digest, size) in try streaming.manifest.originals(configuration)
+                        where try originals.restoreStream(digest, size: size, from: streaming) {
+                        promoted.insert(digest)
+                    }
+                } else {
+                    for original in snapshot.originals ?? [] where try originals.restore(original) {
+                        promoted.insert(original.digest)
+                    }
                 }
+                try Task.checkCancellation()
             }
         } catch {
             originals.rollback(promoted)
@@ -313,7 +381,7 @@ public final class PrintStore {
         return safetyCopy
     }
 
-    private func applySnapshot(_ snapshot: ArchiveSnapshot) throws {
+    private func applySnapshot(_ snapshot: ArchiveSnapshot, streaming: VerifiedStreamingBackup?) throws {
         // Apply by stable identity so a snapshot may safely replace matching records.
         let keepModels = Set(snapshot.models.map(\.id))
         let keepAttempts = Set(snapshot.attempts.map(\.id))
@@ -327,52 +395,39 @@ public final class PrintStore {
         for attempt in snapshot.attempts { try put(attempt.normalized()) }
         let existing = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<PhotoRecord>())
             .map { ($0.id, $0) })
-        let keepPhotos = Set(snapshot.groups.flatMap { $0.photos.map(\.id) })
+        let keepPhotos = Set(streaming?.manifest.photos.flatMap { $0.photos.map(\.id) } ?? snapshot.groups.flatMap { $0.photos.map(\.id) })
         for row in existing.values where !keepPhotos.contains(row.id) { context.delete(row) }
-        for group in snapshot.groups {
-            for (position, photo) in group.photos.enumerated() {
-                if let row = existing[photo.id] {
-                    row.attemptID = group.attemptID
-                    row.position = position
-                    if row.digest != photo.digest {
-                        row.bytes = photo.bytes
-                        row.byteCount = photo.bytes.count
-                        row.digest = photo.digest
-                    }
-                } else {
-                    context.insert(PhotoRecord(photo: photo, attemptID: group.attemptID, position: position))
+        func apply(_ photo: PrintPhoto, attemptID: UUID, position: Int) {
+            if let row = existing[photo.id] {
+                row.attemptID = attemptID
+                row.position = position
+                row.bytes = photo.bytes
+                row.byteCount = photo.bytes.count
+                row.digest = photo.digest
+            } else {
+                context.insert(PhotoRecord(photo: photo, attemptID: attemptID, position: position))
+            }
+        }
+        if let streaming {
+            for group in streaming.manifest.photos {
+                for (position, item) in group.photos.enumerated() {
+                    let photo = try streaming.photo(item, configuration: configuration)
+                    apply(photo, attemptID: group.attemptID, position: position)
+                }
+            }
+        } else {
+            for group in snapshot.groups {
+                for (position, photo) in group.photos.enumerated() {
+                    apply(photo, attemptID: group.attemptID, position: position)
                 }
             }
         }
     }
 
-    func checkBackupCapacity() throws {
-        // Reserve headroom for plist structure, other archive fields and the checksum.
-        let budget = configuration.backupBytes - 65_536
-        var remaining = budget
-        var photos = FetchDescriptor<PhotoRecord>()
-        photos.propertiesToFetch = [\.byteCount]
-        for photo in try context.fetch(photos) {
-            guard photo.byteCount >= 0, photo.byteCount <= remaining - 256 else { throw ArchiveError.tooLarge }
-            remaining -= photo.byteCount + 256
-        }
-        for row in try context.fetch(FetchDescriptor<ModelRecord>()) {
-            guard row.payload.count <= remaining - 128 else { throw ArchiveError.tooLarge }
-            remaining -= row.payload.count + 128
-        }
-        for row in try context.fetch(FetchDescriptor<AttemptRecord>()) {
-            guard row.payload.count <= remaining - 128 else { throw ArchiveError.tooLarge }
-            remaining -= row.payload.count + 128
-        }
-        for size in try articleSizes() + comparisonNoteSizes() + technicalWikiSizes() {
-            guard size <= remaining - 128 else { throw ArchiveError.tooLarge }
-            remaining -= size + 128
-        }
-        let refs = try ArchiveSnapshot.references(contents().attempts, configuration: configuration)
-        for size in refs.values {
-            guard size <= remaining - 256 else { throw ArchiveError.tooLarge }
-            remaining -= size + 256
-        }
+    func validateBackupReferences() throws {
+        // Validate attachment identity and the independent per-file limits. The legacy
+        // serialization budget no longer limits saves in the live archive.
+        _ = try ArchiveSnapshot.references(contents().attempts, configuration: configuration)
     }
 
     private func reconcileOriginals(clearStaging: Bool = false) throws {

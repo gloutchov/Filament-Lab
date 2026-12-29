@@ -84,6 +84,7 @@ struct InterfaceText {
         case .invalidAttachment: self(.invalidAttachment)
         case .tooLarge: self(.capacityExceeded)
         case .invalidBackup: self(.invalidBackup)
+        case .backupDestinationExists: self(.backupDestinationExists)
         case .unsupportedBackup: self(.unsupportedBackup)
         case .locked: self(.archiveLocked)
         case .modelDeletionChanged: self(.modelDeletionChanged)
