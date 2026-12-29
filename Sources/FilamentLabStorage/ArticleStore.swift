@@ -24,7 +24,7 @@ extension PrintStore {
         try saved.validate(attemptPhotoIDs: Set(photos(for: draft.attemptID).map(\.id)), limits: configuration.editorial)
         try transaction {
             try putArticle(saved)
-            try checkBackupCapacity()
+            try validateBackupReferences()
         }
         return saved
     }

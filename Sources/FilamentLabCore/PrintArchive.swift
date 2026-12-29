@@ -2,7 +2,7 @@ import Foundation
 
 public enum ArchiveError: Error, Equatable, Sendable {
     case invalidEntry, invalidPhoto, invalidAttachment, tooLarge, invalidBackup, unsupportedBackup, unavailable, locked
-    case modelDeletionChanged, attemptDeletionChanged
+    case modelDeletionChanged, attemptDeletionChanged, backupDestinationExists
 }
 
 public enum PrintOutcome: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {

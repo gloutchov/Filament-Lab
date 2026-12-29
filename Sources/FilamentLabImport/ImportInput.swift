@@ -133,9 +133,11 @@ final class ImportInput {
         defer { try? out.close() }
         var hash = SHA256()
         for offset in stride(from: 0, to: size, by: 256 * 1024) {
-            let data = try read(at: offset, count: min(size - offset, 256 * 1024))
-            try out.write(contentsOf: data)
-            hash.update(data: data)
+            try autoreleasepool {
+                let data = try read(at: offset, count: min(size - offset, 256 * 1024))
+                try out.write(contentsOf: data)
+                hash.update(data: data)
+            }
         }
         try handle.seek(toOffset: UInt64(size))
         guard try handle.read(upToCount: 1)?.isEmpty != false else { throw ArchiveError.unavailable }

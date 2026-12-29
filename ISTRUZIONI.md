@@ -1,6 +1,6 @@
 # Filament Lab · Manuale utente
 
-Guida a Filament Lab 0.6.0 per archiviare, importare e raccontare le stampe.
+Guida a Filament Lab 0.7.0 per archiviare, importare e raccontare le stampe.
 
 [Installazione](#1-installazione) · [Archivio](#2-archivio) · [Confronto](#confronto-dei-tentativi) · [Memoria 3D e chat](#memoria-3d-e-chat) · [Importazione](#3-importazione) · [Articolo e PDF](#4-articolo-e-pdf) · [AI per bozza e correzione](#5-ai-per-bozza-e-correzione) · [Blog e GitHub Pages](#6-blog-e-github-pages) · [Backup e assistenza](#7-backup-e-assistenza)
 
@@ -114,6 +114,8 @@ La cronologia mostra l’esito per commit. Usa **Aggiorna stato** quando una bui
 
 ## 7. Backup e assistenza
 
-Usa il menu **Backup** per esportare un file `.filamentbackup` in una cartella privata. Per ripristinarlo, scegli **Ripristina da backup…**, controlla i conteggi e conferma la sostituzione. L'app salva una copia dell'archivio precedente prima di sostituirlo. Le copie di recupero `before-restore-*.filamentbackup` si trovano nella cartella dati dell'app, dentro **Library/Application Support/Filament Lab Review** nel container della tua installazione.
+Usa il menu **Backup** per selezionare una cartella privata: l’app esporta un file `.filamentbackup` con data e ora nel nome. Per ripristinarlo, scegli **Ripristina da backup…**, controlla i conteggi e conferma la sostituzione. L'app salva una copia dell'archivio precedente prima di sostituirlo. Le copie di recupero `before-restore-*.filamentbackup` si trovano nella cartella dati dell'app, dentro **Library/Application Support/Filament Lab Review** nel container della tua installazione.
 
-I backup v5 includono dati, foto originali, allegati, correzioni, articoli, note di confronto e taccuini tecnici. Puoi recuperare i backup dalla v1 alla v4. Per tornare alla 0.4.0 usa un backup v4 creato prima di aprire l’archivio con la 0.5.0. Prima di aggiornare, conserva un backup della versione precedente. Se un file è corrotto o non supportato, la verifica blocca il ripristino. Chiudi eventuali altre istanze se l'archivio risulta già aperto. Vedi il [modello di sicurezza](SECURITY_MODEL.md) e il [piano](PLAN.md).
+Il backup v6 comprende dati, foto originali, allegati, correzioni, articoli, note di confronto e taccuini tecnici. I contenuti vengono scritti progressivamente su disco: il precedente tetto complessivo di 320 MiB non limita più archiviazione ed export. Un backup esistente non viene sovrascritto. Restano i limiti dei singoli file e dei metadati; occorre spazio sufficiente per il backup e per la copia privata temporanea durante la verifica. Il ripristino controlla manifesto, hash, dimensioni e relazioni prima della conferma; salva una copia di sicurezza v6 e conserva la transazione. La verifica di grandi archivi può richiedere tempo. Le foto in una transazione di ripristino SwiftData possono occupare memoria; non si accumulano tutti gli originali in RAM.
+
+Puoi leggere i backup legacy dalla v1 alla v5 (entro il limite legacy), oltre ai nuovi v6. I programmi precedenti non leggono v6: conserva il backup precedente prima di aggiornare. Se un file è corrotto o non supportato, la verifica blocca il ripristino. Chiudi eventuali altre istanze se l'archivio risulta già aperto. Vedi il [modello di sicurezza](SECURITY_MODEL.md) e il [piano](PLAN.md).

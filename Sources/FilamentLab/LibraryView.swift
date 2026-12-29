@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import FilamentLabCore
 import FilamentLabStorage
 
@@ -9,8 +10,6 @@ struct LibraryView: View {
     @State private var filter = ArchiveFilter()
     @State private var selectedID: UUID?
     @State private var sheet: EntrySheet?
-    @State private var backupFile: BackupFile?
-    @State private var exporting = false
     @State private var importing = false
     @State private var validatingBackup = false
     @State private var pendingRestore: RestorePreview?
@@ -116,11 +115,6 @@ struct LibraryView: View {
                     .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
                 nextStartupReview()
             }
-        }
-        .fileExporter(isPresented: $exporting, document: backupFile, contentType: BackupFile.type,
-                      defaultFilename: "Filament-Lab") { result in
-            backupFile = nil
-            library.record { _ = try result.get(); library.activity = .exported }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [BackupFile.type, .data], onCompletion: prepare)
         .alert(text(.restoreArchiveTitle), isPresented: $confirmingRestore,
@@ -357,8 +351,24 @@ struct LibraryView: View {
     private func exportBackup() {
         library.record {
             guard let store = library.store else { throw ArchiveError.unavailable }
-            backupFile = try BackupFile(bytes: store.backup())
-            exporting = true
+            // Select a directory so the sandbox grants access to the adjacent staging
+            // file as well as the final backup. A dated filename avoids replacement.
+            let panel = NSOpenPanel()
+            panel.canChooseFiles = false
+            panel.canChooseDirectories = true
+            panel.canCreateDirectories = true
+            panel.allowsMultipleSelection = false
+            panel.prompt = text.local("Esporta qui", "Export here")
+            panel.message = text.local("Scegli una cartella privata per il backup.", "Choose a private folder for the backup.")
+            guard panel.runModal() == .OK, let directory = panel.url else { return }
+            let scoped = directory.startAccessingSecurityScopedResource()
+            defer { if scoped { directory.stopAccessingSecurityScopedResource() } }
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.dateFormat = "yyyy-MM-dd_HH-mm-ss"
+            let url = directory.appendingPathComponent("Filament-Lab-\(formatter.string(from: .now)).filamentbackup")
+            try store.writeBackup(to: url)
+            library.activity = .exported
         }
     }
 

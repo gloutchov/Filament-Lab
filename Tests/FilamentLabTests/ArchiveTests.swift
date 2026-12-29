@@ -81,7 +81,7 @@ struct ArchiveTests {
         let recovered = try #require(destination.photos(for: attempt.id).first)
         #expect(recovered.digest == photo.digest)
         #expect(recovered.bytes == photo.bytes)
-        let recoveryPreview = try destination.prepareRestore(Data(contentsOf: safetyCopy))
+        let recoveryPreview = try RestorePreview.read(safetyCopy, configuration: config)
         try destination.restore(recoveryPreview)
         #expect(try destination.contents().models == [previous])
     }

@@ -17,16 +17,6 @@ struct ArchiveSnapshot: Codable, Sendable {
     var technicalWikis: [TechnicalWiki]?
 
     func validate(configuration: Configuration) throws {
-        let modelIDs = Set(models.map(\.id))
-        let attemptIDs = Set(attempts.map(\.id))
-        let groupIDs = Set(groups.map(\.attemptID))
-        guard modelIDs.count == models.count, attemptIDs.count == attempts.count,
-              groupIDs.count == groups.count, groupIDs.isSubset(of: attemptIDs),
-              attempts.allSatisfy({ modelIDs.contains($0.modelID) })
-        else { throw ArchiveError.invalidBackup }
-        var photoIDs = Set<UUID>()
-        for model in models { _ = try model.normalized() }
-        for attempt in attempts { _ = try attempt.normalized() }
         let required = try ArchiveSnapshot.references(attempts, configuration: configuration)
         var archive = Set<String>()
         for original in originals ?? [] {
@@ -35,20 +25,38 @@ struct ArchiveSnapshot: Codable, Sendable {
         }
         guard archive == Set(required.keys) else { throw ArchiveError.invalidBackup }
         for group in groups {
+            for photo in group.photos { try photo.verify(configuration: configuration) }
+        }
+        try validateMetadata(photoGroups: groups.map { PhotoIndex(attemptID: $0.attemptID, photos: $0.photos.map {
+            PhotoIndex.Item(id: $0.id, byteCount: $0.bytes.count, digest: $0.digest)
+        }) }, configuration: configuration)
+    }
+
+    func validateMetadata(photoGroups: [PhotoIndex], configuration: Configuration) throws {
+        let modelIDs = Set(models.map(\.id))
+        let attemptIDs = Set(attempts.map(\.id))
+        let groupIDs = Set(photoGroups.map(\.attemptID))
+        guard modelIDs.count == models.count, attemptIDs.count == attempts.count,
+              groupIDs.count == photoGroups.count, groupIDs.isSubset(of: attemptIDs),
+              attempts.allSatisfy({ modelIDs.contains($0.modelID) }) else { throw ArchiveError.invalidBackup }
+        for model in models { _ = try model.normalized() }
+        for attempt in attempts { _ = try attempt.normalized() }
+        _ = try ArchiveSnapshot.references(attempts, configuration: configuration)
+        var photoIDs = Set<UUID>()
+        for group in photoGroups {
             guard group.photos.count <= configuration.photosPerAttempt else { throw ArchiveError.tooLarge }
             for photo in group.photos {
-                guard photoIDs.insert(photo.id).inserted else { throw ArchiveError.invalidBackup }
-                try photo.verify(configuration: configuration)
+                guard photoIDs.insert(photo.id).inserted, photo.byteCount > 0,
+                      photo.byteCount <= configuration.photoBytes, photo.digest.count == 32 else { throw ArchiveError.invalidBackup }
             }
         }
         let articles = articles ?? []
         guard Set(articles.map(\.attemptID)).count == articles.count,
               Set(articles.map(\.id)).count == articles.count,
               articles.allSatisfy({ attemptIDs.contains($0.attemptID) }) else { throw ArchiveError.invalidBackup }
-        let photosForAttempt = Dictionary(uniqueKeysWithValues: groups.map { ($0.attemptID, Set($0.photos.map(\.id))) })
+        let photosForAttempt = Dictionary(uniqueKeysWithValues: photoGroups.map { ($0.attemptID, Set($0.photos.map(\.id))) })
         for article in articles {
-            try article.validate(attemptPhotoIDs: photosForAttempt[article.attemptID] ?? [],
-                                 limits: configuration.editorial)
+            try article.validate(attemptPhotoIDs: photosForAttempt[article.attemptID] ?? [], limits: configuration.editorial)
         }
         let notes = comparisonNotes ?? []
         let attemptModels = Dictionary(uniqueKeysWithValues: attempts.map { ($0.id, $0.modelID) })

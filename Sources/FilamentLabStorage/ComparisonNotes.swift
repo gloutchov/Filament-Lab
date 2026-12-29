@@ -19,7 +19,7 @@ extension PrintStore {
                 try deleteComparisonNote(for: value.modelID)
             } else {
                 try putNote(value)
-                try checkBackupCapacity()
+                try validateBackupReferences()
             }
         }
     }

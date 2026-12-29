@@ -3,7 +3,7 @@ enum InterfaceKey {
     case all, any, appearance, archive, archiveAttempt
     case archiveLocked, archiveModel, archiveRestored, archiveUnavailable, archived
     case archivedScope, attemptActions, attemptNotes, attempts, backup
-    case backupExported, bedTemperature, cancel, capacityExceeded, changesSaved
+    case backupDestinationExists, backupExported, bedTemperature, cancel, capacityExceeded, changesSaved
     case checkingTheBackup, clearTheseFilters, close, color, configurationFallback
     case cost, createAModel, creator, currency, dark
     case date, description, duration, editAttempt, editAttemptAction
@@ -88,6 +88,7 @@ enum InterfaceKey {
         case .attemptNotes: ("Note sul tentativo", "Attempt notes")
         case .attempts: ("tentativi", "attempts")
         case .backup: ("Backup", "Backup")
+        case .backupDestinationExists: ("Esiste già un backup con questo nome. Scegli un nome diverso.", "A backup with this name already exists. Choose a different name.")
         case .backupExported: ("Backup esportato", "Backup exported")
         case .bedTemperature: ("Piano (°C)", "Bed (°C)")
         case .cancel: ("Annulla", "Cancel")

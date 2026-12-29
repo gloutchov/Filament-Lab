@@ -1,6 +1,6 @@
 # Filament Lab · User guide
 
-A guide to Filament Lab 0.6.0 for archiving, importing, and writing about prints.
+A guide to Filament Lab 0.7.0 for archiving, importing, and writing about prints.
 
 [Installation](#1-installation) · [Archive](#2-archive) · [Comparison](#comparing-attempts) · [3D memory and chat](#3d-memory-and-chat) · [Import](#3-import) · [Article and PDF](#4-article-and-pdf) · [AI drafting and proofreading](#5-ai-drafting-and-proofreading) · [Blog and GitHub Pages](#6-blog-and-github-pages) · [Backup and help](#7-backup-and-help)
 
@@ -114,6 +114,8 @@ The history shows status by commit. Use **Check status** for a pending build or 
 
 ## 7. Backup and help
 
-Use **Backup** to export a `.filamentbackup` file to a private folder. To restore it, choose **Restore from backup…**, review the counts, and confirm the replacement. The app saves a copy of the previous archive before replacing it. The recovery copies named `before-restore-*.filamentbackup` are in the app data folder at **Library/Application Support/Filament Lab Review** inside your installation’s container.
+Use **Backup** to select a private folder: the app exports a dated `.filamentbackup` file. To restore it, choose **Restore from backup…**, review the counts, and confirm the replacement. The app saves a copy of the previous archive before replacing it. The recovery copies named `before-restore-*.filamentbackup` are in the app data folder at **Library/Application Support/Filament Lab Review** inside your installation’s container.
 
-Backup v5 includes records, original photos, attachments, corrections, articles, comparison notes, and technical notebooks. Filament Lab can restore v1 through v4 backups. To return to 0.4.0, use a v4 backup made before you opened the archive with 0.5.0. If a file is corrupt or unsupported, validation prevents restore. If the archive is already open, close any other instance. See the [security model](SECURITY_MODEL.md) and [roadmap](PLAN.md).
+Backup v6 includes records, original photos, attachments, corrections, articles, comparison notes, and technical notebooks. Media is written incrementally to disk; the previous aggregate 320 MiB ceiling no longer limits archiving or export. An existing backup is never overwritten. Per-file and metadata limits remain. Sufficient disk space is required for the backup and private temporary verification copy. Restore verifies the manifest, hashes, sizes and relationships before confirmation, creates a v6 recovery copy, and uses a transaction. Large archives may take time to verify. Photos pending in the SwiftData restore transaction can use memory; originals are not accumulated in RAM.
+
+The app accepts legacy v1 through v5 backups within the legacy limit, and new v6 backups. Earlier versions cannot read v6, so keep a previous backup before upgrading. If a file is corrupt or unsupported, validation prevents restore. If the archive is already open, close any other instance. See the [security model](SECURITY_MODEL.md) and [roadmap](PLAN.md).
