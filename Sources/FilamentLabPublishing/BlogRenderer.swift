@@ -104,7 +104,7 @@ package enum BlogRenderer {
             }
             let heading = italian ? "Tentativi precedenti" : "Previous attempts"
             let history = previousAttempts.isEmpty ? "" :
-                "<section><h2>\(heading)</h2><ul>\(previousAttempts.joined())</ul></section>"
+                "<section class=\"history\"><h2>\(heading)</h2><ul>\(previousAttempts.joined())</ul></section>"
             let sheet = try input.sheet.map(BlogMarkup.technicalSheet) ?? ""
             let date = pages.date(input.post.datePrinted)
             try store(filename, Data(pages.post(title: title, date: date, body: body, sheet: sheet + history).utf8))

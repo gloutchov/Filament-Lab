@@ -1,6 +1,6 @@
 # Filament Lab · User guide
 
-A guide to Filament Lab 0.9.0 for archiving, importing, and writing about prints.
+A guide to Filament Lab 0.10.0 for archiving, importing, and writing about prints.
 
 [Installation](#1-installation) · [Archive](#2-archive) · [Comparison](#comparing-attempts) · [3D memory and chat](#3d-memory-and-chat) · [Import](#3-import) · [Article and PDF](#4-article-and-pdf) · [AI drafting and proofreading](#5-ai-drafting-and-proofreading) · [Blog and GitHub Pages](#6-blog-and-github-pages) · [Backup and help](#7-backup-and-help)
 
@@ -107,6 +107,8 @@ For each article you can enable **Include print data**. Available fields start c
 With a partial selection, you can turn on **Include “What you missed…”**. The site adds a page listing the title and print date of each eligible article you omit. The page shows **Date unavailable** for attempts without a recorded date. Changing which posts are selected clears the checkbox so you can enable it for the new selection.
 
 In **Settings → Blog**, save the **Blog name** and the HTTPS address of your official homepage. The home page shows the app logo to the left of the title and the home icon to the right when the address is configured. A blank name uses **Print journal** or **Diario di Stampa**, depending on the language. Each article has a link back to the home page. The home page features the article with the newest print date, shows a cover and excerpt for each post, and displays the post count in the footer.
+
+The theme takes cues from technical drafting grids and adapts its columns to the screen width. Photos, captions, and the technical sheet each have a place in the article. The site uses system fonts and follows the visitor’s light or dark preference.
 
 Click **Preview** and review the content. Generation shows progress and can be cancelled. Generate a fresh preview after editing. Use **Export site…** to choose a folder name and destination. The suggested name is `Filament-Lab-Blog`. If a folder with that name already exists, choose another name or location to preserve the earlier export. Open `index.html` from disk and keep the other exported files beside it. JPEG covers are limited to 720 pixels on the longest side and 80 KiB. Article photos are limited to 1200 pixels and 256 KiB. Preview and export use disk space and work offline.
 

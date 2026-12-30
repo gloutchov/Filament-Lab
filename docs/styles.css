@@ -117,6 +117,9 @@ a:focus-visible, button:focus-visible, main:focus-visible { outline: 2px solid v
 #language { font: 700 .8rem system-ui; }
 #theme, .personal-home { font: 1.18rem system-ui; }
 .page-scroll { overflow: hidden scroll; scrollbar-gutter: stable; }
+@media (prefers-reduced-motion: no-preference) {
+  .page-scroll { scroll-behavior: smooth; }
+}
 main { outline-offset: -.15rem; }
 section[id] { scroll-margin-block-start: 1rem; }
 .hero {

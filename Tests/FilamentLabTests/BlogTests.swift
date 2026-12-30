@@ -171,7 +171,7 @@ struct BlogTests {
         #expect(edition.postTitles == ["Newest post", "Earlier post"])
         let home = try edition.contents(of: "index.html").asText
         #expect(home.contains("<title>Print &amp; &lt;journal&gt;</title>"))
-        #expect(home.contains("<div class=\"journal-title\"><img src=\"blog-logo.png\""))
+        #expect(home.contains("<header class=\"journal-title\"><img src=\"blog-logo.png\""))
         #expect(home.contains("<h1 class=\"page-title\">Print &amp; &lt;journal&gt;</h1><a class=\"author-home\""))
         #expect(!home.contains("<header class=\"bar\""))
         #expect(home.contains(#"class="card featured"#))
@@ -185,6 +185,7 @@ struct BlogTests {
         let post = try edition.contents(of: "post-1.html").asText
         #expect(post.contains("FULL-ARTICLE-END"))
         #expect(post.contains("index.html"))
+        #expect(post.contains("<header class=\"reading-header\">"))
         let missed = try edition.contents(of: "missed.html").asText
         #expect(missed.contains("One omitted post"))
         #expect(missed.contains("&lt;Older unavailable&gt;"))
@@ -192,6 +193,7 @@ struct BlogTests {
         #expect(missed.contains("Date unavailable"))
         #expect(!missed.contains("FULL-ARTICLE-END"))
         #expect(!missed.contains("post-1.html"))
+        #expect(!missed.contains("href=\"missed.html\""))
         for path in ["index.html", "post-1.html", "missed.html"] {
             let url = try #require(URL(string: "filament-preview://edition/" + path))
             #expect(edition.allowsNavigation(to: url))

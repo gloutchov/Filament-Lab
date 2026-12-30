@@ -101,6 +101,7 @@ const root = document.documentElement;
 const archivePreview = document.querySelector("#archive-preview");
 const wikiPreview = document.querySelector("#wiki-preview");
 const geometryPreview = document.querySelector("#geometry-preview");
+const editionPreview = document.querySelector("#edition-preview");
 const languageButton = document.querySelector("#language");
 const themeButton = document.querySelector("#theme");
 const manualLink = document.querySelector("#manual-link");
@@ -145,6 +146,8 @@ function updateLanguage() {
   if (wikiPreview.getAttribute("src") !== wikiImage) wikiPreview.src = wikiImage;
   const geometryImage = "assets/geometry-" + language + ".png";
   if (geometryPreview.getAttribute("src") !== geometryImage) geometryPreview.src = geometryImage;
+  const editionImage = language === "it" ? "assets/exported-edition-it.jpg" : "assets/exported-edition.jpg";
+  if (editionPreview.getAttribute("src") !== editionImage) editionPreview.src = editionImage;
   manualLink.href = new URL(strings.manualFile, manualLink.href).href;
   manualLink.hreflang = language;
   languageButton.textContent = language === "it" ? "EN" : "IT";

@@ -1,6 +1,6 @@
 # Filament Lab · Manuale utente
 
-Guida a Filament Lab 0.9.0 per archiviare, importare e raccontare le stampe.
+Guida a Filament Lab 0.10.0 per archiviare, importare e raccontare le stampe.
 
 [Installazione](#1-installazione) · [Archivio](#2-archivio) · [Confronto](#confronto-dei-tentativi) · [Memoria 3D e chat](#memoria-3d-e-chat) · [Importazione](#3-importazione) · [Articolo e PDF](#4-articolo-e-pdf) · [AI per bozza e correzione](#5-ai-per-bozza-e-correzione) · [Blog e GitHub Pages](#6-blog-e-github-pages) · [Backup e assistenza](#7-backup-e-assistenza)
 
@@ -107,6 +107,8 @@ Per ciascun articolo puoi attivare **Includi dati di stampa**. I campi disponibi
 Con una selezione parziale puoi attivare **Includi «Cosa ti sei perso…»**. Il sito aggiunge una pagina con titolo e data di stampa degli articoli proposti ed esclusi. La pagina usa **Data non disponibile** per i tentativi senza data registrata. Se modifichi l’elenco dei post selezionati, la spunta si azzera e puoi riattivarla sulla nuova selezione.
 
 In **Impostazioni → Blog** puoi salvare il **Nome del blog** e l’URL HTTPS della tua pagina ufficiale. La home mostra il logo a sinistra del titolo e la casetta a destra quando l’URL è configurato. Con il nome vuoto usa **Diario di Stampa** o **Print journal**, in base alla lingua. Le pagine degli articoli hanno un collegamento per tornare alla home. La home mette in evidenza l’articolo con la data di stampa più recente, mostra una copertina e un estratto per post e indica il numero di post nel footer.
+
+Il tema riprende le griglie del disegno tecnico e adatta le colonne alla larghezza dello schermo. Foto, didascalie e scheda tecnica hanno spazio dedicato negli articoli. Il sito usa caratteri di sistema e segue la preferenza chiara o scura del visitatore.
 
 Premi **Anteprima** e controlla i contenuti. La generazione mostra l’avanzamento e si può annullare. Se modifichi i contenuti, genera una nuova anteprima. Con **Esporta sito…** scegli nome e destinazione. Il nome proposto è `Filament-Lab-Blog`. Se la cartella esiste già, scegli un altro nome o destinazione per conservare l’export precedente. Apri `index.html` da disco e conserva accanto gli altri file esportati. Le copertine sono JPEG ottimizzati con lato maggiore fino a 720 pixel e 80 KiB. Le foto negli articoli arrivano a 1200 pixel e 256 KiB. Anteprima ed export usano spazio su disco e funzionano offline.
 

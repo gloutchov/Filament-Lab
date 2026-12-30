@@ -65,7 +65,7 @@ enum BlogMarkup {
 
     static func technicalSheet(_ sheet: StorySheet) throws -> String {
         let lines = try sheet.lines.map { "<dt>\(try copy($0.label))</dt><dd>\(try copy($0.value))</dd>" }.joined()
-        return "<section class=\"sheet\"><h3>\(try copy(sheet.heading))</h3><dl>\(lines)</dl></section>"
+        return "<section class=\"sheet\"><h2>\(try copy(sheet.heading))</h2><dl>\(lines)</dl></section>"
     }
 
     static func copy(_ value: String) throws -> String {

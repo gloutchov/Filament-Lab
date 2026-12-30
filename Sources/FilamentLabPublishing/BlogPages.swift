@@ -11,8 +11,8 @@ struct BlogPages {
         let page = layout(title: heading)
         let intro = """
         <main class="frame">
-        <div class="journal-title"><img src="blog-logo.png" alt="" width="64" height="64">
-        <h1 class="page-title">\(heading)</h1>\(authorHome)</div>
+        <header class="journal-title"><img src="blog-logo.png" alt="" width="64" height="64">
+        <h1 class="page-title">\(heading)</h1>\(authorHome)</header>
         <div class="feed">
         """
         return (page.start + "\n" + intro,
@@ -40,7 +40,7 @@ struct BlogPages {
 
     func post(title: String, date: String, body: String, sheet: String) -> String {
         document(title: title + " · " + heading, body: """
-        <main class="frame reading"><a class="back" href="index.html">\(copy("← Tutti i post", "← All posts"))</a>
+        <main class="frame reading">\(readingHeader)
         <article><header class="post-title">\(date)<h1>\(title)</h1></header>
         <div class="story">\(body)</div>\(sheet)</article></main>
         """)
@@ -48,11 +48,18 @@ struct BlogPages {
 
     func missed() -> (start: String, end: String) {
         let heading = copy("Cosa ti sei perso…", "What you missed…")
-        let page = layout(title: heading + " · " + self.heading)
+        let page = layout(title: heading + " · " + self.heading, showMissedLink: false)
         return (page.start + "\n" + """
-        <main class="frame reading"><a class="back" href="index.html">\(copy("← Tutti i post", "← All posts"))</a>
-        <h1>\(heading)</h1><ul class="missed-list">
+        <main class="frame reading">\(readingHeader)
+        <header class="post-title"><h1>\(heading)</h1></header><ul class="missed-list">
         """, "</ul></main>\n" + page.end)
+    }
+
+    private var readingHeader: String {
+        """
+        <header class="reading-header"><a class="back" href="index.html">\(copy("← Tutti i post", "← All posts"))</a>
+        <p>\(heading)</p></header>
+        """
     }
 
     func date(_ date: Date?, showUnknown: Bool = false) -> String {
@@ -74,8 +81,8 @@ struct BlogPages {
         return page.start + "\n" + body + "\n" + page.end
     }
 
-    private func layout(title: String) -> (start: String, end: String) {
-        let missedLink = hasOmissions ? "<a href=\"missed.html\">\(copy("Cosa ti sei perso…", "What you missed…"))</a>" : ""
+    private func layout(title: String, showMissedLink: Bool = true) -> (start: String, end: String) {
+        let missedLink = hasOmissions && showMissedLink ? "<a href=\"missed.html\">\(copy("Cosa ti sei perso…", "What you missed…"))</a>" : ""
         let number = postCount.formatted(.number.locale(Locale(identifier: italian ? "it_IT" : "en_US")))
         let count = postCount == 1 ? copy("post pubblicato", "published post") : copy("post pubblicati", "published posts")
         let start = """
