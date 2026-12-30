@@ -2,7 +2,7 @@
 
 ## Italiano
 
-Filament Lab 0.7.0 gestisce dati, foto, allegati e articoli in locale. L'AI è facoltativa.
+Filament Lab 0.7.1 gestisce dati, foto, allegati e articoli in locale. L'AI è facoltativa.
 
 [Archivio](#1-archivio) · [Foto e backup](#2-foto-e-backup) · [Rete e verifiche](#3-rete-e-verifiche) · [Edizioni pubbliche](#4-edizioni-pubbliche)
 
@@ -60,7 +60,7 @@ Le ricevute locali registrano destinazione, impronta, commit e stato separatamen
 
 ## English
 
-Filament Lab 0.7.0 stores archive records, photos, attachments, and articles locally. AI is optional.
+Filament Lab 0.7.1 stores archive records, photos, attachments, and articles locally. AI is optional.
 
 [Archive](#5-archive) · [Photos and backups](#6-photos-and-backups) · [Network and verification](#7-network-and-verification) · [Public editions](#8-public-editions)
 

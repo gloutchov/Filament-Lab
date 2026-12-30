@@ -8,6 +8,7 @@ enum SettingsSection: String {
 struct FilamentLabApp: App {
     @State private var library: LibraryState
     @State private var aiPreferences: ArticleAIPreferences
+    @State private var requestedArchiveSearch = false
     @AppStorage("language") private var language = InterfaceLanguage.automatic
     @AppStorage("theme") private var theme = InterfaceTheme.automatic
     @AppStorage("settings.selectedSection") private var settingsSection = SettingsSection.general
@@ -20,11 +21,17 @@ struct FilamentLabApp: App {
 
     var body: some Scene {
         Window("Filament Lab", id: "archive") {
-            LibraryView(library: library, text: InterfaceText(language: language))
+            LibraryView(library: library, text: InterfaceText(language: language),
+                        requestedSearch: requestedArchiveSearch)
                 .environment(aiPreferences)
                 .preferredColorScheme(theme.colorScheme)
         }
         .defaultSize(width: Double(library.config.windowWidth), height: Double(library.config.windowHeight))
+        .commands {
+            ArchiveSearchCommands(text: InterfaceText(language: language)) {
+                requestedArchiveSearch.toggle()
+            }
+        }
 
         Settings {
             let text = InterfaceText(language: language)

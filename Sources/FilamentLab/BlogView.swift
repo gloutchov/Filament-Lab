@@ -44,7 +44,9 @@ struct BlogView: View {
             Divider()
             controls.padding()
         }
-        .frame(minWidth: 780, idealWidth: 1040, minHeight: 575, idealHeight: 730)
+        .frame(minWidth: ResizableBlogSheet.minimum.width, idealWidth: 1040, maxWidth: .infinity,
+               minHeight: ResizableBlogSheet.minimum.height, idealHeight: 730, maxHeight: .infinity)
+        .background(ResizableBlogSheet())
         .interactiveDismissDisabled(busy)
         .onAppear {
             do {
@@ -305,6 +307,36 @@ struct BlogView: View {
             do { try await action() }
             catch is CancellationError {}
             catch { issue = text.blogError(error) }
+        }
+    }
+}
+
+private struct ResizableBlogSheet: NSViewRepresentable {
+    static let minimum = NSSize(width: 780, height: 575)
+
+    func makeNSView(context: Context) -> NSView { SheetAnchor() }
+
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    private final class SheetAnchor: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            let notifications = NotificationCenter.default
+            notifications.removeObserver(self, name: NSWindow.willStartLiveResizeNotification, object: nil)
+            guard let window else { return }
+            notifications.addObserver(self, selector: #selector(applyMinimum),
+                                      name: NSWindow.willStartLiveResizeNotification, object: window)
+            // SwiftUI attaches the host to its sheet after mounting the content.
+            DispatchQueue.main.async { [weak self] in
+                guard let window = self?.window, window.sheetParent != nil else { return }
+                window.styleMask.insert(.resizable)
+                self?.applyMinimum()
+            }
+        }
+
+        @objc private func applyMinimum() {
+            guard let window, window.sheetParent != nil else { return }
+            window.contentMinSize = minimum
         }
     }
 }

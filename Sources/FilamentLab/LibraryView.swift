@@ -6,8 +6,10 @@ import FilamentLabStorage
 struct LibraryView: View {
     let library: LibraryState
     let text: InterfaceText
+    let requestedSearch: Bool
     @Environment(ArticleAIPreferences.self) private var aiPreferences
     @State private var filter = ArchiveFilter()
+    @FocusState private var archiveSearchFocused: Bool
     @State private var selectedID: UUID?
     @State private var sheet: EntrySheet?
     @State private var importing = false
@@ -50,6 +52,7 @@ struct LibraryView: View {
             }
         }
         .frame(minWidth: 780, minHeight: 570)
+        .onChange(of: requestedSearch) { archiveSearchFocused = true }
         .sheet(item: $sheet, onDismiss: {
             editingArticle = queuedArticle
             queuedArticle = nil
@@ -177,6 +180,10 @@ struct LibraryView: View {
                 .pickerStyle(.segmented)
                 .padding(10)
 
+                ArchiveSearchField(query: $filter.query, text: text, focus: $archiveSearchFocused)
+                    .padding(.horizontal, 10)
+                    .padding(.bottom, 8)
+
                 List(selection: $selectedID) {
                     ForEach(shownModels) { model in
                         Label(model.title, systemImage: model.archived ? "archivebox" : "cube")
@@ -200,7 +207,6 @@ struct LibraryView: View {
             }
             .navigationTitle(text(.archive))
             .navigationSplitViewColumnWidth(min: 200, ideal: 246)
-            .searchable(text: $filter.query, placement: .sidebar, prompt: text(.searchArchive))
         } detail: {
             HSplitView {
                 VStack(spacing: 0) {

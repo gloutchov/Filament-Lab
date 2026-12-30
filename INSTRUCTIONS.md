@@ -1,6 +1,6 @@
 # Filament Lab · User guide
 
-A guide to Filament Lab 0.7.0 for archiving, importing, and writing about prints.
+A guide to Filament Lab 0.7.1 for archiving, importing, and writing about prints.
 
 [Installation](#1-installation) · [Archive](#2-archive) · [Comparison](#comparing-attempts) · [3D memory and chat](#3d-memory-and-chat) · [Import](#3-import) · [Article and PDF](#4-article-and-pdf) · [AI drafting and proofreading](#5-ai-drafting-and-proofreading) · [Blog and GitHub Pages](#6-blog-and-github-pages) · [Backup and help](#7-backup-and-help)
 
@@ -15,6 +15,8 @@ To upgrade from 0.3.0, which shipped as **Filament Lab Review.app**, quit the ol
 Use **New print** to create or choose a model. Enter the model title, one print attempt, and any photographs. Use **Known date** to indicate whether you know the date. Printer, material, maker, color, outcome, and settings are optional. For an old print, use just a title and photos and turn the date off. **Cancel** discards the draft.
 
 From the model page you can add an attempt, edit a model or attempt, and archive entries from their action menus. Choose **Archived** to find and restore them. Search model and attempt text or filter by printer, material, and outcome. Change language and appearance in **Settings**.
+
+In the sidebar, choose **Active**, **Archived**, or **All** above **Search archive**. Use **⌘F** to focus the field and **Esc** to clear it while editing.
 
 The sidebar lists models from newest print to oldest, using the most recent attempt that matches the current view and filters. Models with the same date are listed alphabetically. Models with no matching dated attempt appear at the bottom.
 
@@ -89,6 +91,8 @@ Both actions send text only. You can discard any suggestion. Once applied, use *
 | Cloud | OpenAI, Gemini, Claude, Grok |
 
 ## 6. Blog and GitHub Pages
+
+Drag the window edges or corners to adjust the width and height of **Blog**. Your selections and preview remain available while you resize it.
 
 Open **Blog** from the archive toolbar. Check the articles to publish. The Blog offers one article per model and prefers the newest successful attempt with a saved article. If there are successful attempts, save an article on one of them to include the model. When the model has no successful attempts, the Blog offers the newest attempt with a saved article. **Year** filters by the suggested attempt’s print date. **Select all** applies to the visible articles and keeps selections from other years. Undated attempts are grouped under **Date unavailable**. Each selected article includes all the photos and captions already in its editor.
 

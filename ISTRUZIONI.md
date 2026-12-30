@@ -1,6 +1,6 @@
 # Filament Lab · Manuale utente
 
-Guida a Filament Lab 0.7.0 per archiviare, importare e raccontare le stampe.
+Guida a Filament Lab 0.7.1 per archiviare, importare e raccontare le stampe.
 
 [Installazione](#1-installazione) · [Archivio](#2-archivio) · [Confronto](#confronto-dei-tentativi) · [Memoria 3D e chat](#memoria-3d-e-chat) · [Importazione](#3-importazione) · [Articolo e PDF](#4-articolo-e-pdf) · [AI per bozza e correzione](#5-ai-per-bozza-e-correzione) · [Blog e GitHub Pages](#6-blog-e-github-pages) · [Backup e assistenza](#7-backup-e-assistenza)
 
@@ -15,6 +15,8 @@ Per aggiornare dalla 0.3.0 distribuita con il nome **Filament Lab Review.app**, 
 Con **Nuova stampa** crea un modello o scegline uno esistente. Inserisci il titolo del modello, un tentativo e le eventuali foto. Usa **Data nota** per indicare se conosci la data. Stampante, materiale, produttore, colore, esito e parametri sono facoltativi. Per registrare una stampa storica puoi usare soltanto il titolo e le foto, con la data disattivata. Il pulsante **Annulla** scarta la bozza.
 
 Dalla scheda del modello puoi aggiungere un tentativo, modificare un modello o un tentativo e archiviare le voci dal rispettivo menu azioni. Seleziona **Archiviati** per ritrovarle e ripristinarle. Cerca per parole nei dati del modello e del tentativo o filtra per stampante, materiale ed esito. Puoi cambiare lingua e tema in **Impostazioni**.
+
+Nella barra laterale scegli **Attivi**, **Archiviati** o **Tutti** sopra il campo **Cerca nell’archivio**. Usa **⌘F** per raggiungere il campo e **Esc** per svuotarlo mentre lo stai usando.
 
 L’elenco a sinistra ordina i modelli dalla stampa più recente alla più vecchia, usando la data dell’ultimo tentativo che corrisponde alla vista e ai filtri attivi. A parità di data, l’ordine è alfabetico. I modelli senza un tentativo datato corrispondente compaiono in fondo.
 
@@ -89,6 +91,8 @@ Entrambe le azioni inviano solo testo. Puoi scartare qualsiasi suggerimento. Dop
 | Cloud | OpenAI, Gemini, Claude, Grok |
 
 ## 6. Blog e GitHub Pages
+
+Puoi trascinare i bordi o gli angoli della finestra **Blog** per regolarne larghezza e altezza. Selezioni e anteprima restano disponibili durante il ridimensionamento.
 
 Apri **Blog** dalla barra dell’archivio. Spunta gli articoli da pubblicare. Per ogni modello il Blog propone un solo articolo e privilegia il tentativo riuscito più recente con un articolo salvato. Se ci sono tentativi riusciti, salva un articolo su uno di questi per includere il modello. Se il modello ha solo esiti diversi da Riuscita, il Blog propone l’articolo salvato del tentativo più recente. **Anno** filtra per data del tentativo proposto. **Seleziona tutto** agisce sugli articoli visibili e conserva le selezioni degli altri anni. Un tentativo senza data è in **Data non disponibile**. Ogni articolo selezionato include tutte le foto e le didascalie già presenti nell’editor.
 
