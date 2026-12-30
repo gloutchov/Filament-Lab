@@ -1,6 +1,6 @@
 # Filament Lab · Piano di sviluppo
 
-[Milestone M15 in revisione](#m15--grafica-e-navigazione-della-landing) · [Milestone roadmap in English](#milestone-roadmap-in-english)
+[Ultima milestone C15](#c15--grafica-e-navigazione-della-landing) · [Milestone roadmap in English](#milestone-roadmap-in-english)
 
 ## C0 · Fattibilità e progettazione
 
@@ -317,9 +317,9 @@ M1.1 consegna l’archivio manuale e M1.2 aggiunge estrazione e conferma dei met
 - **Documenti** — `PLAN.md`, README, manuali IT/EN, `SECURITY_MODEL.md` e `MAP.md`.
 - **Collaudo candidato** — 108 test Swift in 16 suite. Su Apple Silicon con macOS 27.3.1 la Review sandbox ha trasferito un archivio sintetico su un’immagine APFS montata come volume distinto, con verifica di foto, allegato da 18 MiB, articolo e scrittura successiva. Sono riusciti download, backup e ripristino dalla nuova posizione, il blocco con spazio insufficiente, la riapertura col bookmark dopo il riavvio e la riconnessione del volume con **Riprova**. Con un bookmark di prova invalidato, **Autorizza di nuovo…** ha riaperto la stessa copia. Verificate Generali in italiano con tema chiaro e in inglese con tema scuro, firma ad hoc e SHA-256 di ZIP e DMG arm64. Il cambio di volume è stato provato su un’immagine disco. Un’unità fisica, macOS 14 nativo e Intel restano da collaudare.
 
-### M15 · Grafica e navigazione della landing
+### C15 · Grafica e navigazione della landing
 
-- **Stato e rilascio** — In revisione. Branch `milestone/15-landing-design`, checkpoint previsto `milestone/C15`. Intervento sulla landing, versione applicativa `0.11.0`, nessuna nuova build richiesta.
+- **Chiusura** — Il progettista ha approvato il commit `b05470fefa73f3c19d535936b7b10ad5988f73f8` del ramo `milestone/15-landing-design` e autorizzato chiusura e pubblicazione. Checkpoint `milestone/C15`. La release `landing/v0.11.0` contiene il sito statico e il checksum SHA-256. Il download dell’app continua a usare la release `v0.11.0`. [Release della landing](https://github.com/gloutchov/Filament-Lab/releases/tag/landing%2Fv0.11.0)
 - **Obiettivo e attività** — Distinguere le sezioni con fondi a tutta larghezza, una griglia da disegno tecnico e accenti ramati. Dare più spazio al testo ridimensionando le schermate dimostrative e rimuovendo i riquadri esterni. Mostrare la copertina più grande e in prospettiva. Dimensionare Privacy First sul contenuto, con il footer subito sotto. Usare le immagini e i caratteri di sistema già disponibili.
 - **Accettazione e test** — Verificare su desktop e mobile lo scorrimento rapido in partenza e la decelerazione fino alla sezione, anche dal logo. Collaudare movimento ridotto, tastiera, arrivo da URL con ancora, Avanti/Indietro, navigazione interrotta e ancore senza JavaScript. Controllare in IT/EN e nei due temi contrasto, immagini e assenza di overflow orizzontale.
 - **Documenti** — `PLAN.md`, README, `MAP.md` e `SECURITY_MODEL.md`.
@@ -393,9 +393,9 @@ Per ogni milestone applicativa si lavora sul ramo dedicato con commit locali, do
 - **Documentation** — `PLAN.md`, README, both user guides, `SECURITY_MODEL.md`, and `MAP.md`.
 - **Candidate verification** — 108 Swift tests in 16 suites. On Apple Silicon with macOS 27.3.1, the sandboxed Review moved a synthetic archive to an APFS image mounted as a separate volume. Verified photo and 18 MiB attachment integrity, article recovery, and a subsequent save. Downloads, backup, and restore worked at the new location. Verified refusal on insufficient space, reopening from the bookmark after restart, and volume reconnection with **Try again**. After invalidating the synthetic bookmark, **Grant access again…** reopened the same copy. Checked General settings in Italian/light and English/dark, ad hoc signatures, and SHA-256 for the arm64 ZIP and DMG. The volume change used a disk image. A physical drive, native macOS 14, and Intel remain untested.
 
-### M15 · Landing page design and navigation
+### C15 · Landing page design and navigation
 
-- **Status and release** — In review. Branch `milestone/15-landing-design`, planned checkpoint `milestone/C15`. Landing page changes for app version `0.11.0`, with no new app build required.
+- **Closeout** — The owner approved commit `b05470fefa73f3c19d535936b7b10ad5988f73f8` on branch `milestone/15-landing-design` and authorized closeout and publication. Checkpoint `milestone/C15`. Release `landing/v0.11.0` contains the static site and its SHA-256 checksum. The app download continues to use release `v0.11.0`. [Landing page release](https://github.com/gloutchov/Filament-Lab/releases/tag/landing%2Fv0.11.0)
 - **Goal and work** — Distinguish sections with full-width colors, a drafting grid, and copper accents. Give copy more room by sizing down the demo screenshots and removing their outer frames. Keep the hero screenshot larger and angled. Size Privacy First to its content, with the footer directly below. Reuse the current images and system fonts.
 - **Acceptance and tests** — On desktop and mobile, verify that navigation starts quickly and decelerates at the target, including the logo link. Check reduced motion, keyboard navigation, anchor URLs, browser history, interrupted scrolling, and anchors without JavaScript. Check contrast, images, and horizontal overflow in both languages and themes.
 - **Documentation** — `PLAN.md`, README, `MAP.md`, and `SECURITY_MODEL.md`.
