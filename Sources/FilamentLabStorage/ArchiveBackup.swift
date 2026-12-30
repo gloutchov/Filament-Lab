@@ -16,6 +16,14 @@ struct ArchiveSnapshot: Codable, Sendable {
     var comparisonNotes: [ComparisonNote]?
     var technicalWikis: [TechnicalWiki]?
 
+    func matchesMetadata(of other: ArchiveSnapshot) -> Bool {
+        models.sorted { $0.id < $1.id } == other.models.sorted { $0.id < $1.id }
+            && attempts.sorted { $0.id < $1.id } == other.attempts.sorted { $0.id < $1.id }
+            && (articles ?? []).sorted { $0.id < $1.id } == (other.articles ?? []).sorted { $0.id < $1.id }
+            && (comparisonNotes ?? []).sorted { $0.modelID < $1.modelID } == (other.comparisonNotes ?? []).sorted { $0.modelID < $1.modelID }
+            && (technicalWikis ?? []).sorted { $0.modelID < $1.modelID } == (other.technicalWikis ?? []).sorted { $0.modelID < $1.modelID }
+    }
+
     func validate(configuration: Configuration) throws {
         let required = try ArchiveSnapshot.references(attempts, configuration: configuration)
         var archive = Set<String>()

@@ -31,10 +31,10 @@ public enum LocalFiles {
 final class ArchiveLock {
     private let descriptor: Int32
 
-    init(root: URL) throws {
+    init(root: URL, existingOnly: Bool = false) throws {
         guard root.isFileURL else { throw ArchiveError.unavailable }
         let path = root.path
-        guard mkdir(path, 0o700) == 0 || errno == EEXIST else {
+        guard existingOnly || mkdir(path, 0o700) == 0 || errno == EEXIST else {
             throw ArchiveError.unavailable
         }
         var info = stat()
@@ -53,7 +53,9 @@ final class ArchiveLock {
             for name in ["archive.store", "archive.store-wal", "archive.store-shm", "archive.store-journal"] {
                 if lstat(root.appendingPathComponent(name).path, &info) == 0 {
                     guard Self.ownedFile(info) else { throw ArchiveError.unavailable }
-                } else if errno != ENOENT { throw ArchiveError.unavailable }
+                } else if errno != ENOENT || (existingOnly && name == "archive.store") {
+                    throw ArchiveError.unavailable
+                }
             }
         } catch {
             close(fd)

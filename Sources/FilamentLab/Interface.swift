@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import FilamentLabCore
+import FilamentLabStorage
 
 enum InterfaceLanguage: String, CaseIterable, Identifiable {
     case automatic, italian, english
@@ -78,6 +79,7 @@ struct InterfaceText {
 
     func error(_ error: Error) -> String {
         if let error = error as? ArticleError { return articleError(error) }
+        if let error = error as? ArchiveLocationError { return locationError(error) }
         return switch error as? ArchiveError {
         case .invalidEntry: self(.invalidEntry)
         case .invalidPhoto: self(.invalidPhoto)

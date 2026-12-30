@@ -40,18 +40,33 @@ struct LibraryView: View {
         Dictionary(grouping: library.attempts, by: \.modelID)
     }
 
+    private var archiveInteractionInProgress: Bool {
+        sheet != nil || editingArticle != nil || queuedArticle != nil || showingBlog
+            || editingModel != nil || comparingModel != nil || map != nil || startupReview != nil
+            || importing || validatingBackup || confirmingRestore || confirmingDeletion
+    }
+
     var body: some View {
         Group {
             if let error = library.startupError {
-                ContentUnavailableView(text(.archiveUnavailable),
-                                       systemImage: "externaldrive.badge.exclamationmark",
-                                       description: Text(text.error(error)))
+                ContentUnavailableView {
+                    Label(text(.archiveUnavailable), systemImage: "externaldrive.badge.exclamationmark")
+                } description: {
+                    Text(text.error(error))
+                } actions: {
+                    Button(text.local("Riprova", "Try again")) { library.reopenArchive() }
+                    SettingsLink { Text(text.local("Apri Impostazioni", "Open Settings")) }
+                }
                     .frame(minWidth: 480, minHeight: 300)
             } else {
                 navigation
             }
         }
         .frame(minWidth: 780, minHeight: 570)
+        .disabled(library.relocatingArchive)
+        .onChange(of: archiveInteractionInProgress, initial: true) { _, busy in
+            library.archiveInUse = busy
+        }
         .onChange(of: requestedSearch) { archiveSearchFocused = true }
         .sheet(item: $sheet, onDismiss: {
             editingArticle = queuedArticle

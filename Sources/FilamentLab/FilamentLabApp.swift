@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 enum SettingsSection: String {
@@ -23,6 +24,13 @@ struct FilamentLabApp: App {
         Window("Filament Lab", id: "archive") {
             LibraryView(library: library, text: InterfaceText(language: language),
                         requestedSearch: requestedArchiveSearch)
+                .id(library.archiveGeneration)
+                .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didUnmountNotification)) { _ in
+                    library.checkArchiveAvailability()
+                }
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                    library.checkArchiveAvailability()
+                }
                 .environment(aiPreferences)
                 .preferredColorScheme(theme.colorScheme)
         }
@@ -36,7 +44,7 @@ struct FilamentLabApp: App {
         Settings {
             let text = InterfaceText(language: language)
             TabView(selection: $settingsSection) {
-                GeneralPreferences(language: $language, theme: $theme)
+                GeneralPreferences(library: library, language: $language, theme: $theme)
                     .tabItem { Label(text(.generalSettings), systemImage: "gearshape") }
                     .tag(SettingsSection.general)
                 AISettingsPane(mode: .local, config: library.config, text: text)
@@ -60,6 +68,7 @@ struct FilamentLabApp: App {
 }
 
 private struct GeneralPreferences: View {
+    let library: LibraryState
     @Binding var language: InterfaceLanguage
     @Binding var theme: InterfaceTheme
 
@@ -76,6 +85,7 @@ private struct GeneralPreferences: View {
                 Text(text(.light)).tag(InterfaceTheme.light)
                 Text(text(.dark)).tag(InterfaceTheme.dark)
             }
+            ArchiveLocationPreferences(library: library, text: text)
         }
         .formStyle(.grouped)
         .padding()

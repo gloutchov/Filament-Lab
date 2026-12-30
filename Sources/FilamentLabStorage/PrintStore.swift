@@ -68,14 +68,26 @@ public final class PrintStore {
     let root: URL
     let configuration: Configuration
     private let lock: ArchiveLock
-    private let originals: OriginalArchive
+    let originals: OriginalArchive
     private let container: ModelContainer
     let context: ModelContext
+    private let locationID: UUID?
+    // Keep the sandbox grant alive for the lifetime of the database and its readers.
+    private let folderAccess: ArchiveFolderAccess?
+    var writesSuspended = false
 
-    public init(root: URL, configuration: Configuration) throws {
+    public convenience init(root: URL, configuration: Configuration) throws {
+        try self.init(root: root, configuration: configuration, locationID: nil, folderAccess: nil)
+    }
+
+    package init(root: URL, configuration: Configuration, locationID: UUID?,
+                 folderAccess: ArchiveFolderAccess?) throws {
         self.root = root
         self.configuration = configuration
-        self.lock = try ArchiveLock(root: root)
+        self.locationID = locationID
+        self.folderAccess = folderAccess
+        if let locationID { try ArchiveLocationRecord.verify(root, id: locationID) }
+        self.lock = try ArchiveLock(root: root, existingOnly: locationID != nil)
         self.originals = try OriginalArchive(root: root)
         let schema = Schema(versionedSchema: TechnicalArchiveSchema.self)
         let database = ModelConfiguration(schema: schema, url: root.appendingPathComponent("archive.store"),
@@ -87,6 +99,7 @@ public final class PrintStore {
     }
 
     public func contents() throws -> ArchiveContents {
+        try checkLocation()
         let models = try context.fetch(FetchDescriptor<ModelRecord>())
         let attempts = try context.fetch(FetchDescriptor<AttemptRecord>())
         let decoder = PropertyListDecoder()
@@ -170,13 +183,7 @@ public final class PrintStore {
     }
 
     private func singlePhoto<T>(id: UUID, attemptID: UUID, read: (PhotoRecord) -> T) throws -> T? {
-        // Use a short-lived context to release each externally stored photo after encoding.
-        let reader = ModelContext(container)
-        var request = FetchDescriptor<PhotoRecord>(predicate: #Predicate {
-            $0.id == id && $0.attemptID == attemptID
-        })
-        request.fetchLimit = 1
-        return try reader.fetch(request).first.map(read)
+        try ArchiveExportSource.readPhoto(id: id, attemptID: attemptID, container: container, read: read)
     }
 
     public var importStaging: URL { originals.staging }
@@ -343,6 +350,10 @@ public final class PrintStore {
     }
 
     public func writeBackup(to url: URL) throws {
+        try archiveExportSource().writeBackup(to: url)
+    }
+
+    func archiveExportSource() throws -> ArchiveExportSource {
         let content = try contents()
         var index: [PhotoIndex] = []
         for attempt in content.attempts {
@@ -359,22 +370,27 @@ public final class PrintStore {
         let manifest = StreamingManifest(snapshot: snapshot, photos: index)
         try manifest.validate(configuration)
         let links = Dictionary(grouping: content.attempts.flatMap { $0.attachments ?? [] }, by: \.digest)
-        try StreamingBackup.write(to: url) { output in
-            try output.write(contentsOf: StreamingBackup.header(manifest))
-            for group in index {
-                for item in group.photos {
-                    try Task.checkCancellation()
-                    guard let photo = try singlePhoto(id: item.id, attemptID: group.attemptID, read: { $0.photo }),
-                          photo.digest == item.digest, photo.bytes.count == item.byteCount else { throw ArchiveError.invalidPhoto }
-                    try photo.verify(configuration: configuration)
-                    try output.write(contentsOf: photo.bytes)
-                }
-            }
-            for (digest, _) in try manifest.originals(configuration) {
-                guard let attachment = links[digest]?.first else { throw ArchiveError.invalidAttachment }
-                try originals.write(attachment, to: output)
-            }
+        let attachments = try manifest.originals(configuration).map { digest, _ in
+            guard let attachment = links[digest]?.first else { throw ArchiveError.invalidAttachment }
+            return attachment
         }
+        return ArchiveExportSource(manifest: manifest, attachments: attachments, container: container,
+                                   originals: originals, configuration: configuration)
+    }
+
+    func installRelocationMetadata(_ snapshot: ArchiveSnapshot) throws {
+        try transaction {
+            // The manifest has validated these records. Keep historical values as stored.
+            for model in snapshot.models { try put(model) }
+            for attempt in snapshot.attempts { try put(attempt) }
+            try restoreArticles(snapshot.articles ?? [])
+            try restoreComparisonNotes(snapshot.comparisonNotes ?? [])
+            try restoreTechnicalWikis(snapshot.technicalWikis ?? [])
+        }
+    }
+
+    func installRelocationPhotos(_ photos: [PrintPhoto], attemptID: UUID) throws {
+        try transaction { try applyPhotos(photos, to: attemptID) }
     }
 
     public func prepareRestore(_ bytes: Data) throws -> RestorePreview {
@@ -383,6 +399,7 @@ public final class PrintStore {
 
     @discardableResult
     public func restore(_ preview: RestorePreview) throws -> URL {
+        try checkWritable()
         try Task.checkCancellation()
         let safetyCopy = root.appendingPathComponent("before-restore-\(UUID().uuidString).filamentbackup")
         try writeBackup(to: safetyCopy)
@@ -507,6 +524,7 @@ public final class PrintStore {
     }
 
     func transaction(_ changes: () throws -> Void) throws {
+        try checkWritable()
         do {
             try changes()
             try context.save()
@@ -514,5 +532,14 @@ public final class PrintStore {
             context.rollback()
             throw error
         }
+    }
+
+    package func checkLocation() throws {
+        if let locationID { try ArchiveLocationRecord.verify(root, id: locationID) }
+    }
+
+    func checkWritable() throws {
+        guard !writesSuspended else { throw ArchiveLocationError.busy }
+        try checkLocation()
     }
 }

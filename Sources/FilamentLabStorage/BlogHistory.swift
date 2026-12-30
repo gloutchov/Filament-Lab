@@ -14,6 +14,7 @@ extension PrintStore {
     }
 
     public func saveBlogHistory(_ data: Data) throws {
+        try checkWritable()
         guard data.count <= 524_288 else { throw ArchiveError.tooLarge }
         try data.write(to: blogHistoryURL, options: .atomic)
     }

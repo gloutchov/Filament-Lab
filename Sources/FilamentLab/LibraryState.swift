@@ -14,8 +14,14 @@ final class LibraryState {
     var startupError: Error?
     var issue: Error?
     var activity: Activity?
+    var archiveInUse = false
     private(set) var revision: UInt64 = 0
     private(set) var store: PrintStore?
+    private(set) var archivePath: String?
+    private(set) var archiveRecord: ArchiveLocationRecord?
+    private(set) var relocatingArchive = false
+    private(set) var archiveGeneration = UUID()
+    private let locations: ArchiveLocations?
 
     enum Activity {
         case saved, exported, restored, deleted, attemptDeleted
@@ -28,30 +34,18 @@ final class LibraryState {
         let loaded = Configuration.load(bytes)
         config = loaded.configuration
         usedFallback = loaded.usedFallback
-        do {
-            let support = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                                      appropriateFor: nil, create: true)
-            let identifier = Bundle.main.bundleIdentifier
-            let name: String
-            switch identifier {
-            case "it.glaucosilvestri.filamentlab": name = "Filament Lab"
-            // The first published bundle used this name and identifier.
-            case "it.glaucosilvestri.filamentlab.review": name = "Filament Lab Review"
-            case "it.glaucosilvestri.filamentlab.review.isolated": name = "Filament Lab Review"
-            default: name = "Filament Lab Development"
-            }
-            store = try PrintStore(root: support.appendingPathComponent(name, isDirectory: true),
-                                   configuration: config)
-            if let store { try BlogEdition.recover(in: store.blogStagingParent) }
-            try reload()
-        } catch {
-            startupError = error
-        }
+        let support = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                   appropriateFor: nil, create: true)
+        locations = support.map { ArchiveLocations(support: $0, bundleID: Bundle.main.bundleIdentifier) }
+        reopenArchive()
     }
 
     func reload() throws {
         guard let store else { throw ArchiveError.unavailable }
-        let contents = try store.contents()
+        updateContents(try store.contents())
+    }
+
+    private func updateContents(_ contents: ArchiveContents) {
         models = contents.models.sorted {
             $0.title.localizedStandardCompare($1.title) == .orderedAscending
         }
@@ -59,6 +53,81 @@ final class LibraryState {
             ($0.date ?? .distantPast, $0.id.uuidString) > ($1.date ?? .distantPast, $1.id.uuidString)
         }
         revision &+= 1
+    }
+
+    func transferDestination(_ parent: URL) -> URL? { locations?.destination(in: parent) }
+
+    func reopenArchive(authorizedFolder: ArchiveFolderAccess? = nil) {
+        guard store == nil, !relocatingArchive else { return }
+        do {
+            guard let locations else { throw ArchiveLocationError.unavailable }
+            let record = try ArchiveLocationRecord.read(from: locations.preferenceFile)
+            archiveRecord = record
+            let next: PrintStore
+            let root: URL
+            var refreshed: ArchiveLocationRecord?
+            if let record {
+                archivePath = record.pathHint
+                let access = try authorizedFolder ?? ArchiveFolderAccess(bookmark: record.bookmark)
+                try ArchiveLocationRecord.checkVolume(access.url)
+                root = locations.destination(in: access.url)
+                next = try PrintStore(root: root, configuration: config, locationID: record.id, folderAccess: access)
+                if authorizedFolder != nil || access.stale || root.path != record.pathHint {
+                    refreshed = try ArchiveLocationRecord(bookmark: access.bookmark(), id: record.id, pathHint: root.path)
+                }
+            } else {
+                guard authorizedFolder == nil else { throw ArchiveLocationError.preferences }
+                root = locations.standard
+                archivePath = root.path
+                next = try PrintStore(root: root, configuration: config)
+            }
+            try BlogEdition.recover(in: next.blogStagingParent)
+            let contents = try next.contents()
+            if let refreshed {
+                try refreshed.write(to: locations.preferenceFile)
+                archiveRecord = refreshed
+            }
+            adopt(next, at: root, contents: contents)
+        } catch {
+            startupError = error
+        }
+    }
+
+    func checkArchiveAvailability() {
+        guard let store, !relocatingArchive else { return }
+        do { try store.checkLocation() } catch {
+            self.store = nil
+            startupError = error
+            archiveGeneration = UUID()
+            archiveInUse = false
+        }
+    }
+
+    func moveArchive(to folder: ArchiveFolderAccess) async throws {
+        guard !relocatingArchive, !archiveInUse else { throw ArchiveLocationError.busy }
+        guard let source = store, let locations else { throw ArchiveLocationError.unavailable }
+        relocatingArchive = true
+        defer { relocatingArchive = false }
+        let bookmark = try folder.bookmark()
+        try await ArchiveRelocation.transfer(from: source, to: folder.url, folderName: locations.folderName, access: folder) {
+            next, root, id in
+            let contents = try next.contents()
+            let record = ArchiveLocationRecord(bookmark: bookmark, id: id, pathHint: root.path)
+            try record.write(to: locations.preferenceFile)
+            archiveRecord = record
+            adopt(next, at: root, contents: contents)
+        }
+    }
+
+    private func adopt(_ next: PrintStore, at root: URL, contents: ArchiveContents) {
+        store = next
+        archivePath = root.path
+        startupError = nil
+        issue = nil
+        activity = nil
+        archiveInUse = false
+        archiveGeneration = UUID()
+        updateContents(contents)
     }
 
     func record(_ action: () throws -> Void) {

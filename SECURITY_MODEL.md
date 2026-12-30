@@ -2,13 +2,17 @@
 
 ## Italiano
 
-Filament Lab 0.10.0 gestisce dati, foto, allegati e articoli in locale. L'AI è facoltativa.
+Filament Lab 0.11.0 gestisce dati, foto, allegati e articoli in locale. L'AI è facoltativa.
 
 [Archivio](#1-archivio) · [Foto e backup](#2-foto-e-backup) · [Rete e verifiche](#3-rete-e-verifiche) · [Edizioni pubbliche](#4-edizioni-pubbliche)
 
 ### 1. Archivio
 
-Le nuove build Review usano un bundle ID e un container App Sandbox distinti. La release conserva il bundle ID distribuito con la 0.3.0, il percorso dell’archivio e gli spazi delle preferenze e del portachiavi. La radice dell'archivio è verificata come directory privata di proprietà dell'utente. Il lock impedisce due scrittori e SQLite/SwiftData usa uno store locale senza CloudKit. L'app controlla i file principali e i sidecar dello store, rifiuta i link e usa transazioni per salvataggi e ripristini. L'inserimento annullato resta nella bozza.
+Le nuove build Review usano un bundle ID e un container App Sandbox distinti. La release conserva il bundle ID distribuito con la 0.3.0, la posizione predefinita dell’archivio e gli spazi delle preferenze e del portachiavi. La radice dell'archivio è verificata come directory privata di proprietà dell'utente. Il lock impedisce due scrittori e SQLite/SwiftData usa uno store locale senza CloudKit. L'app controlla i file principali e i sidecar dello store, rifiuta i link e usa transazioni per salvataggi e ripristini. L'inserimento annullato resta nella bozza.
+
+**Posizione personalizzata.** Il pannello macOS autorizza la cartella scelta e l’app conserva un bookmark con ambito di sicurezza nel container del profilo. La preferenza e l’identificativo della copia attiva restano locali e fuori dal formato di backup. L’accesso dura per la vita dello store. All’apertura l’app verifica il marcatore e il database esistente. Un volume assente, un permesso perso o una cartella diversa richiedono un nuovo tentativo o una nuova autorizzazione. L’app non crea un database vuoto nella destinazione configurata. [Permessi e bookmark nell’App Sandbox di macOS](https://developer.apple.com/documentation/security/accessing-files-from-the-macos-app-sandbox)
+
+**Trasferimento.** Dopo conferma, il lock dello store di partenza resta attivo e le scritture vengono sospese. La copia si prepara in una sottocartella privata sul volume locale scelto. Gli allegati sono copiati a blocchi e le foto sono elaborate per tentativo. Dopo la promozione esclusiva l’app riapre la copia, confronta record e riferimenti e ricontrolla SHA-256 di foto e allegati. Le ricevute Pages accompagnano la copia. La preferenza è sostituita atomicamente solo dopo la verifica. La cartella precedente, comprese le copie di recupero già create, resta disponibile. Errori o annullamenti prima dell’attivazione rimuovono la copia temporanea quando il volume è accessibile. Una chiusura forzata o uno scollegamento può lasciare una copia incompleta o inattiva nella destinazione.
 
 L'eliminazione di un modello richiede una conferma per il modello e tutti i suoi tentativi, inclusi quelli archiviati. Modello, tentativi, foto, articoli e nota di confronto associati sono eliminati dalla stessa transazione. Prima di procedere l'app ricontrolla il modello e l'insieme dei tentativi. Anche l’eliminazione di un singolo tentativo richiede conferma. La transazione rimuove il tentativo, le foto e l’articolo. Prima di procedere l’app ricontrolla il tentativo, le foto collegate e la revisione dell’articolo. La stessa transazione scollega il tentativo dalla nota e conserva il testo. Il controllo prima dell’eliminazione verifica anche lo stato della nota coinvolta. La pulizia successiva interessa solo le copie gestite prive di riferimenti. Restano disponibili le copie condivise, gli originali esterni e i backup esistenti.
 
@@ -64,13 +68,17 @@ Le ricevute locali registrano destinazione, impronta, commit e stato separatamen
 
 ## English
 
-Filament Lab 0.10.0 stores archive records, photos, attachments, and articles locally. AI is optional.
+Filament Lab 0.11.0 stores archive records, photos, attachments, and articles locally. AI is optional.
 
 [Archive](#5-archive) · [Photos and backups](#6-photos-and-backups) · [Network and verification](#7-network-and-verification) · [Public editions](#8-public-editions)
 
 ### 5. Archive
 
-New Review builds have a separate bundle ID and App Sandbox container. The release retains the bundle ID shipped with 0.3.0, its archive path, and the preferences and Keychain namespaces. The archive root must be a private directory owned by the user. A lock prevents multiple writers and SQLite/SwiftData uses a local store with CloudKit disabled. The app checks store files and sidecars, rejects links, and uses transactions for saves and restores. Cancelling manual entry discards the draft.
+New Review builds have a separate bundle ID and App Sandbox container. The release retains the bundle ID shipped with 0.3.0, its default archive path, and the preferences and Keychain namespaces. The archive root must be a private directory owned by the user. A lock prevents multiple writers and SQLite/SwiftData uses a local store with CloudKit disabled. The app checks store files and sidecars, rejects links, and uses transactions for saves and restores. Cancelling manual entry discards the draft.
+
+**Custom location.** The macOS picker grants access to the selected folder and the app keeps a security-scoped bookmark in the profile container. The preference and the active copy’s identifier stay local and outside the backup format. Access lasts for the store’s lifetime. Startup verifies the marker and the existing database. A missing volume, a revoked grant, or an unexpected folder requires a retry or a renewed grant. The app does not create an empty store at the configured destination. [File access and bookmarks in the macOS App Sandbox](https://developer.apple.com/documentation/security/accessing-files-from-the-macos-app-sandbox)
+
+**Relocation.** After confirmation, the source lock stays held and writes are suspended. The copy is prepared in a private folder on the chosen local volume. Attachments are copied in chunks and photos are processed by attempt. After exclusive promotion, the app reopens the copy, compares records and references, and checks photo and attachment SHA-256 hashes again. Pages receipts accompany the copy. The preference is atomically replaced after verification. The previous location and its existing recovery copies stay available. Errors or cancellation before activation remove the temporary copy when the volume is accessible. Forced termination or disconnection can leave an incomplete or inactive copy at the destination.
 
 Deleting a model requires confirmation for the model and all its attempts, including archived ones. The model, attempts, associated photos, articles, and comparison note are deleted in one transaction. The app checks the model and attempt set again before proceeding. Deleting a single attempt also requires confirmation. The transaction removes the attempt, photos, and article. The app rechecks the attempt, linked photos, and article revision before proceeding. The same transaction detaches the attempt from the comparison note and keeps the text. Deletion also rechecks the affected note. Cleanup removes only unreferenced managed copies. Shared copies, external originals, and existing backups remain available.
 

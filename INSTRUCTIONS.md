@@ -1,6 +1,6 @@
 # Filament Lab · User guide
 
-A guide to Filament Lab 0.10.0 for archiving, importing, and writing about prints.
+A guide to Filament Lab 0.11.0 for archiving, importing, and writing about prints.
 
 [Installation](#1-installation) · [Archive](#2-archive) · [Comparison](#comparing-attempts) · [3D memory and chat](#3d-memory-and-chat) · [Import](#3-import) · [Article and PDF](#4-article-and-pdf) · [AI drafting and proofreading](#5-ai-drafting-and-proofreading) · [Blog and GitHub Pages](#6-blog-and-github-pages) · [Backup and help](#7-backup-and-help)
 
@@ -21,6 +21,14 @@ In the sidebar, choose **Active**, **Archived**, or **All** above **Search archi
 The sidebar lists models from newest print to oldest, using the most recent attempt that matches the current view and filters. Models with the same date are listed alphabetically. Models with no matching dated attempt appear at the bottom.
 
 To delete a model, open **Model actions → Delete model…**. The confirmation shows the model and the number of print attempts affected, including archived ones. The archive removes those attempts and their photos, attachment links, and articles. Source files and existing backups remain available. Use **Archive model** to hide a model temporarily. To remove an individual print, choose **Attempt actions → Delete attempt…**. Confirm to remove the attempt, its photos, attachment links, and article. Use **Archive attempt** to hide it temporarily.
+
+### Archive location
+
+Open **Settings → General** to see the active archive folder. The first launch uses the default location in **Application Support**. Close editing or export windows, click **Choose Folder…**, and select a folder on a local volume, such as an APFS-formatted external drive.
+
+After you click **Move Archive**, the app creates a dedicated subfolder with the database, photos, attachments, articles, and blog receipts. Once verification completes, new changes are saved in the selected location. The previous archive and its existing recovery backups stay in the original location. If the subfolder already exists, choose another folder. You can cancel copying before the new location becomes active.
+
+If the volume becomes unavailable, reconnect it and click **Try again**. If macOS needs a renewed grant, click **Grant access again…** and select the parent folder of the archive shown in General settings.
 
 ### Comparing attempts
 
@@ -128,7 +136,7 @@ The dialog shows the latest submission status for the edition in preview. To che
 
 ## 7. Backup and help
 
-Use **Backup** to select a private folder: the app exports a dated `.filamentbackup` file. To restore it, choose **Restore from backup…**, review the counts, and confirm the replacement. The app saves a copy of the previous archive before replacing it. The recovery copies named `before-restore-*.filamentbackup` are in the app data folder at **Library/Application Support/Filament Lab Review** inside your installation’s container.
+Use **Backup** to select a private folder: the app exports a dated `.filamentbackup` file. To restore it, choose **Restore from backup…**, review the counts, and confirm the replacement. The app saves a copy of the previous archive before replacing it. Recovery copies named `before-restore-*.filamentbackup` are created in the active archive folder shown in **Settings → General**.
 
 Backup v6 includes records, original photos, attachments, corrections, articles, comparison notes, and technical notebooks. Media is written incrementally to disk; the previous aggregate 320 MiB ceiling no longer limits archiving or export. An existing backup is never overwritten. Per-file and metadata limits remain. Sufficient disk space is required for the backup and private temporary verification copy. Restore verifies the manifest, hashes, sizes and relationships before confirmation, creates a v6 recovery copy, and uses a transaction. Large archives may take time to verify. Photos pending in the SwiftData restore transaction can use memory; originals are not accumulated in RAM.
 

@@ -60,7 +60,7 @@ struct OriginalArchive: Sendable {
         return BackupOriginal(digest: attachment.digest, bytes: bytes)
     }
 
-    func write(_ attachment: PrintAttachment, to output: FileHandle) throws {
+    func write(_ attachment: PrintAttachment, to output: FileHandle? = nil) throws {
         let url = try path(for: attachment.digest)
         guard try verifyAttributes(url, count: attachment.byteCount) else { throw ArchiveError.invalidAttachment }
         let (reader, size) = try StreamingBackup.opened(url)
@@ -73,11 +73,19 @@ struct OriginalArchive: Sendable {
     }
 
     func restoreStream(_ digest: String, size: Int, from backup: VerifiedStreamingBackup) throws -> Bool {
+        try install(digest, size: size) { try backup.copyOriginal(digest, to: $0) }
+    }
+
+    func copy(_ attachment: PrintAttachment, from source: OriginalArchive) throws {
+        _ = try install(attachment.digest, size: attachment.byteCount) { try source.write(attachment, to: $0) }
+    }
+
+    private func install(_ digest: String, size: Int, write: (FileHandle) throws -> Void) throws -> Bool {
         if try existing(digest, size: size) { return false }
         let temporary = staging.appendingPathComponent(UUID().uuidString)
         let output = try StreamingBackup.newFile(temporary)
         defer { try? output.close(); _ = unlink(temporary.path) }
-        try backup.copyOriginal(digest, to: output)
+        try write(output)
         try output.synchronize(); try output.close()
         try promote(temporary, digest: digest)
         return true

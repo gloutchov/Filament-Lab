@@ -3,8 +3,8 @@ import Darwin
 import Foundation
 import FilamentLabCore
 
-struct PhotoIndex: Codable, Sendable {
-    struct Item: Codable, Sendable {
+struct PhotoIndex: Codable, Equatable, Sendable {
+    struct Item: Codable, Equatable, Sendable {
         let id: UUID
         let byteCount: Int
         let digest: Data

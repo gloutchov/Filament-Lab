@@ -1,6 +1,6 @@
 # Filament Lab · Manuale utente
 
-Guida a Filament Lab 0.10.0 per archiviare, importare e raccontare le stampe.
+Guida a Filament Lab 0.11.0 per archiviare, importare e raccontare le stampe.
 
 [Installazione](#1-installazione) · [Archivio](#2-archivio) · [Confronto](#confronto-dei-tentativi) · [Memoria 3D e chat](#memoria-3d-e-chat) · [Importazione](#3-importazione) · [Articolo e PDF](#4-articolo-e-pdf) · [AI per bozza e correzione](#5-ai-per-bozza-e-correzione) · [Blog e GitHub Pages](#6-blog-e-github-pages) · [Backup e assistenza](#7-backup-e-assistenza)
 
@@ -21,6 +21,14 @@ Nella barra laterale scegli **Attivi**, **Archiviati** o **Tutti** sopra il camp
 L’elenco a sinistra ordina i modelli dalla stampa più recente alla più vecchia, usando la data dell’ultimo tentativo che corrisponde alla vista e ai filtri attivi. A parità di data, l’ordine è alfabetico. I modelli senza un tentativo datato corrispondente compaiono in fondo.
 
 Per cancellare un modello, apri **Azioni modello → Elimina modello…**. La conferma mostra il modello e il numero di tentativi coinvolti, compresi quelli archiviati. Vengono rimossi i tentativi e le loro foto, i collegamenti agli allegati e gli articoli. Gli originali dei file sorgenti e i backup precedenti restano disponibili. Per nascondere temporaneamente un modello, usa **Archivia modello**. Per rimuovere una singola stampa, usa **Azioni tentativo → Elimina tentativo…**. Dopo la conferma vengono rimossi il tentativo e le sue foto, i collegamenti agli allegati e l’articolo. Puoi usare **Archivia tentativo** per nasconderlo temporaneamente.
+
+### Posizione dell’archivio
+
+Apri **Impostazioni → Generali** per vedere la cartella dell’archivio attivo. Al primo avvio viene usata la posizione predefinita in **Application Support**. Chiudi le finestre di modifica o di esportazione, premi **Scegli cartella…** e seleziona una cartella su un volume locale, per esempio un disco esterno formattato APFS.
+
+Dopo **Trasferisci**, l’app crea una sottocartella dedicata con database, foto, allegati, articoli e ricevute del blog. Al termine della verifica, le nuove modifiche vengono salvate nella nuova posizione. L’archivio precedente e le copie di recupero già create restano nella posizione di partenza. Se la sottocartella esiste già, scegli un’altra cartella. Puoi annullare la copia prima che la nuova posizione venga attivata.
+
+Se il volume non è disponibile, ricollegalo e premi **Riprova**. Se macOS richiede di concedere nuovamente l’accesso, scegli **Autorizza di nuovo…** e seleziona la cartella che contiene l’archivio indicato in Generali.
 
 ### Confronto dei tentativi
 
@@ -128,7 +136,7 @@ La finestra mostra lo stato dell’ultimo invio relativo all’edizione in antep
 
 ## 7. Backup e assistenza
 
-Usa il menu **Backup** per selezionare una cartella privata: l’app esporta un file `.filamentbackup` con data e ora nel nome. Per ripristinarlo, scegli **Ripristina da backup…**, controlla i conteggi e conferma la sostituzione. L'app salva una copia dell'archivio precedente prima di sostituirlo. Le copie di recupero `before-restore-*.filamentbackup` si trovano nella cartella dati dell'app, dentro **Library/Application Support/Filament Lab Review** nel container della tua installazione.
+Usa il menu **Backup** per selezionare una cartella privata: l’app esporta un file `.filamentbackup` con data e ora nel nome. Per ripristinarlo, scegli **Ripristina da backup…**, controlla i conteggi e conferma la sostituzione. L'app salva una copia dell'archivio precedente prima di sostituirlo. Le copie di recupero `before-restore-*.filamentbackup` vengono create nella cartella dell’archivio attivo indicata in **Impostazioni → Generali**.
 
 Il backup v6 comprende dati, foto originali, allegati, correzioni, articoli, note di confronto e taccuini tecnici. I contenuti vengono scritti progressivamente su disco: il precedente tetto complessivo di 320 MiB non limita più archiviazione ed export. Un backup esistente non viene sovrascritto. Restano i limiti dei singoli file e dei metadati; occorre spazio sufficiente per il backup e per la copia privata temporanea durante la verifica. Il ripristino controlla manifesto, hash, dimensioni e relazioni prima della conferma; salva una copia di sicurezza v6 e conserva la transazione. La verifica di grandi archivi può richiedere tempo. Le foto in una transazione di ripristino SwiftData possono occupare memoria; non si accumulano tutti gli originali in RAM.
 

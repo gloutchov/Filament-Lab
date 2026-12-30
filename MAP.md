@@ -2,7 +2,7 @@
 
 ## Italiano
 
-Mappa di Filament Lab 0.10.0.
+Mappa di Filament Lab 0.11.0.
 
 ```text
 Filament-Lab/
@@ -10,18 +10,18 @@ Filament-Lab/
 |-- Sources/
 |   |-- FilamentLabCore/       # Modelli, tentativi, precompilamento, confronto, fonti e ricerca della wiki, proiezione PDF e configurazione
 |   |-- FilamentLabImport/     # Staging, lettori di formato con limiti e analisi mesh STL, OBJ e GLB
-|   |-- FilamentLabStorage/    # SwiftData, migrazione, eliminazione, originali, articoli, note di confronto, compatibilità wiki, download (OriginalDownload.swift), pubblicazione locale esclusiva (ExclusiveFileExport.swift) e backup incrementale v6 (StreamingBackup.swift)
+|   |-- FilamentLabStorage/    # SwiftData, migrazione, eliminazione, originali, articoli, note di confronto, compatibilità wiki, download (OriginalDownload.swift), pubblicazione locale esclusiva (ExclusiveFileExport.swift) backup incrementale v6 e trasferimento verificato (ArchiveRelocation.swift, ArchiveExportSource.swift)
 |   |-- FilamentLabDocument/   # Editor AppKit, layout testo/foto, correzione e PDF
 |   |-- FilamentLabPublishing/ # Proiezione pubblica, template BlogPages, tema locale theme.css, immagini, staging, export e PagesPublisher
 |   |-- FilamentLabAI/         # Richieste editoriali, prompt della bozza sul soggetto (SubjectDraftPrompt.swift), chat, tag, client AI e cataloghi
-|   `-- FilamentLab/           # App SwiftUI, ricerca nell’archivio (ArchiveSearchField.swift), pulsante download (OriginalDownloadButton.swift), confronto, anteprima locale delle mesh (GeometryPreviewSheet.swift e GeometryScene.swift), Memoria 3D con barra laterale (MemoryMap.swift) e camera SceneKit (MemoryMapScene.swift), chat, revisione tag, modali, contenuto PDF, impostazioni AI, localizzazione, Keychain e risorse
+|   `-- FilamentLab/           # App SwiftUI, posizione archivio (ArchiveLocations.swift, ArchiveLocationPreferences.swift), ricerca nell’archivio (ArchiveSearchField.swift), pulsante download (OriginalDownloadButton.swift), confronto, anteprima locale delle mesh (GeometryPreviewSheet.swift e GeometryScene.swift), Memoria 3D con barra laterale (MemoryMap.swift) e camera SceneKit (MemoryMapScene.swift), chat, revisione tag, modali, contenuto PDF, impostazioni AI, localizzazione, Keychain e risorse
 |-- Tests/FilamentLabTests/    # Test sintetici per dominio, confronto, wiki e citazioni, storage, backup, download originali, PDF, contratti AI, Blog e simulazioni Pages
 |-- docs/                     # Landing bilingue e asset sintetici
 |   |-- CNAME                 # Dominio della landing su GitHub Pages
 |   |-- index.html           # Presentazione, novità, funzionalità, AI Inside e Privacy First
 |   |-- site.js, styles.css   # Lingua, tema, scorrimento delle ancore e layout responsive
 |   `-- assets/               # Schermate IT/EN di archivio, mappa e anteprima 3D con dati sintetici, esempi del blog e favicon
-|-- config/                   # Template Info.plist ed entitlements App Sandbox
+|-- config/                   # Template Info.plist ed entitlements App Sandbox, inclusi bookmark con ambito di sicurezza
 |-- scripts/                  # Icona e build-review.sh per Review e release arm64
 |-- README.md                 # Avvio e sviluppo
 |-- ISTRUZIONI.md               # Manuale italiano
@@ -44,7 +44,7 @@ Filament-Lab/
 
 ## English
 
-Repository map for Filament Lab 0.10.0.
+Repository map for Filament Lab 0.11.0.
 
 ```text
 Filament-Lab/
@@ -52,18 +52,18 @@ Filament-Lab/
 |-- Sources/
 |   |-- FilamentLabCore/       # Models, attempts, prefilling, comparison, wiki sources and retrieval, PDF projection, and configuration
 |   |-- FilamentLabImport/     # Staging, bounded readers, and STL, OBJ, and GLB mesh analysis
-|   |-- FilamentLabStorage/    # SwiftData, migration, deletion, originals, articles, comparison notes, wiki compatibility, downloads (OriginalDownload.swift), exclusive local export (ExclusiveFileExport.swift), and incremental v6 backup (StreamingBackup.swift)
+|   |-- FilamentLabStorage/    # SwiftData, migration, deletion, originals, articles, comparison notes, wiki compatibility, downloads (OriginalDownload.swift), exclusive local export (ExclusiveFileExport.swift), incremental v6 backup and verified relocation (ArchiveRelocation.swift, ArchiveExportSource.swift)
 |   |-- FilamentLabDocument/   # AppKit editor, text/photo layout, proofreading, and PDF
 |   |-- FilamentLabPublishing/ # Public projection, BlogPages templates, local theme.css, images, staging, export, and PagesPublisher
 |   |-- FilamentLabAI/         # Editorial requests, subject-focused draft prompt (SubjectDraftPrompt.swift), chat, tags, AI clients, and catalogs
-|   `-- FilamentLab/           # SwiftUI app, archive search (ArchiveSearchField.swift), download button (OriginalDownloadButton.swift), comparison, local mesh preview (GeometryPreviewSheet.swift and GeometryScene.swift), memory map sidebar (MemoryMap.swift) and SceneKit camera (MemoryMapScene.swift), chat, tag review, sheets, PDF content, AI settings, localization, Keychain, resources
+|   `-- FilamentLab/           # SwiftUI app, archive location (ArchiveLocations.swift, ArchiveLocationPreferences.swift), archive search (ArchiveSearchField.swift), download button (OriginalDownloadButton.swift), comparison, local mesh preview (GeometryPreviewSheet.swift and GeometryScene.swift), memory map sidebar (MemoryMap.swift) and SceneKit camera (MemoryMapScene.swift), chat, tag review, sheets, PDF content, AI settings, localization, Keychain, resources
 |-- Tests/FilamentLabTests/    # Synthetic domain, comparison, wiki and citations, storage, backup, original downloads, PDF, AI contracts, Blog, and simulated Pages
 |-- docs/                     # Bilingual landing page and synthetic assets
 |   |-- CNAME                 # Landing domain on GitHub Pages
 |   |-- index.html           # Introduction, what’s new, features, AI Inside, and Privacy First
 |   |-- site.js, styles.css   # Language, theme, anchor scrolling, and responsive layout
 |   `-- assets/               # IT/EN screenshots of the archive, map and 3D preview with sample data, blog examples, and favicons
-|-- config/                   # Info.plist template and App Sandbox entitlements
+|-- config/                   # Info.plist template and App Sandbox entitlements, including scoped bookmarks
 |-- scripts/                  # Icon renderer and build-review.sh for arm64 Review and release
 |-- README.md                 # Getting started and development
 |-- ISTRUZIONI.md               # Italian user guide
