@@ -26,7 +26,8 @@ package enum BlogRenderer {
                                progress: @Sendable (Int, Int) async -> Void = { _, _ in }) async throws -> BlogEdition {
         guard !inputs.isEmpty else { throw BlogError.empty }
         let chosenTitle = try BlogTitle.normalized(title)
-        let heading = try BlogMarkup.copy(chosenTitle.isEmpty ? BlogTitle.defaultName(italian: italian) : chosenTitle)
+        let editionTitle = chosenTitle.isEmpty ? BlogTitle.defaultName(italian: italian) : chosenTitle
+        let heading = try BlogMarkup.copy(editionTitle)
         let pages = BlogPages(italian: italian, postCount: inputs.count(where: \.showOnHome), hasOmissions: !omissions.isEmpty,
                               heading: heading, authorURL: authorURL.flatMap { BlogAuthorLink.url($0.absoluteString) })
         let staging = try BlogStaging(parent: parent, reserve: limits.diskReserveBytes)
@@ -132,6 +133,7 @@ package enum BlogRenderer {
             try writer.append(page.end)
             resources.append(try writer.finish())
         }
-        return try BlogEdition(staging: staging, resources: resources, postCount: ordered.count)
+        return try BlogEdition(staging: staging, resources: resources, title: editionTitle,
+                               postTitles: ordered.map(\.post.article.title))
     }
 }

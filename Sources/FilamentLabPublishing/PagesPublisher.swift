@@ -98,6 +98,15 @@ package struct PagesPublisher: Sendable {
         guard previous.count == files.count, Set(previous) == Set(files) else { throw BlogError.unmanagedFiles }
     }
 
+    package func publishReviewed(_ edition: BlogEdition, history: [PagesReceipt],
+                                 progress: @Sendable (Int, Int) async -> Void = { _, _ in },
+                                 confirmCurrent: @Sendable () async throws -> Void,
+                                 record: @Sendable (PagesReceipt) async throws -> Void) async throws -> PagesReceipt {
+        let plan = try await prepare(edition, history: history)
+        return try await publish(edition, plan: plan, progress: progress,
+                                 confirmCurrent: confirmCurrent, record: record)
+    }
+
     package func publish(_ edition: BlogEdition, plan: PagesPlan,
                          progress: @Sendable (Int, Int) async -> Void = { _, _ in },
                          confirmCurrent: @Sendable () async throws -> Void = {},
@@ -105,6 +114,7 @@ package struct PagesPublisher: Sendable {
         guard edition.fingerprint == plan.fingerprint, api.destination == plan.destination else { throw BlogError.stale }
         try limits.validate(edition, domainFile: plan.domainFile)
         try await requireCurrent(plan)
+        try await confirmCurrent()
         var entries: [GitHubPagesAPI.Entry] = []
         var uploaded = plan.reusable
         for (index, file) in edition.files.enumerated() {

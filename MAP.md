@@ -2,7 +2,7 @@
 
 ## Italiano
 
-Mappa di Filament Lab 0.7.1.
+Mappa di Filament Lab 0.8.0.
 
 ```text
 Filament-Lab/
@@ -12,7 +12,7 @@ Filament-Lab/
 |   |-- FilamentLabImport/     # Staging, lettori di formato con limiti e analisi mesh STL, OBJ e GLB
 |   |-- FilamentLabStorage/    # SwiftData, migrazione, eliminazione, originali, articoli, note di confronto, compatibilità wiki e backup incrementale v6 (StreamingBackup.swift)
 |   |-- FilamentLabDocument/   # Editor AppKit, layout testo/foto, correzione e PDF
-|   |-- FilamentLabPublishing/ # Proiezione pubblica, BlogStaging, BlogExport, immagini e PagesPublisher
+|   |-- FilamentLabPublishing/ # Proiezione pubblica, BlogStaging, BlogExport, immagini e verifica/pubblicazione con PagesPublisher
 |   |-- FilamentLabAI/         # Richieste editoriali, chat, tag, client AI e cataloghi
 |   `-- FilamentLab/           # App SwiftUI, ricerca nell’archivio (ArchiveSearchField.swift), confronto, anteprima locale delle mesh (GeometryPreviewSheet.swift e GeometryScene.swift), Memoria 3D con barra laterale (MemoryMap.swift) e camera SceneKit (MemoryMapScene.swift), chat, revisione tag, modali, contenuto PDF, impostazioni AI, localizzazione, Keychain e risorse
 |-- Tests/FilamentLabTests/    # Test sintetici per dominio, confronto, wiki e citazioni, storage, backup, PDF, contratti AI, Blog e simulazioni Pages
@@ -40,11 +40,11 @@ Filament-Lab/
 `-- .local/                    # Nota M0 e verifiche locali, ignorate
 ```
 
-`Sources/FilamentLab/Resources/app.config.json` è la configurazione canonica. Il packaging copia solo binario, configurazione, icona, logo e stile del blog, licenza e attribuzioni. Dati di avvio, backup e cronologia Pages sono esterni al repository.
+`Sources/FilamentLab/Resources/app.config.json` è la configurazione canonica. Il packaging copia solo binario, configurazione, icona, logo e stile del blog, licenza e attribuzioni. Dati di avvio, backup e ricevute Pages sono esterni al repository.
 
 ## English
 
-Repository map for Filament Lab 0.7.1.
+Repository map for Filament Lab 0.8.0.
 
 ```text
 Filament-Lab/
@@ -54,7 +54,7 @@ Filament-Lab/
 |   |-- FilamentLabImport/     # Staging, bounded readers, and STL, OBJ, and GLB mesh analysis
 |   |-- FilamentLabStorage/    # SwiftData, migration, deletion, originals, articles, comparison notes, wiki compatibility, and incremental v6 backup (StreamingBackup.swift)
 |   |-- FilamentLabDocument/   # AppKit editor, text/photo layout, proofreading, and PDF
-|   |-- FilamentLabPublishing/ # Public projection, BlogStaging, BlogExport, images, and PagesPublisher
+|   |-- FilamentLabPublishing/ # Public projection, BlogStaging, BlogExport, images, and PagesPublisher preflight and publishing
 |   |-- FilamentLabAI/         # Editorial requests, chat, tags, AI clients, and catalogs
 |   `-- FilamentLab/           # SwiftUI app, archive search (ArchiveSearchField.swift), comparison, local mesh preview (GeometryPreviewSheet.swift and GeometryScene.swift), memory map sidebar (MemoryMap.swift) and SceneKit camera (MemoryMapScene.swift), chat, tag review, sheets, PDF content, AI settings, localization, Keychain, resources
 |-- Tests/FilamentLabTests/    # Synthetic domain, comparison, wiki and citations, storage, backup, PDF, AI contracts, Blog, and simulated Pages
@@ -82,4 +82,4 @@ Filament-Lab/
 `-- .local/                    # Git-ignored M0 notes and local checks
 ```
 
-`Sources/FilamentLab/Resources/app.config.json` is the canonical configuration. Packaging copies only the binary, configuration, icon, blog logo and stylesheet, license, and attribution. Runtime data, backups, and Pages history live outside the repository.
+`Sources/FilamentLab/Resources/app.config.json` is the canonical configuration. Packaging copies only the binary, configuration, icon, blog logo and stylesheet, license, and attribution. Runtime data, backups, and Pages receipts live outside the repository.

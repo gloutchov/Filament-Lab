@@ -5,11 +5,11 @@ import FilamentLabCore
 enum BlogKey {
     case blog, noArticles, selectArticle, moreReadings, year, allYears, undated, selectAll, includeOmissions, omissionsHint
     case blogName, invalidBlogName, authorHomepage, authorHomepageURL, authorHomepageHint, invalidAuthorHomepage, saveBlogSettings
-    case openPagesSettings
+    case openPagesSettings, configurePages
     case preview, previewHint, buildingPreview, export, exported, pages
     case destination, owner, repository, branch, folder, accessToken, saveToken, forgetToken
-    case history, noHistory, checkStatus, retryBuild, checkingPages, checkDestination, reviewBeforePages
-    case confirmPublish, publish, publishMessage, exporting, exportDestination, exportName, uploading
+    case checkStatus, retryBuild, confirmRetryBuild, checkingPages, checkingBuild, reviewBeforePages
+    case publishToPages, editionPosts, publish, publishMessage, exporting, exportDestination, exportName, uploading
 }
 
 extension InterfaceText {
@@ -36,6 +36,7 @@ extension InterfaceText {
         case .invalidAuthorHomepage: ("Inserisci un indirizzo HTTPS valido.", "Enter a valid HTTPS address.")
         case .saveBlogSettings: ("Salva", "Save")
         case .openPagesSettings: ("Apri Impostazioni GitHub Pages", "Open GitHub Pages Settings")
+        case .configurePages: ("Configura GitHub Pages nelle Impostazioni.", "Configure GitHub Pages in Settings.")
         case .preview: ("Anteprima", "Preview")
         case .previewHint: ("Scegli gli articoli e genera l’anteprima del sito.", "Choose articles and generate the site preview.")
         case .buildingPreview: ("Preparazione dell’anteprima…", "Preparing preview…")
@@ -54,17 +55,17 @@ extension InterfaceText {
         case .accessToken: ("Token di accesso", "Access token")
         case .saveToken: ("Salva nel portachiavi", "Save to Keychain")
         case .forgetToken: ("Rimuovi token…", "Remove token…")
-        case .history: ("Cronologia delle pubblicazioni", "Publication history")
-        case .noHistory: ("Nessuna pubblicazione registrata", "No recorded publications")
         case .checkStatus: ("Aggiorna stato", "Check status")
         case .retryBuild: ("Richiedi nuova build…", "Request another build…")
-        case .checkingPages: ("Verifica in corso", "Checking")
-        case .checkDestination: ("Verifica destinazione…", "Check destination…")
+        case .confirmRetryBuild: ("Richiedere una nuova build per questo invio?", "Request another build for this submission?")
+        case .checkingPages: ("Verifica dell’edizione e di GitHub Pages…", "Checking the edition and GitHub Pages…")
+        case .checkingBuild: ("Verifica dello stato della build…", "Checking build status…")
         case .reviewBeforePages: ("Genera prima l’anteprima dell’edizione.", "Generate the edition preview first.")
-        case .confirmPublish: ("Pubblicare questa edizione?", "Publish this edition?")
+        case .publishToPages: ("Pubblica su GitHub Pages", "Publish to GitHub Pages")
+        case .editionPosts: ("Post dell’edizione", "Posts in this edition")
         case .publish: ("Pubblica", "Publish")
-        case .publishMessage: ("Controlla destinazione e contenuti. Le versioni inviate possono restare nella cronologia del repository.",
-                               "Check the destination and content. Published versions can remain in repository history.")
+        case .publishMessage: ("Questa edizione sarà pubblica e sostituirà quella precedente. Le edizioni precedenti possono restare nella cronologia Git.",
+                               "This edition will be public and will replace the previous one. Earlier editions can remain in Git history.")
         }
         return language.usesItalian ? copy.0 : copy.1
     }
@@ -132,11 +133,11 @@ extension InterfaceText {
             ("Il token deve includere il repository con Contents in lettura e scrittura.",
              "The token must include the repository with Contents read and write access.")
         case .updateBranch:
-            ("Controlla Contents in scrittura e le regole del branch. Consulta la cronologia prima di riprovare.",
-             "Check Contents write access and branch rules. Check the publication history before retrying.")
+            ("Controlla Contents in scrittura e le regole del branch. Aggiorna lo stato dell’invio prima di riprovare.",
+             "Check Contents write access and branch rules. Refresh the submission status before retrying.")
         case .readBuilds:
-            ("Controlla Pages in lettura e la cronologia. Il commit potrebbe essere già stato inviato.",
-             "Check Pages read access and the publication history. The commit may already have been submitted.")
+            ("Controlla Pages in lettura. Il commit potrebbe essere già stato inviato. Usa Aggiorna stato.",
+             "Check Pages read access. The commit may already have been submitted. Use Check status.")
         case .retryBuild:
             ("Il token deve avere Pages in scrittura.",
              "The token needs Pages write access.")
@@ -145,17 +146,14 @@ extension InterfaceText {
                 "GitHub, HTTP \(status), operation “\(stage.1)”. \(guidance.1)")
     }
 
-    func pagesSummary(_ plan: PagesPlan) -> String {
+    func pagesSummary(_ edition: BlogEdition) -> String {
         let locale = language.locale
-        let articles = plan.articleCount.formatted(.number.locale(locale))
-        let files = plan.resourceCount.formatted(.number.locale(locale))
-        let total = plan.byteCount.formatted(.byteCount(style: .file).locale(locale))
-        let upload = plan.uploadBytes.formatted(.byteCount(style: .file).locale(locale))
-        let counts = language.usesItalian
-            ? "Articoli \(articles) · File \(files) · Dimensione \(total) · Contenuto da inviare \(upload)"
-            : "Articles \(articles) · Files \(files) · Size \(total) · Content to upload \(upload)"
-        guard plan.preservesCustomDomain else { return counts }
-        return counts + "\n" + local("Il dominio personalizzato sarà mantenuto.", "The custom domain will be kept.")
+        let posts = edition.postCount.formatted(.number.locale(locale))
+        let files = edition.files.count.formatted(.number.locale(locale))
+        let megabytes = (Double(edition.byteCount) / 1_000_000)
+            .formatted(.number.precision(.fractionLength(2)).locale(locale))
+        return local("Post \(posts) · File del sito \(files) · Dimensione \(megabytes) MB",
+                     "Posts \(posts) · Site files \(files) · Size \(megabytes) MB")
     }
 
     func blogError(_ error: Error) -> String {
@@ -188,10 +186,10 @@ extension InterfaceText {
                                    "Check the owner, repository, branch, and Pages folder.")
         case .destinationChanged: ("La sorgente Pages o il branch è cambiato. Controlla la destinazione e riprova.",
                                    "The Pages source or branch changed. Check the destination and try again.")
-        case .unmanagedFiles: ("La sorgente contiene modifiche fuori dalla cronologia di Filament Lab. Verifica e conserva quei file prima di scegliere una sorgente dedicata.",
-                               "The source contains changes outside Filament Lab history. Check and preserve those files before choosing a dedicated source.")
-        case .customDomainFile: ("Il file CNAME deve corrispondere al dominio personalizzato in GitHub → Settings → Pages. Controlla la sorgente di pubblicazione e ripeti la verifica.",
-                                 "The CNAME file must match the custom domain in GitHub → Settings → Pages. Check the publishing source and verify again.")
+        case .unmanagedFiles: ("La sorgente contiene file esterni all’edizione gestita da Filament Lab. Verifica e conserva quei file prima di scegliere una sorgente dedicata.",
+                               "The source contains files outside the edition managed by Filament Lab. Check and preserve those files before choosing a dedicated source.")
+        case .customDomainFile: ("Il file CNAME deve corrispondere al dominio personalizzato in GitHub → Settings → Pages. Controlla la sorgente di pubblicazione e riprova.",
+                                 "The CNAME file must match the custom domain in GitHub → Settings → Pages. Check the publishing source and try again.")
         case .authorization: ("Controlla il token salvato in Impostazioni → GitHub Pages.",
                               "Check the token saved under Settings → GitHub Pages.")
         case let .pagesAccess(operation, status): pagesAccessError(operation, status: status)

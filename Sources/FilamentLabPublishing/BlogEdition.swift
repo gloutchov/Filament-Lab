@@ -88,9 +88,11 @@ package struct BlogEdition: Sendable {
     package let files: [Resource]
     package let fingerprint: String
     package let byteCount: Int
-    package let postCount: Int
+    package let title: String
+    package let postTitles: [String]
+    package var postCount: Int { postTitles.count }
 
-    init(staging: BlogStaging, resources: [Resource], postCount: Int) throws {
+    init(staging: BlogStaging, resources: [Resource], title: String, postTitles: [String]) throws {
         guard resources.allSatisfy({ Self.validPath($0.path) && $0.path != "edition.json" }),
               Set(resources.map(\.path)).count == resources.count,
               resources.contains(where: { $0.path == "index.html" }) else { throw BlogError.workspace }
@@ -112,7 +114,8 @@ package struct BlogEdition: Sendable {
         self.files = files
         self.fingerprint = manifest.sha256
         self.byteCount = files.reduce(0) { $0 + $1.bytes }
-        self.postCount = postCount
+        self.title = title
+        self.postTitles = postTitles
     }
 
     package static func recover(in directory: URL) throws { try BlogStaging.recover(in: directory) }

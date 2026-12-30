@@ -64,7 +64,9 @@ struct PagesPublisherTests {
         #expect(plan.website.absoluteString == "https://sandbox.example.org/sample-project/")
         #expect(await fixture.writes.isEmpty)
         let log = Receipts()
-        let receipt = try await publisher.publish(edition, plan: plan) { await log.insert($0) }
+        let receipt = try await publisher.publishReviewed(edition, history: [], confirmCurrent: {}) {
+            await log.insert($0)
+        }
         #expect(await log.states == [.staged, .submitted])
         #expect(receipt.status == .submitted)
         #expect(await fixture.uploads.count == edition.files.count)
@@ -79,6 +81,18 @@ struct PagesPublisherTests {
         #expect(try await publisher.retryBuild(failed).status == .submitted)
         await fixture.setBuild(commit: receipt.commit, status: "built")
         #expect(try await publisher.refresh(receipt).status == .published)
+    }
+
+    @Test func stopsAChangedReviewedEditionBeforeWritingToGitHub() async throws {
+        let fixture = GitHubFixture()
+        let publisher = try makePublisher(fixture)
+        let edition = try makeEdition()
+        await #expect(throws: BlogError.stale) {
+            try await publisher.publishReviewed(edition, history: [], confirmCurrent: { throw BlogError.stale }) { _ in
+                Issue.record("A changed edition cannot create a receipt")
+            }
+        }
+        #expect(await fixture.writes.isEmpty)
     }
 
     @Test func rejectsUnknownTreesAndEditionChangesWithoutUploads() async throws {
@@ -364,7 +378,7 @@ struct PagesPublisherTests {
             try writer.append(data)
             return try writer.finish()
         }
-        return try BlogEdition(staging: staging, resources: resources, postCount: 1)
+        return try BlogEdition(staging: staging, resources: resources, title: "Synthetic blog", postTitles: ["Synthetic post"])
     }
 }
 

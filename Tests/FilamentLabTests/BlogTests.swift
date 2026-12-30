@@ -167,6 +167,8 @@ struct BlogTests {
                                                                   .init(title: "<Older unavailable>", datePrinted: nil)],
                                               authorURL: publicURL, title: " Print & <journal> ", italian: false, limits: limits)
         #expect(edition.fingerprint != defaults.fingerprint)
+        #expect(edition.title == "Print & <journal>")
+        #expect(edition.postTitles == ["Newest post", "Earlier post"])
         let home = try edition.contents(of: "index.html").asText
         #expect(home.contains("<title>Print &amp; &lt;journal&gt;</title>"))
         #expect(home.contains("<div class=\"journal-title\"><img src=\"blog-logo.png\""))

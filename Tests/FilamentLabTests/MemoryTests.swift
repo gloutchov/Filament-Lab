@@ -166,6 +166,7 @@ struct MemoryTests {
         let head = BlogInput(post: latest, catalog: .init(attempt: latest.attempt, locale: .current),
                              selection: .init(), previousAttempts: [first.id]) { _ in throw BlogError.photo }
         let edition = try await BlogRenderer.render([prior, head], italian: true, limits: Configuration.defaults.blogLimits)
+        #expect(edition.postTitles == ["Tentativo più recente", "Tentativo vecchio"])
         let homepage = try String(decoding: edition.contents(of: "index.html"), as: UTF8.self)
         let newest = try String(decoding: edition.contents(of: "post-1.html"), as: UTF8.self)
         let previous = try String(decoding: edition.contents(of: "post-2.html"), as: UTF8.self)
