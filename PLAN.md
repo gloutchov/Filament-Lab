@@ -1,6 +1,6 @@
 # Filament Lab · Piano di sviluppo
 
-[Prossime milestone M12–M14](#m12--download-degli-originali-dallarchivio) · [Posizione dell’archivio](#m14--posizione-dellarchivio-in-generali) · [Milestone roadmap in English](#milestone-roadmap-in-english)
+[Prossime milestone M13–M14](#m13--tema-leggero-del-blog-e-navigazione-della-landing) · [Posizione dell’archivio](#m14--posizione-dellarchivio-in-generali) · [Milestone roadmap in English](#milestone-roadmap-in-english)
 
 ## C0 · Fattibilità e progettazione
 
@@ -289,9 +289,9 @@ M1.1 consegna l’archivio manuale e M1.2 aggiunge estrazione e conferma dei met
 - **Documenti** — `PLAN.md`, README, manuali IT/EN, `MAP.md` e `SECURITY_MODEL.md`. Il payload iniziale esclude note di modello e tentativo. La lunghezza impostata è un obiettivo indicativo e la revisione mostra il conteggio effettivo.
 - **Collaudo** — 98 test Swift in 14 suite, compresi i payload IT/EN per Ollama e i quattro provider remoti simulati. Su macOS 27.3.1 Apple Silicon sono state provate bozze sintetiche IT/EN con Gemma 3 4B su Ollama locale con cloud disattivato. La Review ha generato 50 parole su un obiettivo di 175 per una cerniera a libro, lasciando fuori temperatura, materiale e difetti forniti nel contesto. In una prova sull’Enterprise il modello ha confuso registro e classe della nave. Il confronto con Qwen 3.5 9B è andato in timeout. ZIP e DMG Review arm64 con firma ad hoc e SHA-256 verificati. Il binario estratto ha avviato un archivio sandbox isolato con la rete disabilitata. macOS 14 nativo e Intel restano da verificare.
 
-### M12 · Download degli originali dall’archivio
+### C12 · Download degli originali dall’archivio
 
-- **Stato e rilascio** — In revisione. Branch `milestone/12-download-originals`, checkpoint previsto `milestone/C12`, versione `0.9.0` (+0.1.0). Release soggetta ad approvazione.
+- **Chiusura** — Il progettista ha approvato il commit `58ce4934da2059626eef151d79c53a16a211f389` del ramo `milestone/12-download-originals` e autorizzato chiusura e pubblicazione. Versione `0.9.0` (+0.1.0), checkpoint `milestone/C12` e tag versione `v0.9.0`. [Release `v0.9.0`](https://github.com/gloutchov/Filament-Lab/releases/tag/v0.9.0)
 - **Obiettivo e attività** — Aggiungere **Scarica originale…** agli allegati di un tentativo salvato, anche archiviato, accanto ad **Anteprima 3D** quando disponibile. Le foto hanno un pulsante di download sotto la miniatura. Il pannello macOS autorizza la cartella in cui salvare offline una copia byte per byte. L’app usa il nome e l’estensione salvati quando disponibili, con un nome neutro e un’estensione coerente con il formato per le foto storiche. Le collisioni producono nomi numerati. Per gli allegati grandi si riusa la copia a blocchi introdotta con C8.
 - **Accettazione e test** — Verificare SHA-256 e byte della copia per allegati 3D, G-code, file inerti e foto, anche dopo ripristino da backup e quando più tentativi condividono lo stesso file. Provare allegati grandi, nomi uguali, annullamento, dati mancanti o corrotti e destinazioni inaccessibili. Verificare che gli originali nell’archivio restino integri, che il salvataggio avvenga solo nella destinazione scelta e che errori o annullamenti non lascino copie parziali o sovrascritture silenziose. I metadati incorporati nelle foto originali fanno parte della copia.
 - **Documenti** — `PLAN.md`, README, manuali IT/EN, `SECURITY_MODEL.md` e `MAP.md` se cambia la struttura dei moduli.
@@ -354,9 +354,9 @@ Per ogni milestone applicativa si lavora sul ramo dedicato con commit locali, do
 - **Documentation** — `PLAN.md`, README, both user guides, `MAP.md`, and `SECURITY_MODEL.md`. The initial payload excludes model and attempt notes. The configured length is a target, and review shows the actual count.
 - **Verification** — 98 Swift tests in 14 suites, including English and Italian payloads for Ollama and the four simulated remote providers. Synthetic drafts were checked in both languages on Apple Silicon with macOS 27.3.1 and Gemma 3 4B in local Ollama with cloud access disabled. Review generated 50 words against a target of 175 for a butt hinge and left out the temperature, materials, and defects included in the context. In an Enterprise draft, the model confused the starship’s registry with its class. The Qwen 3.5 9B comparison timed out. Verified arm64 Review ZIP and DMG with ad hoc signatures and SHA-256. The extracted binary opened an isolated sandbox archive with network access disabled. Native macOS 14 and Intel remain to be tested.
 
-### M12 · Download original files from the archive
+### C12 · Download original files from the archive
 
-- **Status and release** — In review. Branch `milestone/12-download-originals`, planned checkpoint `milestone/C12`, version `0.9.0` (+0.1.0). Release subject to approval.
+- **Closeout** — The designer approved commit `58ce4934da2059626eef151d79c53a16a211f389` on `milestone/12-download-originals` and authorized closeout and publication. Version `0.9.0` (+0.1.0), checkpoint `milestone/C12` and version tag `v0.9.0`. [Release `v0.9.0`](https://github.com/gloutchov/Filament-Lab/releases/tag/v0.9.0)
 - **Goal and work** — Add **Download original…** to attachments on a saved attempt, including archived attempts, next to **3D preview** when available. Photos have a download button below the thumbnail. Use the macOS folder picker to authorize a byte-for-byte copy offline. Preserve the stored name and extension when available, with a neutral name and format-appropriate extension for older photos. Name collisions produce numbered names. Reuse the chunked copying introduced in C8 for large attachments.
 - **Acceptance and tests** — Verify the copy’s SHA-256 and bytes for 3D attachments, G-code, inert files, and photos, including after backup restore and when several attempts share one file. Test large attachments, identical filenames, cancellation, missing or corrupt data, and inaccessible destinations. Verify that archive originals remain intact, that the app writes only to the chosen destination, and that failures or cancellations leave no partial copies or silent overwrites. Embedded metadata in original photos is part of the copy.
 - **Documentation** — `PLAN.md`, README, both user guides, `SECURITY_MODEL.md`, and `MAP.md` if the module structure changes.
