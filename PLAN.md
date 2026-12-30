@@ -1,6 +1,6 @@
 # Filament Lab · Piano di sviluppo
 
-[Ultima milestone C14](#c14--posizione-dellarchivio-in-generali) · [Milestone roadmap in English](#milestone-roadmap-in-english)
+[Milestone M15 in revisione](#m15--grafica-e-navigazione-della-landing) · [Milestone roadmap in English](#milestone-roadmap-in-english)
 
 ## C0 · Fattibilità e progettazione
 
@@ -317,6 +317,14 @@ M1.1 consegna l’archivio manuale e M1.2 aggiunge estrazione e conferma dei met
 - **Documenti** — `PLAN.md`, README, manuali IT/EN, `SECURITY_MODEL.md` e `MAP.md`.
 - **Collaudo candidato** — 108 test Swift in 16 suite. Su Apple Silicon con macOS 27.3.1 la Review sandbox ha trasferito un archivio sintetico su un’immagine APFS montata come volume distinto, con verifica di foto, allegato da 18 MiB, articolo e scrittura successiva. Sono riusciti download, backup e ripristino dalla nuova posizione, il blocco con spazio insufficiente, la riapertura col bookmark dopo il riavvio e la riconnessione del volume con **Riprova**. Con un bookmark di prova invalidato, **Autorizza di nuovo…** ha riaperto la stessa copia. Verificate Generali in italiano con tema chiaro e in inglese con tema scuro, firma ad hoc e SHA-256 di ZIP e DMG arm64. Il cambio di volume è stato provato su un’immagine disco. Un’unità fisica, macOS 14 nativo e Intel restano da collaudare.
 
+### M15 · Grafica e navigazione della landing
+
+- **Stato e rilascio** — In revisione. Branch `milestone/15-landing-design`, checkpoint previsto `milestone/C15`. Intervento sulla landing, versione applicativa `0.11.0`, nessuna nuova build richiesta.
+- **Obiettivo e attività** — Distinguere le sezioni con fondi a tutta larghezza, una griglia da disegno tecnico e accenti ramati. Dare più spazio al testo ridimensionando le schermate dimostrative e rimuovendo i fondi, i bordi e le ombre dei riquadri esterni. Usare le immagini e i caratteri di sistema già disponibili.
+- **Accettazione e test** — Verificare su desktop e mobile lo scorrimento rapido in partenza e la decelerazione fino alla sezione, anche dal logo. Collaudare movimento ridotto, tastiera, arrivo da URL con ancora, Avanti/Indietro, navigazione interrotta e ancore senza JavaScript. Controllare in IT/EN e nei due temi contrasto, immagini e assenza di overflow orizzontale.
+- **Documenti** — `PLAN.md`, README, `MAP.md` e `SECURITY_MODEL.md`.
+- **Collaudo candidato** — 12 combinazioni IT/EN, chiaro/scuro e 320/768/1440 px per ciascun motore, Chromium e WebKit. Verificati tap, tastiera, cronologia, interruzione, link diretti e ancore senza JavaScript. Nel tragitto da Home a Privacy, l’85–89% della distanza è stato percorso nella prima metà dell’animazione campionata. A 1440 px la schermata iniziale passa da 653 a 480 px, le tre schermate orizzontali da 715–725 a 400 px e quella verticale da 432 a 240 px. I file delle immagini sono identici.
+
 ### Revisione, pubblicazione e decisioni aperte
 
 Per ogni milestone applicativa si lavora sul ramo dedicato con commit locali, documenti allineati e build di revisione quando applicabile. Al termine, presentare hash locale, diff rispetto a `main`, test, risultati e limiti. Attendere controllo personale e approvazione esplicita del commit indicato prima di merge, tag, push o eliminazione. Una modifica del commit riapre il controllo. Formalizzare lo stato `C<n>`, creare il checkpoint annotato sul commit finale di `main` e verificare `main` e checkpoint sul remoto prima della milestone seguente. Per le release autorizzate verificare anche versione, artifact, checksum e CI prevista.
@@ -384,6 +392,14 @@ Per ogni milestone applicativa si lavora sul ramo dedicato con commit locali, do
 - **Acceptance and tests** — With synthetic archives, verify first launch, transfer of an archive with photos, attachments, and articles, reopening after restart, and subsequent saves at the chosen location. Test switching volumes, cancellation, insufficient space, an occupied folder, revoked access, and a disconnected volume. Verify that an interrupted transfer leaves the source location usable. Test backup, restore, and original downloads at the new location using a sandboxed Review build in English and Italian, in light and dark mode.
 - **Documentation** — `PLAN.md`, README, both user guides, `SECURITY_MODEL.md`, and `MAP.md`.
 - **Candidate verification** — 108 Swift tests in 16 suites. On Apple Silicon with macOS 27.3.1, the sandboxed Review moved a synthetic archive to an APFS image mounted as a separate volume. Verified photo and 18 MiB attachment integrity, article recovery, and a subsequent save. Downloads, backup, and restore worked at the new location. Verified refusal on insufficient space, reopening from the bookmark after restart, and volume reconnection with **Try again**. After invalidating the synthetic bookmark, **Grant access again…** reopened the same copy. Checked General settings in Italian/light and English/dark, ad hoc signatures, and SHA-256 for the arm64 ZIP and DMG. The volume change used a disk image. A physical drive, native macOS 14, and Intel remain untested.
+
+### M15 · Landing page design and navigation
+
+- **Status and release** — In review. Branch `milestone/15-landing-design`, planned checkpoint `milestone/C15`. Landing page changes for app version `0.11.0`, with no new app build required.
+- **Goal and work** — Distinguish sections with full-width colors, a drafting grid, and copper accents. Give copy more room by sizing down the demo screenshots and removing their outer backgrounds, borders, and shadows. Reuse the current images and system fonts.
+- **Acceptance and tests** — On desktop and mobile, verify that navigation starts quickly and decelerates at the target, including the logo link. Check reduced motion, keyboard navigation, anchor URLs, browser history, interrupted scrolling, and anchors without JavaScript. Check contrast, images, and horizontal overflow in both languages and themes.
+- **Documentation** — `PLAN.md`, README, `MAP.md`, and `SECURITY_MODEL.md`.
+- **Candidate verification** — Tested 12 combinations of IT/EN, light/dark, and 320/768/1440 px in each engine, Chromium and WebKit. Verified touch, keyboard, history, interrupted navigation, deep links, and script-free anchors. The Home-to-Privacy jump covered 85–89% of the distance in the first half of the sampled animation. At 1440 px, the opening screenshot went from 653 to 480 px wide, the three landscape screenshots from 715–725 to 400 px, and the portrait screenshot from 432 to 240 px. Image files are byte-identical.
 
 [dream]: https://github.com/gloutchov/Dream-Atlas/tree/v0.23.0
 [dream-package]: https://github.com/gloutchov/Dream-Atlas/blob/v0.23.0/Package.swift

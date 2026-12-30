@@ -11,6 +11,7 @@
   <link rel="icon" href="assets/favicon.png" type="image/png" sizes="64x64">
   <link rel="stylesheet" href="styles.css">
   <script src="site.js" defer></script>
+  <script src="section-navigation.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#content" data-copy="skip">Skip to content</a>
@@ -33,7 +34,7 @@
   </header>
   <div class="page-scroll">
     <main id="content" tabindex="-1">
-      <section id="home" class="hero" aria-labelledby="title">
+      <section id="home" class="hero" aria-labelledby="title" tabindex="-1">
         <div class="hero-copy">
           <p class="platform">macOS · Apple Silicon</p>
           <h1 id="title" data-copy="title">A journal for your 3D prints.</h1>
@@ -49,7 +50,7 @@
         </figure>
       </section>
 
-      <section id="news" class="news" aria-labelledby="news-title">
+      <section id="news" class="news" aria-labelledby="news-title" tabindex="-1">
         <h2 id="news-title" data-copy="news">What’s new</h2>
         <article class="news-entry">
           <div>
@@ -75,7 +76,7 @@
         </article>
       </section>
 
-      <section id="features" class="features" aria-label="Features" data-a11y="features">
+      <section id="features" class="features" aria-label="Features" data-a11y="features" tabindex="-1">
         <div class="feature-pair">
           <article>
             <h2 data-copy="archive">Archive each attempt</h2>
@@ -112,7 +113,7 @@
         </article>
       </section>
 
-      <section id="ai" class="ai" aria-labelledby="ai-title">
+      <section id="ai" class="ai" aria-labelledby="ai-title" tabindex="-1">
         <div>
           <h2 id="ai-title">AI Inside</h2>
           <p data-copy="aiBody">Generate a text draft about your print or polish the grammar and style of a passage or the entire article. Review the suggested changes before applying them.</p>
@@ -129,7 +130,7 @@
         </dl>
       </section>
 
-      <section id="privacy" class="privacy" aria-labelledby="privacy-title">
+      <section id="privacy" class="privacy" aria-labelledby="privacy-title" tabindex="-1">
         <h2 id="privacy-title">Privacy First</h2>
         <div>
           <p data-copy="privacyLocal">Your archive, original files and articles stay on your Mac.</p>

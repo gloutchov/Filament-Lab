@@ -20,7 +20,7 @@ Usa **Scarica originale…** nei dettagli di un allegato, accanto ad **Anteprima
 
 Prima di pubblicare con **Blog → GitHub Pages**, controlla i titoli dei post, il numero di file e il peso in MB dell’edizione.
 
-Il tema del blog si ispira al disegno tecnico, con un post in evidenza, una griglia di copertine e schede tecniche negli articoli. Si adatta al tema chiaro o scuro del visitatore. I link nell’header della landing scorrono fino alla sezione scelta e rispettano la preferenza di movimento ridotto.
+Il tema del blog si ispira al disegno tecnico, con un post in evidenza, una griglia di copertine e schede tecniche negli articoli. Si adatta al tema chiaro o scuro del visitatore. La landing usa una griglia da disegno tecnico e fondi distinti per sezione. Dai link nell’header, lo scorrimento parte rapido e rallenta prima di fermarsi sulla sezione scelta. Con il movimento ridotto, la sezione si raggiunge subito.
 
 **Bozza AI…** racconta il soggetto della stampa con un tono familiare. Puoi indicare, per esempio, la serie e la versione dell’astronave che hai riprodotto.
 
@@ -58,7 +58,7 @@ Use **Download original…** in an attachment’s details, next to **3D preview*
 
 Before publishing with **Blog → GitHub Pages**, review the edition’s post titles, file count, and size in MB.
 
-The blog theme draws on technical drafting, with a featured post, a grid of covers, and technical sheets in articles. It adapts to the visitor’s light or dark appearance. The landing page header scrolls to the chosen section and respects reduced-motion preferences.
+The blog theme draws on technical drafting, with a featured post, a grid of covers, and technical sheets in articles. It adapts to the visitor’s light or dark appearance. The landing page uses a drafting grid and a distinct background for each section. Its header links scroll quickly and ease into the selected section. With reduced motion enabled, navigation goes straight to the section.
 
 **AI draft…** writes about the depicted subject in a friendly tone. For example, you can name the show and identify the version of the starship you modeled.
 

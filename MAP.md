@@ -19,7 +19,8 @@ Filament-Lab/
 |-- docs/                     # Landing bilingue e asset sintetici
 |   |-- CNAME                 # Dominio della landing su GitHub Pages
 |   |-- index.html           # Presentazione, novità, funzionalità, AI Inside e Privacy First
-|   |-- site.js, styles.css   # Lingua, tema, scorrimento delle ancore e layout responsive
+|   |-- site.js, styles.css   # Lingua, tema e layout responsive con fondi di sezione
+|   |-- section-navigation.js # Scorrimento delle ancore, cronologia e movimento ridotto
 |   `-- assets/               # Schermate IT/EN di archivio, mappa e anteprima 3D con dati sintetici, esempi del blog e favicon
 |-- config/                   # Template Info.plist ed entitlements App Sandbox, inclusi bookmark con ambito di sicurezza
 |-- scripts/                  # Icona e build-review.sh per Review e release arm64
@@ -61,7 +62,8 @@ Filament-Lab/
 |-- docs/                     # Bilingual landing page and synthetic assets
 |   |-- CNAME                 # Landing domain on GitHub Pages
 |   |-- index.html           # Introduction, what’s new, features, AI Inside, and Privacy First
-|   |-- site.js, styles.css   # Language, theme, anchor scrolling, and responsive layout
+|   |-- site.js, styles.css   # Language, theme, and responsive section styling
+|   |-- section-navigation.js # Anchor scrolling, browser history, and reduced motion
 |   `-- assets/               # IT/EN screenshots of the archive, map and 3D preview with sample data, blog examples, and favicons
 |-- config/                   # Info.plist template and App Sandbox entitlements, including scoped bookmarks
 |-- scripts/                  # Icon renderer and build-review.sh for arm64 Review and release
