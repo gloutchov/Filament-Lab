@@ -14,7 +14,7 @@ enum EditorialKey {
     case sendCorrectionCloud, sendDraftCloud, invalidRequestEdit
     case aiFailed, aiTimeout, aiCredential, aiModelUnavailable, aiInvalidResponse, aiInputTooLarge
     case aiWorking, proofreadingWorking, keychainFailure, generalSettings, localAI, cloudAI, enableLocalAI, enableCloudAI
-    case postLength, configureAI, openSettings, changedAISettings, draftContext, draftWords, draftTooShort
+    case postLength, configureAI, openSettings, changedAISettings, draftContext, draftWords
     case proofread, proofreadSelection, proofreadAll, reviewCorrection, sendCorrection, applyCorrection
     case noEditableText, noCorrections, correctionPrivateText
 
@@ -82,7 +82,7 @@ enum EditorialKey {
         case .requestInput: ("Testo da inviare", "Text to send")
         case .permitIncludedSources: ("Acconsento a inviare titoli ed estratti delle fonti", "I consent to send the source titles and excerpts")
         case .sendCorrectionCloud: ("Il testo da correggere sarà inviato al provider cloud indicato.", "The text to proofread will be sent to the cloud provider shown.")
-        case .sendDraftCloud: ("Titolo, descrizione, osservazioni, contesto e testo della bozza saranno inviati al provider cloud indicato.", "The title, description, observations, context, and draft text will be sent to the cloud provider shown.")
+        case .sendDraftCloud: ("Titoli, soggetto, contesto e testo della bozza saranno inviati al provider cloud indicato.", "The titles, subject, context, and draft text will be sent to the cloud provider shown.")
         case .invalidRequestEdit: ("Compila entrambi i campi. Per la correzione, mantieni il formato JSON e gli ID dei passaggi.", "Fill in both fields. For proofreading, keep the JSON format and fragment IDs.")
         case .aiDestination: ("Destinazione", "Destination")
         case .sendDraftRequest: ("Invia e genera", "Send and generate")
@@ -103,13 +103,12 @@ enum EditorialKey {
         case .cloudAI: ("AI remota", "Remote AI")
         case .enableLocalAI: ("Attiva AI locale", "Enable local AI")
         case .enableCloudAI: ("Attiva AI remota", "Enable remote AI")
-        case .postLength: ("Parole minime per articolo", "Minimum words per article")
+        case .postLength: ("Obiettivo parole per articolo", "Target words per article")
         case .configureAI: ("Attiva e configura un modello in Impostazioni.", "Enable and configure a model in Settings.")
         case .openSettings: ("Apri Impostazioni", "Open Settings")
         case .changedAISettings: ("Le impostazioni AI sono cambiate. Rivedi la richiesta.", "AI settings changed. Review the request again.")
-        case .draftContext: ("Contesto aggiuntivo, ad esempio opera o personaggio", "Additional context, such as a work or character")
-        case .draftWords: ("Parole ottenute / minimo richiesto", "Words generated / requested minimum")
-        case .draftTooShort: ("La bozza è più breve del minimo richiesto. Puoi usarla o chiedere una nuova bozza.", "The draft is shorter than requested. Use it or request another draft.")
+        case .draftContext: ("Contesto del soggetto, ad esempio opera o personaggio", "Subject context, such as a work or character")
+        case .draftWords: ("Parole ottenute / obiettivo", "Words generated / target")
         case .proofread: ("Correggi con AI", "Proofread with AI")
         case .proofreadSelection: ("Solo testo selezionato", "Selected text only")
         case .proofreadAll: ("Tutto il corpo dell’articolo", "Entire article body")

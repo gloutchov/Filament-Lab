@@ -1,6 +1,6 @@
 # Filament Lab · Manuale utente
 
-Guida a Filament Lab 0.8.0 per archiviare, importare e raccontare le stampe.
+Guida a Filament Lab 0.8.1 per archiviare, importare e raccontare le stampe.
 
 [Installazione](#1-installazione) · [Archivio](#2-archivio) · [Confronto](#confronto-dei-tentativi) · [Memoria 3D e chat](#memoria-3d-e-chat) · [Importazione](#3-importazione) · [Articolo e PDF](#4-articolo-e-pdf) · [AI per bozza e correzione](#5-ai-per-bozza-e-correzione) · [Blog e GitHub Pages](#6-blog-e-github-pages) · [Backup e assistenza](#7-backup-e-assistenza)
 
@@ -72,7 +72,7 @@ Metti il cursore nel testo, apri **Foto**, seleziona una foto del tentativo, agg
 
 ## 5. AI per bozza e correzione
 
-Apri **Impostazioni** dal menu dell’app. In **Generali** scegli lingua e tema. **AI locale** e **AI remota** partono disattivate. Salvano separatamente provider, modello e **Parole minime per articolo**. Per l’AI locale puoi scegliere se rivedere la richiesta editoriale. Per l’AI remota, rivedi e conferma ogni invio di contenuti. Per le correzioni, conserva il formato JSON e gli ID dei passaggi. L’invio delle fonti editoriali richiede anche il consenso specifico.
+Apri **Impostazioni** dal menu dell’app. In **Generali** scegli lingua e tema. **AI locale** e **AI remota** partono disattivate. Salvano separatamente provider, modello e **Obiettivo parole per articolo**. Per l’AI locale puoi scegliere se rivedere la richiesta editoriale. Per l’AI remota, rivedi e conferma ogni invio di contenuti. Per le correzioni, conserva il formato JSON e gli ID dei passaggi. L’invio delle fonti editoriali richiede anche il consenso specifico.
 
 In entrambe le schede puoi attivare **Genera tag automaticamente**. Digita ad esempio `#supporto` nel corpo dell’articolo per inserire un tag manuale. I tag restano visibili nell’editor e sono esclusi dal blog e dalla sua anteprima. Con la generazione attiva, salvando un articolo senza tag l’AI locale propone tag tra cui scegliere. Con un provider remoto, rivedi il titolo e l’estratto da inviare e autorizza la richiesta. All’avvio l’app propone i post senza tag uno alla volta. Puoi saltare un articolo o i rimanenti. Quando entrambi i provider sono disponibili per i tag, l’app dà priorità a quello locale.
 
@@ -80,7 +80,7 @@ In **AI remota**, **Autorizza l’invio di informazioni online** è disattivato 
 
 In **AI locale** scegli il servizio e la porta. Il modello deve già essere disponibile sul Mac. Per usare Ollama tieni disattivate le sue funzioni cloud. In **AI remota** scegli il provider, salva la chiave API nel portachiavi e poi inserisci l'ID del modello o usa **Carica modelli…**. Il catalogo è una richiesta separata che usa la chiave, senza includere la bozza. Unsloth Studio richiede una chiave per la sola inferenza. OpenAI richiede un modello compatibile con le risposte strutturate della Responses API.
 
-- **Bozza AI…** usa il modello configurato. Se entrambi i percorsi sono pronti, puoi scegliere locale o cloud. Puoi aggiungere dettagli sul significato del titolo, sull'opera o sul personaggio. Le **Fonti** sono facoltative e l'invio degli estratti richiede consenso separato. Verifica la destinazione e usa **Invia e genera**. La proposta mostra il numero di parole e segnala se il modello è rimasto sotto il minimo. Aggiungi le foto dall'editor. Se sostituisci una bozza con foto già inserite, queste passano in fondo al corpo del testo e conservano posizione orizzontale e didascalia.
+- **Bozza AI…** usa il modello configurato per raccontare il soggetto rappresentato con un tono familiare, come in una conversazione tra amici. Un post sulla Enterprise può descrivere la serie **Star Trek** e l’astronave. Il prompt esclude il processo di stampa, i parametri e i giudizi sul risultato. Se entrambi i percorsi sono pronti, puoi scegliere locale o cloud. Nel **Contesto del soggetto** puoi precisare l’opera, il personaggio o la variante. Le **Fonti** sono facoltative e l’invio degli estratti richiede consenso separato. Verifica la destinazione e usa **Invia e genera**. La proposta mostra le parole ottenute rispetto all’obiettivo indicativo e può essere più breve quando le informazioni sono scarse. Aggiungi le foto dall’editor. Se sostituisci una bozza con foto già inserite, queste passano in fondo al corpo del testo e conservano posizione orizzontale e didascalia.
 - **Correggi con AI**, accanto ai comandi di formattazione, offre **Solo testo selezionato** e **Tutto il corpo dell’articolo**. Il pannello mostra il passaggio selezionato. Avvia la correzione con **Invia e correggi**. Durante l’attesa compare **Correzione in corso…** e puoi annullare la richiesta. Esamina le differenze prima di applicarle. La correzione conserva formattazione, paragrafi, foto, note e collegamenti. Per correggere una didascalia o un link, modificalo nell'editor. Per testi molto lunghi, seleziona un passaggio alla volta.
 
 Entrambe le azioni inviano solo testo. Puoi scartare qualsiasi suggerimento. Dopo averlo applicato usa **Salva** per conservarlo nel tentativo.

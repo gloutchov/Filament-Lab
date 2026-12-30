@@ -1,6 +1,6 @@
 # Filament Lab · User guide
 
-A guide to Filament Lab 0.8.0 for archiving, importing, and writing about prints.
+A guide to Filament Lab 0.8.1 for archiving, importing, and writing about prints.
 
 [Installation](#1-installation) · [Archive](#2-archive) · [Comparison](#comparing-attempts) · [3D memory and chat](#3d-memory-and-chat) · [Import](#3-import) · [Article and PDF](#4-article-and-pdf) · [AI drafting and proofreading](#5-ai-drafting-and-proofreading) · [Blog and GitHub Pages](#6-blog-and-github-pages) · [Backup and help](#7-backup-and-help)
 
@@ -72,7 +72,7 @@ By default, **Preview** and **Export PDF…** include the article's title, text,
 
 ## 5. AI drafting and proofreading
 
-Open **Settings** from the app menu. Choose language and appearance in **General**. **Local AI** and **Remote AI** start disabled. Each saves its own provider, model, and **Minimum words per article**. Local AI offers optional review for editorial requests. Review and approve each request that shares content with Remote AI. For proofreading, keep the JSON format and fragment IDs. Sending editorial sources also requires specific consent.
+Open **Settings** from the app menu. Choose language and appearance in **General**. **Local AI** and **Remote AI** start disabled. Each saves its own provider, model, and **Target words per article**. Local AI offers optional review for editorial requests. Review and approve each request that shares content with Remote AI. For proofreading, keep the JSON format and fragment IDs. Sending editorial sources also requires specific consent.
 
 Turn on **Generate tags automatically** in either tab. Type `#bracket` in the article body to add a manual tag. Tags remain visible in the editor and are hidden from the blog and its preview. With automatic tagging enabled, saving an untagged article asks the local model for suggestions you can select. With a remote provider, review the title and excerpt and approve the request. At launch, the app offers to tag existing articles individually. You can skip an article or the rest of the queue. If both tagging providers are available, the app gives priority to the local one.
 
@@ -80,7 +80,7 @@ Under **Remote AI**, **Allow sending information online** starts off. Enable it 
 
 In **Local AI**, choose the service and port. The model must already be available on your Mac. To use Ollama, keep its cloud features disabled. In **Remote AI**, select a provider, save your API key to Keychain, then enter the model ID or use **Load models…**. The catalog is a separate request that uses the key without draft content. Unsloth Studio requires an inference-only key. OpenAI requires a model that supports structured responses through the Responses API.
 
-- **AI draft…** uses the configured model. If both routes are ready, choose local or cloud. You can give context for the title, work, or character. **Sources** are optional and sending excerpts requires separate consent. Check the destination and choose **Send and generate**. The suggestion shows its word count and flags responses under the minimum. Insert photos in the editor. If you replace a draft with photos already in it, they move to the end of the body and keep their horizontal position and captions.
+- **AI draft…** uses the configured model to write about the depicted subject in a friendly, conversational tone. A post about the Enterprise can describe **Star Trek** and the starship. The prompt excludes the printing process, settings, and judgments about the result. If both routes are ready, choose local or cloud. Use **Subject context** to identify the work, character, or version. **Sources** are optional and sending excerpts requires separate consent. Check the destination and choose **Send and generate**. The suggestion shows its word count against the target and may be shorter when there is little reliable information. Insert photos in the editor. If you replace a draft with photos already in it, they move to the end of the body and keep their horizontal position and captions.
 - **Proofread with AI**, next to the formatting controls, offers **Selected text only** and **Entire article body**. The panel shows the selected passage. Start proofreading with **Send and proofread**. While waiting, the panel shows **Proofreading…** and lets you cancel the request. Review the differences before applying them. Proofreading preserves formatting, paragraphs, photos, notes, and links. Edit captions and links in the editor. For very long articles, select one passage at a time.
 
 Both actions send text only. You can discard any suggestion. Once applied, use **Save** to keep it with the attempt.

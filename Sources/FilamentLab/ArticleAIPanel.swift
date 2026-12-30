@@ -159,9 +159,9 @@ struct ArticleAIPanel: View {
             switch job {
             case let .draft(entry, article):
                 request = try .draft(provider: profile.provider, model: profile.model, port: profile.port,
-                                     subject: entry.model, attempt: entry.attempt, article: article,
+                                     subject: entry.model, article: article,
                                      context: context, includeSources: includeSources, locale: text.language.locale,
-                                     minimumWords: profile.words, limits: config.aiLimits, length: config.postLength)
+                                     targetWords: profile.words, limits: config.aiLimits, length: config.postLength)
             case let .correction(fragments, _):
                 request = try .correction(provider: profile.provider, model: profile.model, port: profile.port,
                                           fragments: fragments, limits: config.aiLimits)
@@ -215,10 +215,7 @@ struct ArticleAIPanel: View {
     private func proposal(_ suggestion: EditorialSuggestion) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             if case let .draft(draft) = suggestion {
-                LabeledContent(text(.draftWords), value: draft.words.formatted() + " / " + draft.minimumWords.formatted())
-                if draft.words < draft.minimumWords {
-                    Text(text(.draftTooShort)).foregroundStyle(.secondary)
-                }
+                LabeledContent(text(.draftWords), value: draft.words.formatted() + " / " + draft.targetWords.formatted())
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {

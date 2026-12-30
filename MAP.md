@@ -2,7 +2,7 @@
 
 ## Italiano
 
-Mappa di Filament Lab 0.8.0.
+Mappa di Filament Lab 0.8.1.
 
 ```text
 Filament-Lab/
@@ -13,7 +13,7 @@ Filament-Lab/
 |   |-- FilamentLabStorage/    # SwiftData, migrazione, eliminazione, originali, articoli, note di confronto, compatibilità wiki e backup incrementale v6 (StreamingBackup.swift)
 |   |-- FilamentLabDocument/   # Editor AppKit, layout testo/foto, correzione e PDF
 |   |-- FilamentLabPublishing/ # Proiezione pubblica, BlogStaging, BlogExport, immagini e verifica/pubblicazione con PagesPublisher
-|   |-- FilamentLabAI/         # Richieste editoriali, chat, tag, client AI e cataloghi
+|   |-- FilamentLabAI/         # Richieste editoriali, prompt della bozza sul soggetto (SubjectDraftPrompt.swift), chat, tag, client AI e cataloghi
 |   `-- FilamentLab/           # App SwiftUI, ricerca nell’archivio (ArchiveSearchField.swift), confronto, anteprima locale delle mesh (GeometryPreviewSheet.swift e GeometryScene.swift), Memoria 3D con barra laterale (MemoryMap.swift) e camera SceneKit (MemoryMapScene.swift), chat, revisione tag, modali, contenuto PDF, impostazioni AI, localizzazione, Keychain e risorse
 |-- Tests/FilamentLabTests/    # Test sintetici per dominio, confronto, wiki e citazioni, storage, backup, PDF, contratti AI, Blog e simulazioni Pages
 |-- docs/                     # Landing bilingue e asset sintetici
@@ -44,7 +44,7 @@ Filament-Lab/
 
 ## English
 
-Repository map for Filament Lab 0.8.0.
+Repository map for Filament Lab 0.8.1.
 
 ```text
 Filament-Lab/
@@ -55,7 +55,7 @@ Filament-Lab/
 |   |-- FilamentLabStorage/    # SwiftData, migration, deletion, originals, articles, comparison notes, wiki compatibility, and incremental v6 backup (StreamingBackup.swift)
 |   |-- FilamentLabDocument/   # AppKit editor, text/photo layout, proofreading, and PDF
 |   |-- FilamentLabPublishing/ # Public projection, BlogStaging, BlogExport, images, and PagesPublisher preflight and publishing
-|   |-- FilamentLabAI/         # Editorial requests, chat, tags, AI clients, and catalogs
+|   |-- FilamentLabAI/         # Editorial requests, subject-focused draft prompt (SubjectDraftPrompt.swift), chat, tags, AI clients, and catalogs
 |   `-- FilamentLab/           # SwiftUI app, archive search (ArchiveSearchField.swift), comparison, local mesh preview (GeometryPreviewSheet.swift and GeometryScene.swift), memory map sidebar (MemoryMap.swift) and SceneKit camera (MemoryMapScene.swift), chat, tag review, sheets, PDF content, AI settings, localization, Keychain, resources
 |-- Tests/FilamentLabTests/    # Synthetic domain, comparison, wiki and citations, storage, backup, PDF, AI contracts, Blog, and simulated Pages
 |-- docs/                     # Bilingual landing page and synthetic assets

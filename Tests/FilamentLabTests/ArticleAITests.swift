@@ -38,12 +38,19 @@ struct ArticleAITests {
         }
     }
 
-    @Test func ollamaDraftOmitsPhotosAndUsesConfiguredMinimum() async throws {
-        let prepared = try makeRequest(.ollama, words: 175)
-        #expect(prepared.instructions.contains("at least 175 words"))
+    @Test(arguments: ["it_IT", "en_US"])
+    func ollamaDraftUsesLocalizedSubjectPromptAndAdvisoryTarget(locale: String) async throws {
+        let prepared = try makeRequest(.ollama, words: 175, locale: locale)
+        #expect(prepared.instructions.contains(locale == "it_IT" ? "circa 175 parole" : "about 175 words"))
         #expect(prepared.input.contains("Ambiguous title"))
         #expect(prepared.input.contains("a wall-mounted 3D print"))
+        #expect(prepared.input.contains("Existing article"))
+        #expect(!prepared.input.contains("Private model notes"))
         #expect(!prepared.input.contains("/Users/") && !prepared.input.contains("private-part.stl"))
+        #expect(prepared.input.contains("[local path omitted]") && !prepared.input.contains("context-private.stl"))
+        let payload = try #require(JSONSerialization.jsonObject(with: Data(prepared.input.utf8)) as? [String: Any])
+        #expect(Set(payload.keys) == ["articleTitle", "modelTitle", "subject", "context", "existingDraft", "sources", "writingTask"])
+        #expect((payload["writingTask"] as? String)?.contains(locale == "it_IT" ? "soggetto raffigurato" : "depicted subject") == true)
         let recorder = Recorder()
         let service = DraftService(limits: .defaults, transport: .simulated { request in
             await recorder.add(request)
@@ -51,10 +58,15 @@ struct ArticleAITests {
         })
         let result = try await service.generate(prepared.approved(sourcesConfirmed: false), key: nil)
         guard case let .draft(draft) = result else { Issue.record("Expected draft"); return }
-        #expect(draft.minimumWords == 175 && draft.words == 2)
+        #expect(draft.targetWords == 175 && draft.words == 2)
         let paths = await recorder.requests.compactMap { $0.url?.path }
         #expect(paths == ["/api/status", "/api/tags", "/api/show", "/api/status", "/api/chat"])
-        try expectTextOnly(await recorder.requests.last?.httpBody)
+        let body = try #require(await recorder.requests.last?.httpBody)
+        try expectTextOnly(body)
+        let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        let messages = try #require(json["messages"] as? [[String: String]])
+        #expect(messages.first(where: { $0["role"] == "system" })?["content"] == prepared.instructions)
+        #expect(messages.first(where: { $0["role"] == "user" })?["content"] == prepared.input)
     }
 
     @Test(arguments: [DraftProvider.lmStudio, .unsloth, .colibri, .strata])
@@ -123,9 +135,10 @@ struct ArticleAITests {
         #expect(await recorder.requests.count == 1)
     }
 
-    @Test(arguments: [DraftProvider.openAI, .grok, .gemini, .claude])
-    func remoteContractsWithExplicitConsent(provider: DraftProvider) async throws {
-        let prepared = try makeRequest(provider, sources: true)
+    @Test(arguments: [DraftProvider.openAI, .grok, .gemini, .claude], ["it_IT", "en_US"])
+    func remoteContractsWithExplicitConsent(provider: DraftProvider, locale: String) async throws {
+        let prepared = try makeRequest(provider, sources: true, locale: locale)
+        #expect(prepared.instructions.contains(locale == "it_IT" ? "un amico" : "a friend"))
         let recorder = Recorder()
         let transport = DraftService(limits: .defaults, transport: .simulated { request in
             await recorder.add(request)
@@ -150,9 +163,20 @@ struct ArticleAITests {
         let bodyText = String(decoding: body, as: UTF8.self)
         #expect(!bodyText.contains("synthetic-key"))
         #expect(!bodyText.contains("private-part.stl"))
+        #expect(!bodyText.contains("Private model notes"))
         #expect(bodyText.contains("Private synthetic excerpt"))
+        let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        let instructions: String?
+        switch provider {
+        case .openAI, .grok: instructions = json["instructions"] as? String
+        case .claude: instructions = json["system"] as? String
+        case .gemini:
+            let system = json["systemInstruction"] as? [String: [[String: String]]]
+            instructions = system?["parts"]?.first?["text"]
+        default: instructions = nil
+        }
+        #expect(instructions == prepared.instructions)
         if provider == .openAI {
-            let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
             let text = try #require(json["text"] as? [String: Any])
             let format = try #require(text["format"] as? [String: Any])
             #expect(format["type"] as? String == "json_schema")
@@ -163,8 +187,11 @@ struct ArticleAITests {
 
     @Test func ignoresAmbiguityAsAReasonToReturnEditorialNotes() throws {
         let prepared = try makeRequest(.openAI)
-        #expect(prepared.instructions.contains("If a name is ambiguous"))
-        #expect(prepared.instructions.contains("Continue with a complete article"))
+        #expect(prepared.instructions.contains("If the name is ambiguous"))
+        #expect(prepared.instructions.contains("leave the identity open"))
+        #expect(prepared.instructions.contains("End early when details are sparse"))
+        #expect(prepared.instructions.contains("include well-established facts you know confidently"))
+        #expect(prepared.instructions.contains("Exclude the printing process"))
         #expect(!prepared.input.contains("Private synthetic excerpt"))
         #expect(throws: DraftAIError.invalidDraft) {
             try prepared.suggestion(from: #"{"title":"Titolo","paragraphs":[{"text":"Da verificare se il titolo si riferisce al libro, al film, o al gruppo di personaggi"}]}"#)
@@ -257,10 +284,10 @@ private actor Recorder {
 }
 
 private func makeRequest(_ provider: DraftProvider, sources: Bool = false,
-                         words: Int = 100) throws -> PreparedEditorialRequest {
+                         words: Int = 100, locale: String = "en_US") throws -> PreparedEditorialRequest {
     var model = PrintModel()
     model.title = "Ambiguous title"
-    model.notes = "Draft notes at /Users/fixture/private-part.stl"
+    model.notes = "Private model notes at /Users/fixture/private-part.stl"
     let attempt = PrintAttempt(modelID: model.id)
     var article = Article(attemptID: attempt.id, title: model.title)
     let id = UUID()
@@ -271,9 +298,9 @@ private func makeRequest(_ provider: DraftProvider, sources: Bool = false,
     source.excerpt = "Private synthetic excerpt"
     article.sources = [source]
     return try .draft(provider: provider, model: "synthetic", port: 11434, subject: model,
-                      attempt: attempt, article: article, context: "a wall-mounted 3D print",
-                      includeSources: sources, locale: Locale(identifier: "en_US"),
-                      minimumWords: words, limits: .defaults, length: .defaults)
+                      article: article, context: "a wall-mounted 3D print with visible layer lines. /Users/fixture/context-private.stl",
+                      includeSources: sources, locale: Locale(identifier: locale),
+                      targetWords: words, limits: .defaults, length: .defaults)
 }
 
 private func expectTextOnly(_ body: Data?) throws {
