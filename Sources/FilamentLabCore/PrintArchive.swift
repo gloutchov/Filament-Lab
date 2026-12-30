@@ -60,6 +60,7 @@ public struct PrintAttempt: Codable, Identifiable, Equatable, Sendable {
     public var notes = ""
     public var archived = false
     public var attachments: [PrintAttachment]?
+    package var originalPhotoNames: [UUID: String]?
     package var importedSettings: [PrintParameter: ImportedPrintSetting.Source]?
     package var comparisonContext: PrintComparisonContext?
     package var durationBasis: RecordedQuantityBasis?

@@ -3,6 +3,11 @@ import Foundation
 import FilamentLabCore
 
 public enum LocalFiles {
+    static func isFileName(_ value: String) -> Bool {
+        !value.isEmpty && value != "." && value != ".." && value.utf8.count <= 512
+            && !value.contains("/") && !value.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains)
+    }
+
     public static func read(_ url: URL, maxBytes: Int) throws -> Data {
         guard url.isFileURL, maxBytes > 0 else { throw ArchiveError.unavailable }
         let descriptor = url.withUnsafeFileSystemRepresentation { path in

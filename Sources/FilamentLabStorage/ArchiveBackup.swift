@@ -55,6 +55,12 @@ struct ArchiveSnapshot: Codable, Sendable {
               Set(articles.map(\.id)).count == articles.count,
               articles.allSatisfy({ attemptIDs.contains($0.attemptID) }) else { throw ArchiveError.invalidBackup }
         let photosForAttempt = Dictionary(uniqueKeysWithValues: photoGroups.map { ($0.attemptID, Set($0.photos.map(\.id))) })
+        for attempt in attempts {
+            if let names = attempt.originalPhotoNames {
+                guard names.keys.allSatisfy({ photosForAttempt[attempt.id]?.contains($0) == true }),
+                      names.values.allSatisfy(LocalFiles.isFileName) else { throw ArchiveError.invalidBackup }
+            }
+        }
         for article in articles {
             try article.validate(attemptPhotoIDs: photosForAttempt[article.attemptID] ?? [], limits: configuration.editorial)
         }

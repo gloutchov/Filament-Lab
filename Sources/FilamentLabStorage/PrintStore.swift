@@ -102,12 +102,7 @@ public final class PrintStore {
 
     package func geometryPreview(attachmentID: UUID, attemptID: UUID) async throws -> GeometryPreview {
         try Task.checkCancellation()
-        var descriptor = FetchDescriptor<AttemptRecord>(predicate: #Predicate { $0.id == attemptID })
-        descriptor.fetchLimit = 1
-        guard let row = try context.fetch(descriptor).first,
-              let attachment = try PropertyListDecoder().decode(PrintAttempt.self, from: row.payload)
-                .attachments?.first(where: { $0.id == attachmentID && $0.confirmed })
-        else { throw ArchiveError.invalidAttachment }
+        let attachment = try confirmedAttachment(attachmentID, in: savedAttempt(attemptID))
         guard attachment.report.format.canPreviewGeometry else { throw GeometryError.unsupported }
         let limits = configuration.geometryLimits
         guard attachment.byteCount > 0 else { throw GeometryError.empty }
@@ -120,6 +115,42 @@ public final class PrintStore {
             let original = try originals.inspect(attachment, deadline: deadline)
             return try GeometryDecoder.preview(original.bytes, format: attachment.report.format,
                                                limits: limits, lineBytes: lineBytes, deadline: deadline)
+        }
+        return try await withTaskCancellationHandler {
+            try await worker.value
+        } onCancel: { worker.cancel() }
+    }
+
+    private func savedAttempt(_ id: UUID) throws -> PrintAttempt? {
+        var descriptor = FetchDescriptor<AttemptRecord>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first.map {
+            try PropertyListDecoder().decode(PrintAttempt.self, from: $0.payload)
+        }
+    }
+
+    private func confirmedAttachment(_ id: UUID, in attempt: PrintAttempt?) throws -> PrintAttachment {
+        guard let attachment = attempt?.attachments?.first(where: { $0.id == id && $0.confirmed })
+        else { throw ArchiveError.invalidAttachment }
+        return attachment
+    }
+
+    package func downloadOriginal(_ original: OriginalSelection, attemptID: UUID, into directory: URL) async throws -> String {
+        try Task.checkCancellation()
+        let attempt = try savedAttempt(attemptID)
+        let source: OriginalDownload
+        switch original {
+        case .attachment(let id):
+            source = .attachment(try confirmedAttachment(id, in: attempt), originals)
+        case .photo(let id):
+            guard let attempt, let photo = try comparisonPhoto(id: id, attemptID: attemptID)
+            else { throw ArchiveError.invalidPhoto }
+            source = .photo(photo, savedName: attempt.originalPhotoNames?[id])
+        }
+        let root = root
+        let configuration = configuration
+        let worker = Task.detached(priority: .userInitiated) {
+            try source.save(in: directory, archiveRoot: root, configuration: configuration)
         }
         return try await withTaskCancellationHandler {
             try await worker.value
@@ -164,6 +195,10 @@ public final class PrintStore {
         }
         let previous = try contents().attempts.first { $0.id == attempt.id }
         attempt.attachments = previous?.attachments
+        let photoNames = photos.compactMap { photo in
+            (previous?.originalPhotoNames?[photo.id] ?? photo.originalName).map { (photo.id, $0) }
+        }
+        attempt.originalPhotoNames = photoNames.isEmpty ? nil : Dictionary(uniqueKeysWithValues: photoNames)
         if let attachments {
             try validateAttachments(attachments, previous: attempt.attachments ?? [])
             attempt.attachments = attachments.isEmpty ? nil : attachments.map(\.attachment)

@@ -8,11 +8,13 @@ Filament Lab è un'app macOS gratuita e open source per archiviare stampe 3D. Fi
 
 ### 1. Stato
 
-Versione `0.8.1`, licenza [Apache-2.0](LICENSE). Pacchetti per Apple Silicon, con target macOS 14. Sono supportati STL binario e ASCII, OBJ poligonale e GLB 2.0 statico per l’anteprima 3D locale. L’app legge anche G-code Cura/Marlin, 3MF Creality Print e JPEG. Il confronto affianca i tentativi dello stesso modello, con foto, parametri e note salvate in locale. La memoria 3D collega articoli, tag e dati di stampa. La chat locale risponde usando la wiki e permette di aprire i tentativi citati. Il blog può collegare gli articoli dei tentativi precedenti. L’anteprima mostra ingombri, controlli della mesh e una stima del volume per una singola superficie chiusa compatibile. Il backup v6 scrive gli asset progressivamente su disco, senza il precedente tetto complessivo di 320 MiB; legge anche i backup legacy v1–v5. Le attribuzioni dell’editor e dei client AI sono in [NOTICE](NOTICE).
+Versione `0.9.0`, licenza [Apache-2.0](LICENSE). Pacchetti per Apple Silicon, con target macOS 14. Sono supportati STL binario e ASCII, OBJ poligonale e GLB 2.0 statico per l’anteprima 3D locale. L’app legge anche G-code Cura/Marlin, 3MF Creality Print e JPEG. Il confronto affianca i tentativi dello stesso modello, con foto, parametri e note salvate in locale. La memoria 3D collega articoli, tag e dati di stampa. La chat locale risponde usando la wiki e permette di aprire i tentativi citati. Il blog può collegare gli articoli dei tentativi precedenti. L’anteprima mostra ingombri, controlli della mesh e una stima del volume per una singola superficie chiusa compatibile. Il backup v6 scrive gli asset progressivamente su disco, senza il precedente tetto complessivo di 320 MiB; legge anche i backup legacy v1–v5. Le attribuzioni dell’editor e dei client AI sono in [NOTICE](NOTICE).
 
 ### 2. Primo avvio
 
 Nella barra laterale la ricerca è sotto **Attivi / Archiviati / Tutti**. La finestra **Blog** si può ridimensionare in larghezza e altezza.
+
+Usa **Scarica originale…** nei dettagli di un allegato, accanto ad **Anteprima 3D** quando disponibile. Il pulsante sotto ciascuna foto salva una copia originale nella cartella scelta.
 
 Prima di pubblicare con **Blog → GitHub Pages**, controlla i titoli dei post, il numero di file e il peso in MB dell’edizione.
 
@@ -40,11 +42,13 @@ Filament Lab is a free and open-source macOS app for archiving 3D prints. Filame
 
 ### 1. Status
 
-Version `0.8.1`, under the [Apache-2.0 license](LICENSE). Packages target Apple Silicon, with macOS 14 as the deployment target. Local 3D preview supports binary and ASCII STL, polygonal OBJ, and static GLB 2.0. The archive also reads Cura/Marlin G-code, Creality Print 3MF, and JPEG. Compare attempts for the same model side by side, with photos, settings, and locally saved notes. The 3D memory map connects articles, tags, and print data. The local chat answers from the wiki and links to the supporting attempts. The blog can link to articles about earlier attempts. The preview shows model dimensions, mesh checks, and an estimated volume for a qualifying single closed surface. Backup v6 writes assets incrementally to disk without the previous aggregate 320 MiB ceiling and reads legacy v1–v5 backups. See [NOTICE](NOTICE) for editor and AI client attribution.
+Version `0.9.0`, under the [Apache-2.0 license](LICENSE). Packages target Apple Silicon, with macOS 14 as the deployment target. Local 3D preview supports binary and ASCII STL, polygonal OBJ, and static GLB 2.0. The archive also reads Cura/Marlin G-code, Creality Print 3MF, and JPEG. Compare attempts for the same model side by side, with photos, settings, and locally saved notes. The 3D memory map connects articles, tags, and print data. The local chat answers from the wiki and links to the supporting attempts. The blog can link to articles about earlier attempts. The preview shows model dimensions, mesh checks, and an estimated volume for a qualifying single closed surface. Backup v6 writes assets incrementally to disk without the previous aggregate 320 MiB ceiling and reads legacy v1–v5 backups. See [NOTICE](NOTICE) for editor and AI client attribution.
 
 ### 2. Getting started
 
 In the sidebar, search sits below **Active / Archived / All**. The **Blog** window can be resized in width and height.
+
+Use **Download original…** in an attachment’s details, next to **3D preview** when available. The button below each photo saves an original copy to the selected folder.
 
 Before publishing with **Blog → GitHub Pages**, review the edition’s post titles, file count, and size in MB.
 

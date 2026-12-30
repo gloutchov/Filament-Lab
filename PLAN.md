@@ -291,10 +291,12 @@ M1.1 consegna l’archivio manuale e M1.2 aggiunge estrazione e conferma dei met
 
 ### M12 · Download degli originali dall’archivio
 
-- **Stato e rilascio** — Pianificata dopo M11. Branch `milestone/12-download-originals`, checkpoint `milestone/C12`, versione proposta `0.9.0` (+0.1.0). Release soggetta ad approvazione.
-- **Obiettivo e attività** — Aggiungere **Scarica originale…** agli allegati e alle foto di un tentativo già salvato, anche archiviato. Salvare offline una copia byte per byte tramite il pannello macOS. Proporre il nome e l’estensione salvati quando disponibili, con un nome neutro e un’estensione coerente con il formato per le foto storiche prive del nome originale. Per gli allegati grandi, riusare i meccanismi di copia a blocchi introdotti con C8.
+- **Stato e rilascio** — In revisione. Branch `milestone/12-download-originals`, checkpoint previsto `milestone/C12`, versione `0.9.0` (+0.1.0). Release soggetta ad approvazione.
+- **Obiettivo e attività** — Aggiungere **Scarica originale…** agli allegati di un tentativo salvato, anche archiviato, accanto ad **Anteprima 3D** quando disponibile. Le foto hanno un pulsante di download sotto la miniatura. Il pannello macOS autorizza la cartella in cui salvare offline una copia byte per byte. L’app usa il nome e l’estensione salvati quando disponibili, con un nome neutro e un’estensione coerente con il formato per le foto storiche. Le collisioni producono nomi numerati. Per gli allegati grandi si riusa la copia a blocchi introdotta con C8.
 - **Accettazione e test** — Verificare SHA-256 e byte della copia per allegati 3D, G-code, file inerti e foto, anche dopo ripristino da backup e quando più tentativi condividono lo stesso file. Provare allegati grandi, nomi uguali, annullamento, dati mancanti o corrotti e destinazioni inaccessibili. Verificare che gli originali nell’archivio restino integri, che il salvataggio avvenga solo nella destinazione scelta e che errori o annullamenti non lascino copie parziali o sovrascritture silenziose. I metadati incorporati nelle foto originali fanno parte della copia.
 - **Documenti** — `PLAN.md`, README, manuali IT/EN, `SECURITY_MODEL.md` e `MAP.md` se cambia la struttura dei moduli.
+
+- **Collaudo candidato** — 102 test Swift in 15 suite, inclusi STL, G-code, allegato inerte da oltre 18 MiB, foto con e senza nome, archiviati, riferimenti condivisi e backup v6. Verificati collisioni, link di destinazione preesistenti, corruzione, dati mancanti, destinazioni non accessibili e annullamento anche dopo la scrittura temporanea. Su Apple Silicon con macOS 27.3.1 la Review estratta dallo ZIP, in un container isolato e senza rete, ha salvato STL e foto dal pannello macOS con byte e SHA-256 corrispondenti. Visti i due pulsanti affiancati e il download sotto la foto, in italiano con tema chiaro e in inglese con tema scuro. ZIP e DMG arm64, firma ad hoc e SHA-256 verificati. macOS 14 nativo e Intel restano da collaudare.
 
 ### M13 · Tema leggero del blog e navigazione della landing
 
@@ -354,10 +356,12 @@ Per ogni milestone applicativa si lavora sul ramo dedicato con commit locali, do
 
 ### M12 · Download original files from the archive
 
-- **Status and release** — Planned after M11. Branch `milestone/12-download-originals`, checkpoint `milestone/C12`, proposed version `0.9.0` (+0.1.0). Release subject to approval.
-- **Goal and work** — Add **Download original…** to attachments and photos on a saved attempt, including archived attempts. Save a byte-for-byte copy offline through the macOS save panel. Suggest the stored name and extension when available, with a neutral name and format-appropriate extension for older photos without an original filename. Reuse the chunked copying introduced in C8 for large attachments.
+- **Status and release** — In review. Branch `milestone/12-download-originals`, planned checkpoint `milestone/C12`, version `0.9.0` (+0.1.0). Release subject to approval.
+- **Goal and work** — Add **Download original…** to attachments on a saved attempt, including archived attempts, next to **3D preview** when available. Photos have a download button below the thumbnail. Use the macOS folder picker to authorize a byte-for-byte copy offline. Preserve the stored name and extension when available, with a neutral name and format-appropriate extension for older photos. Name collisions produce numbered names. Reuse the chunked copying introduced in C8 for large attachments.
 - **Acceptance and tests** — Verify the copy’s SHA-256 and bytes for 3D attachments, G-code, inert files, and photos, including after backup restore and when several attempts share one file. Test large attachments, identical filenames, cancellation, missing or corrupt data, and inaccessible destinations. Verify that archive originals remain intact, that the app writes only to the chosen destination, and that failures or cancellations leave no partial copies or silent overwrites. Embedded metadata in original photos is part of the copy.
 - **Documentation** — `PLAN.md`, README, both user guides, `SECURITY_MODEL.md`, and `MAP.md` if the module structure changes.
+
+- **Candidate verification** — 102 Swift tests in 15 suites, including STL, G-code, an inert attachment larger than 18 MiB, photos with and without filenames, archived attempts, shared references, and v6 backups. Tests covered collisions, existing destination links, corrupt and missing data, inaccessible destinations, and cancellation after writing a temporary file. On Apple Silicon with macOS 27.3.1, the Review extracted from ZIP saved an STL and photos through the macOS picker in an isolated offline container, with matching bytes and SHA-256. Verified side-by-side attachment buttons and the photo download in Italian with the light theme and English with the dark theme. Verified arm64 ZIP and DMG checksums and ad hoc signatures. Native macOS 14 and Intel remain untested.
 
 ### M13 · Lightweight blog redesign and landing page navigation
 

@@ -1,6 +1,6 @@
 # Filament Lab · User guide
 
-A guide to Filament Lab 0.8.1 for archiving, importing, and writing about prints.
+A guide to Filament Lab 0.9.0 for archiving, importing, and writing about prints.
 
 [Installation](#1-installation) · [Archive](#2-archive) · [Comparison](#comparing-attempts) · [3D memory and chat](#3d-memory-and-chat) · [Import](#3-import) · [Article and PDF](#4-article-and-pdf) · [AI drafting and proofreading](#5-ai-drafting-and-proofreading) · [Blog and GitHub Pages](#6-blog-and-github-pages) · [Backup and help](#7-backup-and-help)
 
@@ -61,6 +61,12 @@ GLB files use meters as defined by the format. For STL and OBJ, choose the unit 
 Volume estimates the space enclosed by a single closed surface with consistent edges. The topology check looks for open edges, edges shared by more than two faces, inconsistent winding, and degenerate faces. Self-intersections are not checked. The estimate describes the model surface. Check the print attempt for infill, supports, and actual material consumption. For large files, the application may show only the preview, dimensions, and face count.
 
 The preview supports binary and ASCII STL, polygonal OBJ surfaces, and static GLB 2.0 scenes with embedded triangles. Materials and textures are ignored. Skinning, morph targets, compressed meshes, and external geometry buffers may make a file incompatible. 3MF and G-code continue to expose their import metadata.
+
+### Downloading original files
+
+Expand a saved attempt, including an archived one. Open the attachment and choose **Download original…** next to **3D preview** when available. For a photo, use the download arrow below its thumbnail. In the macOS picker, choose a folder and click **Save here**.
+
+The copy preserves the filename and exact bytes, including embedded photo metadata. For photos whose filename is unavailable, the app uses a generic name with the extension for their format. If the name is already in use, the copy gets a number, such as `model (2).stl`. The confirmation shows the saved name. While copying a large attachment, you can choose **Cancel download**.
 
 ## 4. Article and PDF
 

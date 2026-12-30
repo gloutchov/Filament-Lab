@@ -39,9 +39,16 @@ enum InterfaceKey {
     case attachmentCountUnit
     case inconsistentValues
     case invalidAttachment
+    case downloadOriginal, downloadHere, downloadFolder, cancelDownload, originalDownloaded, downloadFailed
 
     var copy: (italian: String, english: String) {
         switch self {
+        case .downloadOriginal: ("Scarica originale…", "Download original…")
+        case .downloadHere: ("Salva qui", "Save here")
+        case .downloadFolder: ("Scegli dove salvare una copia del file originale.", "Choose where to save a copy of the original file.")
+        case .cancelDownload: ("Annulla download", "Cancel download")
+        case .originalDownloaded: ("Originale salvato", "Original saved")
+        case .downloadFailed: ("Salvataggio non riuscito", "Couldn’t save the original")
         case .deleteModelAction: ("Elimina modello…", "Delete model…")
         case .deleteModelTitle: ("Eliminare il modello?", "Delete this model?")
         case .deleteModel: ("Elimina modello", "Delete model")

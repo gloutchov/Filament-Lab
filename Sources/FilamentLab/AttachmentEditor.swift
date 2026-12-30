@@ -80,9 +80,15 @@ struct AttachmentDetails: View {
                 ForEach(attachments) { attachment in
                     DisclosureGroup {
                         VStack(alignment: .leading, spacing: 8) {
-                            if attachment.report.format.canPreviewGeometry, store != nil {
-                                Button { geometry = attachment } label: {
-                                    Label(text.local("Anteprima 3D", "3D preview"), systemImage: "cube")
+                            if let store {
+                                HStack {
+                                    if attachment.report.format.canPreviewGeometry {
+                                        Button { geometry = attachment } label: {
+                                            Label(text.local("Anteprima 3D", "3D preview"), systemImage: "cube")
+                                        }
+                                    }
+                                    OriginalDownloadButton(original: .attachment(attachment.id),
+                                                           attemptID: attemptID, store: store, text: text)
                                 }
                             }
                             DiagnosticLabels(report: attachment.report, text: text)

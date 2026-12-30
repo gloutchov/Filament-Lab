@@ -116,21 +116,13 @@ enum StreamingBackup {
         var existing = stat()
         guard lstat(url.path, &existing) != 0 else { throw ArchiveError.backupDestinationExists }
         guard errno == ENOENT else { throw ArchiveError.unavailable }
-        let temp = url.deletingLastPathComponent().appendingPathComponent(".filament-backup-\(UUID().uuidString)")
-        let handle = try newFile(temp)
-        defer { try? handle.close(); _ = unlink(temp.path) }
-        try body(handle)
-        try handle.synchronize()
-        try handle.close()
-        try Task.checkCancellation()
-        // Both paths are in the same directory. Exclusive rename publishes a complete
-        // file without replacing an existing pathname. Some filesystems only support link.
-        if renamex_np(temp.path, url.path, UInt32(RENAME_EXCL)) != 0 {
-            if errno == EEXIST { throw ArchiveError.backupDestinationExists }
-            guard errno == ENOTSUP || errno == EINVAL else { throw ArchiveError.unavailable }
-            guard link(temp.path, url.path) == 0 else {
-                throw errno == EEXIST ? ArchiveError.backupDestinationExists : ArchiveError.unavailable
-            }
+        do {
+            _ = try ExclusiveFileExport.write(
+                in: url.deletingLastPathComponent().resolvingSymlinksInPath(), temporaryPrefix: ".filament-backup-",
+                name: { $0 == 0 ? url.lastPathComponent : nil }, body: body
+            )
+        } catch is ExclusiveFileExport.DestinationExists {
+            throw ArchiveError.backupDestinationExists
         }
     }
 }

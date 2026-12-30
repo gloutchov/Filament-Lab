@@ -1,6 +1,6 @@
 # Filament Lab · Manuale utente
 
-Guida a Filament Lab 0.8.1 per archiviare, importare e raccontare le stampe.
+Guida a Filament Lab 0.9.0 per archiviare, importare e raccontare le stampe.
 
 [Installazione](#1-installazione) · [Archivio](#2-archivio) · [Confronto](#confronto-dei-tentativi) · [Memoria 3D e chat](#memoria-3d-e-chat) · [Importazione](#3-importazione) · [Articolo e PDF](#4-articolo-e-pdf) · [AI per bozza e correzione](#5-ai-per-bozza-e-correzione) · [Blog e GitHub Pages](#6-blog-e-github-pages) · [Backup e assistenza](#7-backup-e-assistenza)
 
@@ -61,6 +61,12 @@ GLB usa i metri dichiarati dal formato. Per STL e OBJ, seleziona l’unità usat
 Il volume stima la regione racchiusa da una sola superficie chiusa con bordi coerenti. La verifica topologica cerca bordi aperti, bordi condivisi da più di due facce, orientamenti incoerenti e facce degeneri. Le autointersezioni non sono verificate. Il valore riguarda l’involucro del modello. Riempimento, supporti e consumo effettivo si leggono dai dati del tentativo. Per file grandi possono essere disponibili solo l’anteprima, gli ingombri e il conteggio delle facce.
 
 L’anteprima supporta STL binario e ASCII, superfici OBJ poligonali e scene GLB 2.0 statiche con triangoli incorporati. Materiali e texture non sono caricati. Skin, morph target, mesh compresse e buffer geometrici esterni possono rendere il file incompatibile. Per 3MF e G-code resta disponibile la lettura dei dati di importazione.
+
+### Scaricare gli originali
+
+Espandi un tentativo salvato, anche archiviato. Apri l’allegato e scegli **Scarica originale…**, accanto ad **Anteprima 3D** quando disponibile. Per una foto usa il pulsante con la freccia di download sotto la miniatura. Nel pannello macOS scegli la cartella e premi **Salva qui**.
+
+La copia conserva il nome e i byte del file, inclusi i metadati incorporati nelle foto. Per le foto di cui l’archivio non conosce il nome, l’app usa un nome generico con l’estensione del formato. Se esiste già un file con lo stesso nome, la copia riceve un numero, per esempio `modello (2).stl`. Il messaggio di conferma indica il nome salvato. Durante la copia di un allegato grande puoi usare **Annulla download**.
 
 ## 4. Articolo e PDF
 

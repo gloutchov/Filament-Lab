@@ -141,7 +141,15 @@ private struct AttemptRow: View {
                 if !photos.isEmpty {
                     ScrollView(.horizontal) {
                         HStack(spacing: 10) {
-                            ForEach(photos) { photo in PhotoThumbnail(photo: photo, side: 125) }
+                            ForEach(photos) { photo in
+                                VStack(alignment: .trailing, spacing: 4) {
+                                    PhotoThumbnail(photo: photo, side: 125)
+                                    if let store = library.store {
+                                        OriginalDownloadButton(original: .photo(photo.id), attemptID: attempt.id,
+                                                               store: store, text: text, iconOnly: true)
+                                    }
+                                }
+                            }
                         }
                     }
                 }

@@ -2,7 +2,7 @@
 
 ## Italiano
 
-Mappa di Filament Lab 0.8.1.
+Mappa di Filament Lab 0.9.0.
 
 ```text
 Filament-Lab/
@@ -10,12 +10,12 @@ Filament-Lab/
 |-- Sources/
 |   |-- FilamentLabCore/       # Modelli, tentativi, precompilamento, confronto, fonti e ricerca della wiki, proiezione PDF e configurazione
 |   |-- FilamentLabImport/     # Staging, lettori di formato con limiti e analisi mesh STL, OBJ e GLB
-|   |-- FilamentLabStorage/    # SwiftData, migrazione, eliminazione, originali, articoli, note di confronto, compatibilità wiki e backup incrementale v6 (StreamingBackup.swift)
+|   |-- FilamentLabStorage/    # SwiftData, migrazione, eliminazione, originali, articoli, note di confronto, compatibilità wiki, download (OriginalDownload.swift), pubblicazione locale esclusiva (ExclusiveFileExport.swift) e backup incrementale v6 (StreamingBackup.swift)
 |   |-- FilamentLabDocument/   # Editor AppKit, layout testo/foto, correzione e PDF
 |   |-- FilamentLabPublishing/ # Proiezione pubblica, BlogStaging, BlogExport, immagini e verifica/pubblicazione con PagesPublisher
 |   |-- FilamentLabAI/         # Richieste editoriali, prompt della bozza sul soggetto (SubjectDraftPrompt.swift), chat, tag, client AI e cataloghi
-|   `-- FilamentLab/           # App SwiftUI, ricerca nell’archivio (ArchiveSearchField.swift), confronto, anteprima locale delle mesh (GeometryPreviewSheet.swift e GeometryScene.swift), Memoria 3D con barra laterale (MemoryMap.swift) e camera SceneKit (MemoryMapScene.swift), chat, revisione tag, modali, contenuto PDF, impostazioni AI, localizzazione, Keychain e risorse
-|-- Tests/FilamentLabTests/    # Test sintetici per dominio, confronto, wiki e citazioni, storage, backup, PDF, contratti AI, Blog e simulazioni Pages
+|   `-- FilamentLab/           # App SwiftUI, ricerca nell’archivio (ArchiveSearchField.swift), pulsante download (OriginalDownloadButton.swift), confronto, anteprima locale delle mesh (GeometryPreviewSheet.swift e GeometryScene.swift), Memoria 3D con barra laterale (MemoryMap.swift) e camera SceneKit (MemoryMapScene.swift), chat, revisione tag, modali, contenuto PDF, impostazioni AI, localizzazione, Keychain e risorse
+|-- Tests/FilamentLabTests/    # Test sintetici per dominio, confronto, wiki e citazioni, storage, backup, download originali, PDF, contratti AI, Blog e simulazioni Pages
 |-- docs/                     # Landing bilingue e asset sintetici
 |   |-- CNAME                 # Dominio della landing su GitHub Pages
 |   |-- index.html           # Presentazione, novità, funzionalità, AI Inside e Privacy First
@@ -44,7 +44,7 @@ Filament-Lab/
 
 ## English
 
-Repository map for Filament Lab 0.8.1.
+Repository map for Filament Lab 0.9.0.
 
 ```text
 Filament-Lab/
@@ -52,12 +52,12 @@ Filament-Lab/
 |-- Sources/
 |   |-- FilamentLabCore/       # Models, attempts, prefilling, comparison, wiki sources and retrieval, PDF projection, and configuration
 |   |-- FilamentLabImport/     # Staging, bounded readers, and STL, OBJ, and GLB mesh analysis
-|   |-- FilamentLabStorage/    # SwiftData, migration, deletion, originals, articles, comparison notes, wiki compatibility, and incremental v6 backup (StreamingBackup.swift)
+|   |-- FilamentLabStorage/    # SwiftData, migration, deletion, originals, articles, comparison notes, wiki compatibility, downloads (OriginalDownload.swift), exclusive local export (ExclusiveFileExport.swift), and incremental v6 backup (StreamingBackup.swift)
 |   |-- FilamentLabDocument/   # AppKit editor, text/photo layout, proofreading, and PDF
 |   |-- FilamentLabPublishing/ # Public projection, BlogStaging, BlogExport, images, and PagesPublisher preflight and publishing
 |   |-- FilamentLabAI/         # Editorial requests, subject-focused draft prompt (SubjectDraftPrompt.swift), chat, tags, AI clients, and catalogs
-|   `-- FilamentLab/           # SwiftUI app, archive search (ArchiveSearchField.swift), comparison, local mesh preview (GeometryPreviewSheet.swift and GeometryScene.swift), memory map sidebar (MemoryMap.swift) and SceneKit camera (MemoryMapScene.swift), chat, tag review, sheets, PDF content, AI settings, localization, Keychain, resources
-|-- Tests/FilamentLabTests/    # Synthetic domain, comparison, wiki and citations, storage, backup, PDF, AI contracts, Blog, and simulated Pages
+|   `-- FilamentLab/           # SwiftUI app, archive search (ArchiveSearchField.swift), download button (OriginalDownloadButton.swift), comparison, local mesh preview (GeometryPreviewSheet.swift and GeometryScene.swift), memory map sidebar (MemoryMap.swift) and SceneKit camera (MemoryMapScene.swift), chat, tag review, sheets, PDF content, AI settings, localization, Keychain, resources
+|-- Tests/FilamentLabTests/    # Synthetic domain, comparison, wiki and citations, storage, backup, original downloads, PDF, AI contracts, Blog, and simulated Pages
 |-- docs/                     # Bilingual landing page and synthetic assets
 |   |-- CNAME                 # Landing domain on GitHub Pages
 |   |-- index.html           # Introduction, what’s new, features, AI Inside, and Privacy First
