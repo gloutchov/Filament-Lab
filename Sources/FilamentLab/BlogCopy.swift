@@ -3,7 +3,7 @@ import FilamentLabPublishing
 import FilamentLabCore
 
 enum BlogKey {
-    case blog, noArticles, selectArticle, moreReadings, year, allYears, undated, selectAll, includeOmissions, omissionsHint
+    case blog, noArticles, year, allYears, undated, includeOmissions, omissionsHint
     case blogName, invalidBlogName, authorHomepage, authorHomepageURL, authorHomepageHint, invalidAuthorHomepage, saveBlogSettings
     case openPagesSettings, configurePages
     case preview, previewHint, buildingPreview, export, exported, pages
@@ -17,12 +17,9 @@ extension InterfaceText {
         let copy: (String, String) = switch key {
         case .blog: ("Blog", "Blog")
         case .noArticles: ("Nessun articolo salvato", "No saved articles")
-        case .selectArticle: ("Seleziona un articolo da includere.", "Select an article to include.")
-        case .moreReadings: ("Mostra altre rilevazioni", "Show other readings")
         case .year: ("Anno", "Year")
         case .allYears: ("Tutti gli anni", "All years")
         case .undated: ("Data non disponibile", "Date unavailable")
-        case .selectAll: ("Seleziona tutto", "Select all")
         case .includeOmissions: ("Includi «Cosa ti sei perso…»", "Include “What you missed…”")
         case .omissionsHint: ("Mostra nel blog titolo e data di stampa dei post non selezionati.",
                              "Show the titles and print dates of unselected posts on the blog.")

@@ -12,7 +12,6 @@ struct BlogView: View {
 
     private var preferences = BlogPreferences()
     @State private var year: Year = .all
-    @State private var focused: UUID?
     @State private var busy = false
     @State private var issue: String?
     @State private var pages = false
@@ -51,14 +50,10 @@ struct BlogView: View {
         .onAppear {
             do {
                 try workspace.load()
-                focused = workspace.drafts.first?.id
             } catch { issue = text.error(error) }
         }
         .onChange(of: preferences.editionOptions) { _, _ in workspace.invalidate() }
         .onChange(of: text.language) { _, _ in workspace.invalidate() }
-        .onChange(of: year) { _, _ in
-            if !visibleDrafts.contains(where: { $0.id == focused }) { focused = visibleDrafts.first?.id }
-        }
         .sheet(isPresented: $pages) { BlogPagesView(workspace: workspace, text: text) }
         .onDisappear { operation?.cancel() }
         .alert(text(.operationFailed), isPresented: Binding(get: { issue != nil }, set: { if !$0 { issue = nil } })) {
@@ -77,12 +72,11 @@ struct BlogView: View {
     private var availableYears: [Int] { Set(workspace.drafts.compactMap(\.year)).sorted(by: >) }
 
     private var composition: some View {
-        VSplitView {
+        VStack(spacing: 0) {
             if workspace.drafts.isEmpty {
                 ContentUnavailableView(text.blog(.noArticles), systemImage: "doc.text")
-                    .frame(minHeight: 140)
             } else {
-                VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 12) {
                     Picker(text.blog(.year), selection: $year) {
                         Text(text.blog(.allYears)).tag(Year.all)
                         ForEach(availableYears, id: \.self) { value in
@@ -91,146 +85,55 @@ struct BlogView: View {
                         if workspace.drafts.contains(where: { $0.year == nil }) {
                             Text(text.blog(.undated)).tag(Year.unknown)
                         }
-                    }.padding([.horizontal, .top])
-                    Toggle(text.blog(.selectAll), isOn: Binding(
-                        get: { !visibleDrafts.isEmpty && visibleDrafts.allSatisfy { workspace.choices[$0.id] != nil } },
+                    }
+                    Toggle(text.local("Seleziona tutte le stampe", "Select all prints"), isOn: Binding(
+                        get: { !visibleDrafts.isEmpty && visibleDrafts.allSatisfy { workspace.selectedIDs.contains($0.id) } },
                         set: { select in
                             workspace.select(visibleDrafts.map(\.id), include: select)
                             exported = false
                         }
                     ))
-                    .toggleStyle(.checkbox)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding()
-                    Toggle(isOn: Binding(
-                        get: { workspace.batchPrintData },
-                        set: { include in
-                            workspace.setBatchPrintData(include)
-                            exported = false
-                        }
-                    )) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(text.local("Dati di stampa per tutti i post", "Print data for all posts"))
-                            Text(text.local("Applica ai post selezionati e alle nuove selezioni. Puoi poi escludere singoli campi o post.",
-                                            "Applies to selected posts and new selections. You can then exclude individual fields or posts."))
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                    .toggleStyle(.checkbox)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding([.horizontal, .bottom])
-                    List(selection: $focused) {
-                        ForEach(visibleDrafts) { draft in
-                            Toggle(draft.article.title, isOn: Binding(
-                                get: { workspace.choices[draft.id] != nil },
-                                set: { include in
-                                    workspace.select([draft.id], include: include)
-                                    focused = draft.id
-                                    exported = false
-                                }
-                            ))
-                            .toggleStyle(.checkbox)
-                            .tag(draft.id)
-                        }
-                    }
+                    Toggle(text.local("Includi vecchi tentativi", "Include previous attempts"), isOn: Binding(
+                        get: { workspace.includePrevious },
+                        set: { workspace.includePrevious = $0; exported = false }
+                    ))
+                    .disabled(!workspace.canIncludePrevious)
+                    Toggle(text.local("Includi dati di stampa di tutti i post", "Include print data for all posts"), isOn: Binding(
+                        get: { workspace.includePrintData },
+                        set: { workspace.includePrintData = $0; exported = false }
+                    ))
                 }
-                .frame(minHeight: 190)
-            }
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    if workspace.canIncludePrevious {
-                        @Bindable var workspace = workspace
-                        Toggle(isOn: $workspace.includePrevious) {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(text.local("Includi vecchi tentativi", "Include previous attempts"))
-                                Text(text.local(
-                                    "Per ogni modello selezionato, pubblica gli articoli salvati e collegali dal più recente. La scheda tecnica segue le opzioni dell’articolo selezionato.",
-                                    "For each selected model, publish saved articles and link to them from the newest one. The technical sheet follows the selected article’s options."
-                                )).font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
-                        .toggleStyle(.checkbox)
-                    }
-                    if workspace.canIncludeOmissions {
-                        @Bindable var workspace = workspace
-                        Toggle(isOn: $workspace.includeOmissions) {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(text.blog(.includeOmissions))
-                                Text(text.blog(.omissionsHint)).font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
-                        .toggleStyle(.checkbox)
-                        Divider()
-                    }
-                    if let draft = visibleDrafts.first(where: { $0.id == focused }),
-                       let selection = workspace.choices[draft.id] {
-                        options(draft, selection: selection)
-                    } else {
-                        Text(text.blog(.selectArticle)).foregroundStyle(.secondary)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading).padding()
-            }
-            .frame(minHeight: 180)
-        }
-    }
-
-    private func options(_ draft: BlogPost, selection: BlogSelection) -> some View {
-        let catalog = BlogCatalog(attempt: draft.attempt, locale: text.language.locale)
-        return VStack(alignment: .leading, spacing: 10) {
-            Text(draft.article.title).font(.headline)
-            Toggle(text(.includePrintData), isOn: option(draft.id, \.includePrintData))
-            if selection.includePrintData {
-                Toggle(text(.includeEmptyFields), isOn: option(draft.id, \.includeEmpty, using: catalog))
-                Toggle(text.blog(.moreReadings), isOn: option(draft.id, \.showReadings, using: catalog))
+                .toggleStyle(.checkbox)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
                 Divider()
-                ForEach(BlogCatalog.Group.allCases, id: \.self) { group in
-                    let rows = catalog.visible(for: selection).filter { $0.group == group }
-                    if !rows.isEmpty {
-                        Text(group.label(locale: text.language.locale)).font(.subheadline.bold())
-                        ForEach(rows) { row in
-                            Toggle(isOn: option(draft.id, get: { !$0.omittedFields.contains(row.id) }) {
-                                if $1 { $0.omittedFields.remove(row.id) } else { $0.omittedFields.insert(row.id) }
-                            }) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(row.label)
-                                    Text(row.value).font(.caption).foregroundStyle(.secondary)
-                                }
+                List {
+                    ForEach(visibleDrafts) { draft in
+                        Toggle(draft.article.title, isOn: Binding(
+                            get: { workspace.selectedIDs.contains(draft.id) },
+                            set: { include in
+                                workspace.select([draft.id], include: include)
+                                exported = false
                             }
-                        }
+                        ))
+                        .toggleStyle(.checkbox)
                     }
+                }
+                // Independent optional page, not a technical-data option.
+                if workspace.canIncludeOmissions {
+                    Divider()
+                    Toggle(text.blog(.includeOmissions), isOn: Binding(
+                        get: { workspace.includeOmissions },
+                        set: { workspace.includeOmissions = $0; exported = false }
+                    ))
+                    .toggleStyle(.checkbox)
+                    .help(text.blog(.omissionsHint))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding()
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .toggleStyle(.checkbox)
-    }
-
-    private func option(_ id: UUID, _ key: WritableKeyPath<BlogSelection, Bool>, using catalog: BlogCatalog) -> Binding<Bool> {
-        option(id, get: { $0[keyPath: key] }) { selection, value in
-            let previous = Set(catalog.visible(for: selection).map(\.id))
-            selection[keyPath: key] = value
-            if value {
-                selection.omittedFields.subtract(Set(catalog.visible(for: selection).map(\.id)).subtracting(previous))
-            }
-        }
-    }
-
-    private func option(_ id: UUID, _ key: WritableKeyPath<BlogSelection, Bool>) -> Binding<Bool> {
-        option(id, get: { $0[keyPath: key] }) { selection, value in
-            selection[keyPath: key] = value
-            if value { selection.omittedFields.removeAll() }
-        }
-    }
-
-    private func option(_ id: UUID, get: @escaping (BlogSelection) -> Bool,
-                        set: @escaping (inout BlogSelection, Bool) -> Void) -> Binding<Bool> {
-        Binding(get: { get(workspace.choices[id] ?? BlogSelection()) }, set: { newValue in
-            guard var selection = workspace.choices[id] else { return }
-            set(&selection, newValue)
-            workspace.choices[id] = selection
-            exported = false
-        })
+        .frame(maxHeight: .infinity)
     }
 
     @ViewBuilder private var preview: some View {
@@ -267,7 +170,7 @@ struct BlogView: View {
                     }
                 }
             }
-            .disabled(workspace.choices.isEmpty || busy)
+            .disabled(workspace.selectedIDs.isEmpty || busy)
             Button(text.blog(.export)) { selectExportFolder() }
                 .disabled(workspace.edition == nil || busy)
             Button(text.blog(.pages)) { pages = true }.disabled(busy)

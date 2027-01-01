@@ -37,8 +37,6 @@ struct BlogTests {
         let catalog = BlogCatalog(attempt: attempt, locale: Locale(identifier: "en_US"))
         var selection = BlogSelection()
         selection.includePrintData = true
-        let nozzle = try #require(catalog.visible(for: selection).first { $0.label == "Nozzle" })
-        selection.omittedFields = Set(catalog.visible(for: selection).map(\.id)).subtracting([nozzle.id])
         let input = BlogInput(post: BlogPost(article: article, attempt: attempt), images: [StoryPhoto(id: selected, data: bytes),
                                                          StoryPhoto(id: second, data: bytes)],
                               catalog: catalog, selection: selection)
@@ -66,7 +64,7 @@ struct BlogTests {
         #expect(html.contains("205 °C"))
         #expect(!html.contains("<script>"))
         #expect(!html.contains("javascript:"))
-        #expect(!html.contains("71"))
+        #expect(html.contains("<dt>Cost</dt><dd>71"))
         #expect(!html.contains("PRIVATE"))
         #expect(!manifest.asText.contains(article.id.uuidString))
         let derived = try edition.contents(of: "photo-1-1.jpg")
@@ -104,9 +102,9 @@ struct BlogTests {
         #expect((try edition.contents(of: "index.html")).asText.contains("Technical sheet") == false)
     }
 
-    @Test func readingsKeepProvenanceAndDeduplicateEquivalentValues() throws {
+    @Test func onlySavedValuesArePublishedWithProvenance() throws {
         var attempt = PrintAttempt(modelID: UUID())
-        attempt.nozzleCelsius = 210
+        attempt.nozzleCelsius = 205
         var attachment = PrintAttachment(name: "PRIVATE-BASENAME.gcode", digest: String(repeating: "a", count: 64),
                                           byteCount: 1, report: ImportReport(.gcode, reader: "test", observations: [
             .init(.nozzle, "200", unit: "°C", kind: .setpoint, scope: "first layer", source: "PRIVATE-LINE-1"),
@@ -115,49 +113,30 @@ struct BlogTests {
         ]))
         attachment.confirmed = true
         attempt.attachments = [attachment]
+        let accepted = try #require(ImportedPrintSetting.readings(from: [attachment]).first {
+            $0.value == .number(205)
+        })
+        attempt.importedSettings = [.measurement(.nozzle): accepted.source]
         let catalog = BlogCatalog(attempt: attempt, locale: Locale(identifier: "en_US"))
-        var selection = BlogSelection()
-        #expect(catalog.visible(for: selection).count == 1)
-        selection.showReadings = true
-        let visible = catalog.visible(for: selection)
-        #expect(visible.count == 3)
-        #expect(visible.contains { $0.value.contains("first layer") && $0.value.contains("200") })
-        #expect(visible.contains { $0.value.contains("print") && $0.value.contains("205") })
-        #expect(visible.allSatisfy { !$0.value.contains("PRIVATE") })
-        selection.includePrintData = true
-        #expect(catalog.sheet(for: selection)?.lines.count == 3)
-        selection.omittedFields.insert(visible[0].id)
-        #expect(catalog.sheet(for: selection)?.lines.count == 2)
-        selection.includeEmpty = true
-        #expect(catalog.sheet(for: selection)?.lines.count == 16)
-        selection.includePrintData = false
-        #expect(catalog.sheet(for: selection) == nil)
+        #expect(catalog.sheet(for: .init()) == nil)
+        let sheet = try #require(catalog.sheet(for: .init(includePrintData: true)))
+        #expect(sheet.lines.count == 1)
+        let value = try #require(sheet.lines.first?.value)
+        #expect(value.contains("205 °C"))
+        #expect(value.contains("G-code") && value.contains("requested"))
+        #expect(!value.contains("200") && !value.contains("PRIVATE"))
     }
 
-    @Test func batchPrintDataIsIndependentOfFirstSelectionAndPreservesOverrides() throws {
-        let empty = UUID(), filled = UUID(), otherYear = UUID()
-        for first in [empty, filled] {
-            var choices = BlogSelection.selecting([first], include: true, printData: false, in: [:])
-            choices = BlogSelection.applyingPrintData(true, to: choices)
-            choices = BlogSelection.selecting([empty, filled], include: true, printData: true, in: choices)
-            #expect(choices.values.allSatisfy { $0.includePrintData })
-            choices[filled]?.omittedFields.insert("attempt-printer")
-            choices[filled]?.showReadings = true
-            choices = BlogSelection.selecting([filled, otherYear], include: true, printData: true, in: choices)
-            #expect(choices[filled]?.omittedFields == ["attempt-printer"])
-            #expect(choices[filled]?.showReadings == true)
-            #expect(choices[otherYear]?.includePrintData == true)
-            choices = BlogSelection.selecting([empty], include: false, printData: true, in: choices)
-            #expect(choices[empty] == nil)
-            #expect(choices.count == 2)
-            choices = BlogSelection.applyingPrintData(false, to: choices)
-            #expect(choices.values.allSatisfy { !$0.includePrintData })
-            #expect(choices[filled]?.omittedFields == ["attempt-printer"])
-        }
-        let optedOut = BlogSelection.selecting([empty, filled], include: true, printData: false, in: [:])
-        #expect(optedOut.values.allSatisfy { !$0.includePrintData })
-        let enabledAfterSelectAll = BlogSelection.applyingPrintData(true, to: optedOut)
-        #expect(enabledAfterSelectAll.values.allSatisfy { $0.includePrintData })
+    @Test func globalOptionGatesAllPopulatedSheets() throws {
+        var a = PrintAttempt(modelID: UUID())
+        a.material = "PLA"
+        var b = PrintAttempt(modelID: UUID())
+        b.nozzleCelsius = 195
+        let catalogs = [a, b].map { BlogCatalog(attempt: $0, locale: Locale(identifier: "en_US")) }
+        let off = BlogSelection()
+        let on = BlogSelection(includePrintData: true)
+        #expect(catalogs.allSatisfy { $0.sheet(for: off) == nil })
+        #expect(catalogs.allSatisfy { $0.sheet(for: on)?.lines.count == 1 })
     }
 
     @Test func mixedPostsRenderBothCategoriesWithoutLeakingOrBorrowingData() async throws {
@@ -177,13 +156,10 @@ struct BlogTests {
         let posts = [BlogPost(article: Article(attemptID: empty.id, title: "Empty post"), attempt: empty),
                      BlogPost(article: Article(attemptID: filled.id, title: "Filled post"), attempt: filled)]
         for order in [posts, Array(posts.reversed())] {
-            let first = try #require(order.first)
-            var choices = BlogSelection.selecting([first.id], include: true, printData: false, in: [:])
-            choices = BlogSelection.applyingPrintData(true, to: choices)
-            choices = BlogSelection.selecting(order.map(\.id), include: true, printData: true, in: choices)
-            let inputs = try order.map { post in
+            let selection = BlogSelection(includePrintData: true)
+            let inputs = order.map { post in
                 BlogInput(post: post, images: [], catalog: BlogCatalog(attempt: post.attempt, locale: locale),
-                          selection: try #require(choices[post.id]))
+                          selection: selection)
             }
             let edition = try await BlogRenderer.render(inputs, italian: true, limits: Configuration.defaults.blogLimits)
             let html = try edition.contents(of: "post-1.html").asText
@@ -221,12 +197,13 @@ struct BlogTests {
             #expect(receipt.fingerprint == edition.fingerprint)
             #expect(await fixture.treeBlobIDs == plan.blobs)
 
-            let catalog = BlogCatalog(attempt: filled, locale: locale)
-            var onlySettings = try #require(choices[posts[1].id])
-            onlySettings.omittedFields = Set(catalog.visible(for: onlySettings).filter { $0.group == .attempt }.map(\.id))
-            let sheet = try #require(catalog.sheet(for: onlySettings))
-            #expect(sheet.lines.allSatisfy { $0.group == "Parametri inseriti a mano" })
-            #expect(!sheet.lines.contains { $0.value.contains("Synthetic printer") })
+            let disabledInputs = order.map { post in
+                BlogInput(post: post, images: [], catalog: BlogCatalog(attempt: post.attempt, locale: locale),
+                          selection: .init())
+            }
+            let disabled = try await BlogRenderer.render(disabledInputs, italian: true, limits: Configuration.defaults.blogLimits)
+            #expect(!(try disabled.contents(of: "post-1.html")).asText.contains("Scheda tecnica"))
+            #expect(!(try disabled.contents(of: "post-2.html")).asText.contains("Scheda tecnica"))
         }
         let catalog = BlogCatalog(attempt: filled, locale: Locale(identifier: "en_US"))
         var selection = BlogSelection()
@@ -235,12 +212,9 @@ struct BlogTests {
         #expect(catalog.sheet(for: selection)?.lines.contains { $0.group == "Manually entered settings" && $0.label == "Nozzle" } == true)
         let emptyCatalog = BlogCatalog(attempt: empty, locale: locale)
         #expect(emptyCatalog.sheet(for: selection) == nil)
-        selection.includeEmpty = true
-        #expect(emptyCatalog.sheet(for: selection)?.lines.count == 15)
-        #expect(emptyCatalog.sheet(for: selection)?.lines.allSatisfy { $0.value == "—" } == true)
     }
 
-    @Test func earlierAttemptUsesItsOwnMetadataAndFieldExclusions() async throws {
+    @Test func earlierAttemptUsesItsOwnMetadata() async throws {
         let locale = Locale(identifier: "en_US")
         var earlier = PrintAttempt(modelID: UUID())
         earlier.date = Date(timeIntervalSince1970: 1_700_000_000)
@@ -258,7 +232,6 @@ struct BlogTests {
         let history = BlogPost(article: Article(attemptID: earlier.id, title: "Previous print"), attempt: earlier)
         var selection = BlogSelection()
         selection.includePrintData = true
-        selection.omittedFields.insert("attempt-printer")
         let edition = try await BlogRenderer.render([
             BlogInput(post: post, catalog: BlogCatalog(attempt: latest, locale: locale), selection: selection,
                       previousAttempts: [history.id]) { _ in throw BlogError.photo },
@@ -269,8 +242,8 @@ struct BlogTests {
         let previous = try edition.contents(of: "post-2.html").asText
         #expect(current.contains("205 °C") && current.contains("PLA"))
         #expect(previous.contains("235 °C") && previous.contains("PETG") && previous.contains("Failed"))
-        #expect(!previous.contains("205 °C") && !previous.contains("Earlier printer"))
-        #expect(!current.contains("Latest printer"))
+        #expect(!previous.contains("205 °C") && previous.contains("Earlier printer"))
+        #expect(current.contains("Latest printer") && !current.contains("Earlier printer"))
     }
 
     @Test func indexHighlightsLatestPrintAndTheOptionalListOnlyExposesTitlesAndDates() async throws {

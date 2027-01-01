@@ -18,7 +18,7 @@ In **Impostazioni → Generali → Posizione dell’archivio** puoi scegliere un
 
 Usa **Scarica originale…** nei dettagli di un allegato, accanto ad **Anteprima 3D** quando disponibile. Il pulsante sotto ciascuna foto salva una copia originale nella cartella scelta.
 
-In **Blog**, attiva **Dati di stampa per tutti i post** per includere le schede tecniche di ogni articolo, con dati del tentativo e parametri, mantenendo le esclusioni individuali. Prima di pubblicare con **Blog → GitHub Pages**, controlla i titoli dei post, il numero di file e il peso in MB dell’edizione.
+In **Blog**, attiva **Includi dati di stampa di tutti i post** per includere le schede tecniche di ogni articolo selezionato, con dati del tentativo e parametri salvati. Prima di pubblicare con **Blog → GitHub Pages**, controlla i titoli dei post, il numero di file e il peso in MB dell’edizione.
 
 Il tema del blog si ispira al disegno tecnico, con un post in evidenza, una griglia di copertine e schede tecniche negli articoli. Si adatta al tema chiaro o scuro del visitatore. La landing usa una griglia da disegno tecnico e fondi distinti per sezione. Dai link nell’header, lo scorrimento parte rapido e rallenta prima di fermarsi sulla sezione scelta. Con il movimento ridotto, la sezione si raggiunge subito.
 
@@ -56,7 +56,7 @@ In **Settings → General → Archive location**, choose a different folder on a
 
 Use **Download original…** in an attachment’s details, next to **3D preview** when available. The button below each photo saves an original copy to the selected folder.
 
-In **Blog**, enable **Print data for all posts** to include each article’s technical sheet with attempt data and settings, retaining individual exclusions. Before publishing with **Blog → GitHub Pages**, review the edition’s post titles, file count, and size in MB.
+In **Blog**, enable **Include print data for all posts** to include a technical sheet with saved attempt data and settings for every selected article. Before publishing with **Blog → GitHub Pages**, review the edition’s post titles, file count, and size in MB.
 
 The blog theme draws on technical drafting, with a featured post, a grid of covers, and technical sheets in articles. It adapts to the visitor’s light or dark appearance. The landing page uses a drafting grid and a distinct background for each section. Its header links scroll quickly and ease into the selected section. With reduced motion enabled, navigation goes straight to the section.
 
