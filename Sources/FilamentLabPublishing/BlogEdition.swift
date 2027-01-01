@@ -16,11 +16,8 @@ package enum BlogError: Error, Equatable {
 }
 
 package struct BlogSelection: Equatable, Sendable {
-    package var includePrintData = false
-    package var includeEmpty = false
-    package var showReadings = false
-    package var omittedFields: Set<String> = []
-    package init() {}
+    package var includePrintData: Bool
+    package init(includePrintData: Bool = false) { self.includePrintData = includePrintData }
 }
 
 package struct BlogInput: Sendable {

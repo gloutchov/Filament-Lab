@@ -37,8 +37,6 @@ struct BlogTests {
         let catalog = BlogCatalog(attempt: attempt, locale: Locale(identifier: "en_US"))
         var selection = BlogSelection()
         selection.includePrintData = true
-        let nozzle = try #require(catalog.visible(for: selection).first { $0.label == "Nozzle" })
-        selection.omittedFields = Set(catalog.visible(for: selection).map(\.id)).subtracting([nozzle.id])
         let input = BlogInput(post: BlogPost(article: article, attempt: attempt), images: [StoryPhoto(id: selected, data: bytes),
                                                          StoryPhoto(id: second, data: bytes)],
                               catalog: catalog, selection: selection)
@@ -66,7 +64,7 @@ struct BlogTests {
         #expect(html.contains("205 °C"))
         #expect(!html.contains("<script>"))
         #expect(!html.contains("javascript:"))
-        #expect(!html.contains("71"))
+        #expect(html.contains("<dt>Cost</dt><dd>71"))
         #expect(!html.contains("PRIVATE"))
         #expect(!manifest.asText.contains(article.id.uuidString))
         let derived = try edition.contents(of: "photo-1-1.jpg")
@@ -104,9 +102,9 @@ struct BlogTests {
         #expect((try edition.contents(of: "index.html")).asText.contains("Technical sheet") == false)
     }
 
-    @Test func readingsKeepProvenanceAndDeduplicateEquivalentValues() throws {
+    @Test func onlySavedValuesArePublishedWithProvenance() throws {
         var attempt = PrintAttempt(modelID: UUID())
-        attempt.nozzleCelsius = 210
+        attempt.nozzleCelsius = 205
         var attachment = PrintAttachment(name: "PRIVATE-BASENAME.gcode", digest: String(repeating: "a", count: 64),
                                           byteCount: 1, report: ImportReport(.gcode, reader: "test", observations: [
             .init(.nozzle, "200", unit: "°C", kind: .setpoint, scope: "first layer", source: "PRIVATE-LINE-1"),
@@ -115,23 +113,137 @@ struct BlogTests {
         ]))
         attachment.confirmed = true
         attempt.attachments = [attachment]
+        let accepted = try #require(ImportedPrintSetting.readings(from: [attachment]).first {
+            $0.value == .number(205)
+        })
+        attempt.importedSettings = [.measurement(.nozzle): accepted.source]
         let catalog = BlogCatalog(attempt: attempt, locale: Locale(identifier: "en_US"))
+        #expect(catalog.sheet(for: .init()) == nil)
+        let sheet = try #require(catalog.sheet(for: .init(includePrintData: true)))
+        #expect(sheet.lines.count == 1)
+        let value = try #require(sheet.lines.first?.value)
+        #expect(value.contains("205 °C"))
+        #expect(value.contains("G-code") && value.contains("requested"))
+        #expect(!value.contains("200") && !value.contains("PRIVATE"))
+    }
+
+    @Test func globalOptionGatesAllPopulatedSheets() throws {
+        var a = PrintAttempt(modelID: UUID())
+        a.material = "PLA"
+        var b = PrintAttempt(modelID: UUID())
+        b.nozzleCelsius = 195
+        let catalogs = [a, b].map { BlogCatalog(attempt: $0, locale: Locale(identifier: "en_US")) }
+        let off = BlogSelection()
+        let on = BlogSelection(includePrintData: true)
+        #expect(catalogs.allSatisfy { $0.sheet(for: off) == nil })
+        #expect(catalogs.allSatisfy { $0.sheet(for: on)?.lines.count == 1 })
+    }
+
+    @Test func mixedPostsRenderBothCategoriesWithoutLeakingOrBorrowingData() async throws {
+        let locale = Locale(identifier: "it_IT")
+        var empty = PrintAttempt(modelID: UUID())
+        empty.notes = "PRIVATE-NOTES-EMPTY"
+        var filled = PrintAttempt(modelID: UUID())
+        filled.date = Date(timeIntervalSince1970: 1_798_281_600)
+        filled.printer = "Synthetic printer"
+        filled.material = "PLA"
+        filled.filamentMaker = "Synthetic maker"
+        filled.filamentColor = "White"
+        filled.outcome = .succeeded
+        filled.nozzleCelsius = 205
+        filled.supports = false
+        filled.notes = "PRIVATE-NOTES-FILLED"
+        let posts = [BlogPost(article: Article(attemptID: empty.id, title: "Empty post"), attempt: empty),
+                     BlogPost(article: Article(attemptID: filled.id, title: "Filled post"), attempt: filled)]
+        for order in [posts, Array(posts.reversed())] {
+            let selection = BlogSelection(includePrintData: true)
+            let inputs = order.map { post in
+                BlogInput(post: post, images: [], catalog: BlogCatalog(attempt: post.attempt, locale: locale),
+                          selection: selection)
+            }
+            let edition = try await BlogRenderer.render(inputs, italian: true, limits: Configuration.defaults.blogLimits)
+            let html = try edition.contents(of: "post-1.html").asText
+            let blank = try edition.contents(of: "post-2.html").asText
+            #expect(html.contains("Filled post"))
+            #expect(html.contains("<h3>Tentativo di stampa</h3>"))
+            #expect(html.contains("<h3>Parametri inseriti a mano</h3>"))
+            for value in ["Synthetic printer", "PLA", "Synthetic maker", "White", "Riuscito", "205 °C", "Supporti"] {
+                #expect(html.contains(value))
+            }
+            #expect(!html.contains("PRIVATE"))
+            #expect(blank.contains("Empty post"))
+            #expect(!blank.contains("Scheda tecnica"))
+            #expect(!blank.contains("Synthetic printer"))
+            #expect(!blank.contains("PRIVATE"))
+
+            // Verify that the exact public preview bytes survive static export and
+            // the simulated Pages publication, with no request to a real repository.
+            let root = try makeStagingParent()
+            defer { try? FileManager.default.removeItem(at: root) }
+            let output = root.appendingPathComponent("Export")
+            try await edition.export(to: output, reserve: 0)
+            for name in ["post-1.html", "post-2.html"] {
+                let url = try #require(URL(string: "filament-preview://edition/" + name))
+                let preview = try #require(edition.resource(at: url)?.0)
+                #expect(try Data(contentsOf: output.appendingPathComponent(name)) == preview)
+            }
+            let fixture = GitHubFixture()
+            let destination = try PagesDestination(owner: "synthetic-owner", repository: "sample-project",
+                                                   branch: "site/review", folder: .docs)
+            let publisher = PagesPublisher(destination: destination, token: "fixture-token", seconds: 5,
+                                           transport: { try await fixture.send($0) })
+            let plan = try await publisher.prepare(edition, history: [])
+            let receipt = try await publisher.publish(edition, plan: plan) { _ in }
+            #expect(receipt.fingerprint == edition.fingerprint)
+            #expect(await fixture.treeBlobIDs == plan.blobs)
+
+            let disabledInputs = order.map { post in
+                BlogInput(post: post, images: [], catalog: BlogCatalog(attempt: post.attempt, locale: locale),
+                          selection: .init())
+            }
+            let disabled = try await BlogRenderer.render(disabledInputs, italian: true, limits: Configuration.defaults.blogLimits)
+            #expect(!(try disabled.contents(of: "post-1.html")).asText.contains("Scheda tecnica"))
+            #expect(!(try disabled.contents(of: "post-2.html")).asText.contains("Scheda tecnica"))
+        }
+        let catalog = BlogCatalog(attempt: filled, locale: Locale(identifier: "en_US"))
         var selection = BlogSelection()
-        #expect(catalog.visible(for: selection).count == 1)
-        selection.showReadings = true
-        let visible = catalog.visible(for: selection)
-        #expect(visible.count == 3)
-        #expect(visible.contains { $0.value.contains("first layer") && $0.value.contains("200") })
-        #expect(visible.contains { $0.value.contains("print") && $0.value.contains("205") })
-        #expect(visible.allSatisfy { !$0.value.contains("PRIVATE") })
         selection.includePrintData = true
-        #expect(catalog.sheet(for: selection)?.lines.count == 3)
-        selection.omittedFields.insert(visible[0].id)
-        #expect(catalog.sheet(for: selection)?.lines.count == 2)
-        selection.includeEmpty = true
-        #expect(catalog.sheet(for: selection)?.lines.count == 10)
-        selection.includePrintData = false
-        #expect(catalog.sheet(for: selection) == nil)
+        #expect(catalog.sheet(for: selection)?.lines.contains { $0.group == "Print attempt" && $0.value == "Succeeded" } == true)
+        #expect(catalog.sheet(for: selection)?.lines.contains { $0.group == "Manually entered settings" && $0.label == "Nozzle" } == true)
+        let emptyCatalog = BlogCatalog(attempt: empty, locale: locale)
+        #expect(emptyCatalog.sheet(for: selection) == nil)
+    }
+
+    @Test func earlierAttemptUsesItsOwnMetadata() async throws {
+        let locale = Locale(identifier: "en_US")
+        var earlier = PrintAttempt(modelID: UUID())
+        earlier.date = Date(timeIntervalSince1970: 1_700_000_000)
+        earlier.printer = "Earlier printer"
+        earlier.material = "PETG"
+        earlier.nozzleCelsius = 235
+        earlier.outcome = .failed
+        var latest = PrintAttempt(modelID: earlier.modelID)
+        latest.date = Date(timeIntervalSince1970: 1_800_000_000)
+        latest.printer = "Latest printer"
+        latest.material = "PLA"
+        latest.nozzleCelsius = 205
+        latest.outcome = .succeeded
+        let post = BlogPost(article: Article(attemptID: latest.id, title: "Current print"), attempt: latest)
+        let history = BlogPost(article: Article(attemptID: earlier.id, title: "Previous print"), attempt: earlier)
+        var selection = BlogSelection()
+        selection.includePrintData = true
+        let edition = try await BlogRenderer.render([
+            BlogInput(post: post, catalog: BlogCatalog(attempt: latest, locale: locale), selection: selection,
+                      previousAttempts: [history.id]) { _ in throw BlogError.photo },
+            BlogInput(post: history, catalog: BlogCatalog(attempt: earlier, locale: locale), selection: selection,
+                      showOnHome: false) { _ in throw BlogError.photo }
+        ], italian: false, limits: Configuration.defaults.blogLimits)
+        let current = try edition.contents(of: "post-1.html").asText
+        let previous = try edition.contents(of: "post-2.html").asText
+        #expect(current.contains("205 °C") && current.contains("PLA"))
+        #expect(previous.contains("235 °C") && previous.contains("PETG") && previous.contains("Failed"))
+        #expect(!previous.contains("205 °C") && previous.contains("Earlier printer"))
+        #expect(current.contains("Latest printer") && !current.contains("Earlier printer"))
     }
 
     @Test func indexHighlightsLatestPrintAndTheOptionalListOnlyExposesTitlesAndDates() async throws {

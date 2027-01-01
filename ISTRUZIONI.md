@@ -1,6 +1,6 @@
 # Filament Lab · Manuale utente
 
-Guida a Filament Lab 0.11.0 per archiviare, importare e raccontare le stampe.
+Guida a Filament Lab 0.11.1 per archiviare, importare e raccontare le stampe.
 
 [Installazione](#1-installazione) · [Archivio](#2-archivio) · [Confronto](#confronto-dei-tentativi) · [Memoria 3D e chat](#memoria-3d-e-chat) · [Importazione](#3-importazione) · [Articolo e PDF](#4-articolo-e-pdf) · [AI per bozza e correzione](#5-ai-per-bozza-e-correzione) · [Blog e GitHub Pages](#6-blog-e-github-pages) · [Backup e assistenza](#7-backup-e-assistenza)
 
@@ -108,9 +108,9 @@ Entrambe le azioni inviano solo testo. Puoi scartare qualsiasi suggerimento. Dop
 
 Puoi trascinare i bordi o gli angoli della finestra **Blog** per regolarne larghezza e altezza. Selezioni e anteprima restano disponibili durante il ridimensionamento.
 
-Apri **Blog** dalla barra dell’archivio. Spunta gli articoli da pubblicare. Per ogni modello il Blog propone un solo articolo e privilegia il tentativo riuscito più recente con un articolo salvato. Se ci sono tentativi riusciti, salva un articolo su uno di questi per includere il modello. Se il modello ha solo esiti diversi da Riuscita, il Blog propone l’articolo salvato del tentativo più recente. **Anno** filtra per data del tentativo proposto. **Seleziona tutto** agisce sugli articoli visibili e conserva le selezioni degli altri anni. Un tentativo senza data è in **Data non disponibile**. Ogni articolo selezionato include tutte le foto e le didascalie già presenti nell’editor.
+Apri **Blog** dalla barra dell’archivio. Spunta gli articoli da pubblicare. Per ogni modello il Blog propone un solo articolo e privilegia il tentativo riuscito più recente con un articolo salvato. Se ci sono tentativi riusciti, salva un articolo su uno di questi per includere il modello. Se il modello ha solo esiti diversi da Riuscita, il Blog propone l’articolo salvato del tentativo più recente. **Anno** filtra per data del tentativo proposto. **Seleziona tutte le stampe** agisce sugli articoli visibili e conserva le selezioni degli altri anni. Un tentativo senza data è in **Data non disponibile**. Ogni articolo selezionato include tutte le foto e le didascalie già presenti nell’editor.
 
-Per ciascun articolo puoi attivare **Includi dati di stampa**. I campi disponibili partono spuntati. Deseleziona quelli che vuoi omettere. **Mostra campi vuoti** e **Mostra altre rilevazioni** fanno lo stesso con i campi aggiuntivi. Le rilevazioni mostrano formato, tipo e ambito quando disponibili. Il Blog e il PDF hanno selezioni indipendenti.
+Sopra l’elenco, dopo il filtro anno, trovi **Seleziona tutte le stampe**, **Includi vecchi tentativi** e **Includi dati di stampa di tutti i post**. Le ultime due opzioni sono indipendenti dall’ordine di selezione e restano attive quando cambi i post selezionati. I dati di stampa sono disattivati inizialmente. Attivandoli ottieni, in ogni post incluso, le categorie **Tentativo di stampa** (data, stampante, materiale, produttore, colore, esito) e **Parametri inseriti a mano** con i soli valori salvati, anche per i tentativi precedenti. Campi vuoti e rilevazioni alternative non sono pubblicati; non vengono presi dati da altri post. Le provenienze dei valori importati restano visibili. Il PDF conserva i propri controlli indipendenti. Controlla l’anteprima prima della pubblicazione.
 
 Con una selezione parziale puoi attivare **Includi «Cosa ti sei perso…»**. Il sito aggiunge una pagina con titolo e data di stampa degli articoli proposti ed esclusi. La pagina usa **Data non disponibile** per i tentativi senza data registrata. Se modifichi l’elenco dei post selezionati, la spunta si azzera e puoi riattivarla sulla nuova selezione.
 

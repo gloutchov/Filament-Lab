@@ -4,10 +4,12 @@ package struct StorySheet: Equatable, Sendable {
     package struct Line: Equatable, Sendable {
         package let label: String
         package let value: String
+        package let group: String?
 
-        package init(label: String, value: String) {
+        package init(label: String, value: String, group: String? = nil) {
             self.label = label
             self.value = value
+            self.group = group
         }
     }
 
