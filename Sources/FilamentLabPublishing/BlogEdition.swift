@@ -21,6 +21,32 @@ package struct BlogSelection: Equatable, Sendable {
     package var showReadings = false
     package var omittedFields: Set<String> = []
     package init() {}
+
+    // New choices are driven by the explicit batch option, never by list focus.
+    package static func selecting(_ ids: [UUID], include: Bool, printData: Bool,
+                                  in choices: [UUID: Self]) -> [UUID: Self] {
+        var next = choices
+        for id in ids {
+            if include {
+                if next[id] == nil {
+                    var choice = Self()
+                    choice.includePrintData = printData
+                    next[id] = choice
+                }
+            } else {
+                next[id] = nil
+            }
+        }
+        return next
+    }
+
+    package static func applyingPrintData(_ include: Bool, to choices: [UUID: Self]) -> [UUID: Self] {
+        choices.mapValues { choice in
+            var next = choice
+            next.includePrintData = include
+            return next
+        }
+    }
 }
 
 package struct BlogInput: Sendable {

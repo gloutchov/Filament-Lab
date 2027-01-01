@@ -1,6 +1,6 @@
 # Filament Lab · Piano di sviluppo
 
-[Ultima milestone C15](#c15--grafica-e-navigazione-della-landing) · [Milestone roadmap in English](#milestone-roadmap-in-english)
+[Milestone M16](#m16--schede-tecniche-blog) · [Milestone roadmap in English](#milestone-roadmap-in-english)
 
 ## C0 · Fattibilità e progettazione
 
@@ -325,6 +325,14 @@ M1.1 consegna l’archivio manuale e M1.2 aggiunge estrazione e conferma dei met
 - **Documenti** — `PLAN.md`, README, `MAP.md` e `SECURITY_MODEL.md`.
 - **Collaudo candidato** — 12 combinazioni IT/EN, chiaro/scuro e 320/768/1440 px per ciascun motore, Chromium e WebKit. Verificati tap, tastiera, cronologia, interruzione, link diretti e ancore senza JavaScript. Nel tragitto da Home a Privacy, circa l’85% della distanza è stato percorso nella prima metà dell’animazione campionata. A 1440 px la copertina è larga 621 px, le tre schermate orizzontali 400 px e quella verticale 240 px. I file delle immagini sono identici. La distanza tra l’ultimo paragrafo di Privacy First e il footer misura da 33 a 59 px nelle larghezze testate.
 
+### M16 · Schede tecniche Blog
+
+- **Stato** — In collaudo, ramo `milestone/16-blog-print-data`, candidato `0.11.1`, checkpoint previsto `milestone/C16`.
+- **Obiettivo** — Rendere esplicita l’inclusione dei dati di stampa per tutte le selezioni, indipendentemente dal post iniziale. Conservare la possibilità di personalizzare ogni post; includere nella scheda tecnica le informazioni di Tentativo di stampa e Parametri inseriti a mano, con valori e provenienza del singolo tentativo.
+- **Accettazione** — Selezione singola e collettiva in entrambi gli ordini (prima post vuoto o popolato); variazione filtro anno; esclusione individuale, campi mancanti, altre rilevazioni e tentativi precedenti; anteprima ed export offline coerenti, nessun invio al blog reale. IT/EN. Nessuna modifica all’archivio o al PDF.
+- **Documenti** — README, manuali IT/EN, SECURITY_MODEL, MAP e PLAN.
+- **Collaudo candidato** — 111 test Swift in 16 suite riusciti; il percorso reale BlogWorkspace con archivio sintetico ha verificato quattro combinazioni IT/EN e ordine di selezione, anteprima/export byte-identici, dati distinti dei tentativi precedenti ed esclusioni. Test di pubblicazione simulata senza rete. Chromium offline: otto combinazioni IT/EN, chiaro/scuro, 320/1440 px, senza overflow orizzontale. Build Review arm64 firmata ad hoc, ZIP e DMG con SHA-256. Da verificare manualmente i controlli grafici dell’app; macOS 14 nativo e Intel non collaudati.
+
 ### Revisione, pubblicazione e decisioni aperte
 
 Per ogni milestone applicativa si lavora sul ramo dedicato con commit locali, documenti allineati e build di revisione quando applicabile. Al termine, presentare hash locale, diff rispetto a `main`, test, risultati e limiti. Attendere controllo personale e approvazione esplicita del commit indicato prima di merge, tag, push o eliminazione. Una modifica del commit riapre il controllo. Formalizzare lo stato `C<n>`, creare il checkpoint annotato sul commit finale di `main` e verificare `main` e checkpoint sul remoto prima della milestone seguente. Per le release autorizzate verificare anche versione, artifact, checksum e CI prevista.
@@ -400,6 +408,14 @@ Per ogni milestone applicativa si lavora sul ramo dedicato con commit locali, do
 - **Acceptance and tests** — On desktop and mobile, verify that navigation starts quickly and decelerates at the target, including the logo link. Check reduced motion, keyboard navigation, anchor URLs, browser history, interrupted scrolling, and anchors without JavaScript. Check contrast, images, and horizontal overflow in both languages and themes.
 - **Documentation** — `PLAN.md`, README, `MAP.md`, and `SECURITY_MODEL.md`.
 - **Candidate verification** — Tested 12 combinations of IT/EN, light/dark, and 320/768/1440 px in each engine, Chromium and WebKit. Verified touch, keyboard, history, interrupted navigation, deep links, and script-free anchors. Navigation from Home to Privacy covered roughly 85% of the distance in the first half of the sampled animation. At 1440 px, the hero screenshot is 621 px wide, the three landscape screenshots are 400 px wide, and the portrait screenshot is 240 px wide. Image files are byte-identical. The space between the last Privacy First paragraph and the footer ranges from 33 to 59 px at the tested widths.
+
+### M16 · Blog technical sheets
+
+- **Status** — Under review, branch `milestone/16-blog-print-data`, candidate `0.11.1`, intended checkpoint `milestone/C16`.
+- **Goal** — Make batch print-data inclusion explicit and independent of the initially focused post. Retain per-post choices and include both Print attempt and Manually entered settings, using the individual attempt's own values and provenance.
+- **Acceptance** — Single and bulk selection in either order (empty or populated first); year filter, individual exclusions, missing fields, additional readings and previous attempts; consistent offline preview and export with no upload to the real blog. IT/EN. Archive and PDF unchanged.
+- **Documentation** — README, IT/EN guides, SECURITY_MODEL, MAP and PLAN.
+- **Candidate verification** — 111 Swift tests in 16 suites passed; the actual BlogWorkspace flow using a synthetic archive covered four language and selection-order combinations, byte-identical preview/export, individual previous-attempt data and exclusions. Simulated publication without network access. Offline Chromium: eight combinations of IT/EN, light/dark and 320/1440 px, without horizontal overflow. Ad hoc signed arm64 Review build, ZIP and DMG checksums. Native app UI controls remain for manual verification, as do native macOS 14 and Intel.
 
 [dream]: https://github.com/gloutchov/Dream-Atlas/tree/v0.23.0
 [dream-package]: https://github.com/gloutchov/Dream-Atlas/blob/v0.23.0/Package.swift

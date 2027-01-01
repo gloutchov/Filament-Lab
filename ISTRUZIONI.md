@@ -1,6 +1,6 @@
 # Filament Lab · Manuale utente
 
-Guida a Filament Lab 0.11.0 per archiviare, importare e raccontare le stampe.
+Guida a Filament Lab 0.11.1 per archiviare, importare e raccontare le stampe.
 
 [Installazione](#1-installazione) · [Archivio](#2-archivio) · [Confronto](#confronto-dei-tentativi) · [Memoria 3D e chat](#memoria-3d-e-chat) · [Importazione](#3-importazione) · [Articolo e PDF](#4-articolo-e-pdf) · [AI per bozza e correzione](#5-ai-per-bozza-e-correzione) · [Blog e GitHub Pages](#6-blog-e-github-pages) · [Backup e assistenza](#7-backup-e-assistenza)
 
@@ -110,7 +110,7 @@ Puoi trascinare i bordi o gli angoli della finestra **Blog** per regolarne largh
 
 Apri **Blog** dalla barra dell’archivio. Spunta gli articoli da pubblicare. Per ogni modello il Blog propone un solo articolo e privilegia il tentativo riuscito più recente con un articolo salvato. Se ci sono tentativi riusciti, salva un articolo su uno di questi per includere il modello. Se il modello ha solo esiti diversi da Riuscita, il Blog propone l’articolo salvato del tentativo più recente. **Anno** filtra per data del tentativo proposto. **Seleziona tutto** agisce sugli articoli visibili e conserva le selezioni degli altri anni. Un tentativo senza data è in **Data non disponibile**. Ogni articolo selezionato include tutte le foto e le didascalie già presenti nell’editor.
 
-Per ciascun articolo puoi attivare **Includi dati di stampa**. I campi disponibili partono spuntati. Deseleziona quelli che vuoi omettere. **Mostra campi vuoti** e **Mostra altre rilevazioni** fanno lo stesso con i campi aggiuntivi. Le rilevazioni mostrano formato, tipo e ambito quando disponibili. Il Blog e il PDF hanno selezioni indipendenti.
+Per includere la scheda tecnica di tutti gli articoli, attiva **Dati di stampa per tutti i post**, prima o dopo **Seleziona tutto**. Si applica anche alle nuove selezioni e non dipende dal post evidenziato. Per ciascun articolo puoi ancora attivare o disattivare **Includi dati di stampa**. Le due categorie, **Tentativo di stampa** (data, stampante, materiale, produttore, colore, esito) e **Parametri inseriti a mano**, mostrano solo i valori disponibili per quel tentativo. I dati mancanti non vengono presi da altri post. I campi disponibili partono spuntati. Deseleziona quelli che vuoi omettere. **Mostra campi vuoti** e **Mostra altre rilevazioni** fanno lo stesso con i campi aggiuntivi. Le rilevazioni mostrano formato, tipo e ambito quando disponibili. Il Blog e il PDF hanno selezioni indipendenti.
 
 Con una selezione parziale puoi attivare **Includi «Cosa ti sei perso…»**. Il sito aggiunge una pagina con titolo e data di stampa degli articoli proposti ed esclusi. La pagina usa **Data non disponibile** per i tentativi senza data registrata. Se modifichi l’elenco dei post selezionati, la spunta si azzera e puoi riattivarla sulla nuova selezione.
 

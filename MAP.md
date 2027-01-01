@@ -2,7 +2,7 @@
 
 ## Italiano
 
-Mappa di Filament Lab 0.11.0.
+Mappa di Filament Lab 0.11.1.
 
 ```text
 Filament-Lab/
@@ -45,7 +45,7 @@ Filament-Lab/
 
 ## English
 
-Repository map for Filament Lab 0.11.0.
+Repository map for Filament Lab 0.11.1.
 
 ```text
 Filament-Lab/

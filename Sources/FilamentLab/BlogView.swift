@@ -95,22 +95,35 @@ struct BlogView: View {
                     Toggle(text.blog(.selectAll), isOn: Binding(
                         get: { !visibleDrafts.isEmpty && visibleDrafts.allSatisfy { workspace.choices[$0.id] != nil } },
                         set: { select in
-                            var choices = workspace.choices
-                            for draft in visibleDrafts {
-                                choices[draft.id] = select ? (choices[draft.id] ?? BlogSelection()) : nil
-                            }
-                            workspace.choices = choices
+                            workspace.select(visibleDrafts.map(\.id), include: select)
                             exported = false
                         }
                     ))
                     .toggleStyle(.checkbox)
                     .frame(maxWidth: .infinity, alignment: .leading).padding()
+                    Toggle(isOn: Binding(
+                        get: { workspace.batchPrintData },
+                        set: { include in
+                            workspace.setBatchPrintData(include)
+                            exported = false
+                        }
+                    )) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(text.local("Dati di stampa per tutti i post", "Print data for all posts"))
+                            Text(text.local("Applica ai post selezionati e alle nuove selezioni. Puoi poi escludere singoli campi o post.",
+                                            "Applies to selected posts and new selections. You can then exclude individual fields or posts."))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .toggleStyle(.checkbox)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding([.horizontal, .bottom])
                     List(selection: $focused) {
                         ForEach(visibleDrafts) { draft in
                             Toggle(draft.article.title, isOn: Binding(
                                 get: { workspace.choices[draft.id] != nil },
                                 set: { include in
-                                    workspace.choices[draft.id] = include ? BlogSelection() : nil
+                                    workspace.select([draft.id], include: include)
                                     focused = draft.id
                                     exported = false
                                 }
@@ -171,13 +184,19 @@ struct BlogView: View {
                 Toggle(text(.includeEmptyFields), isOn: option(draft.id, \.includeEmpty, using: catalog))
                 Toggle(text.blog(.moreReadings), isOn: option(draft.id, \.showReadings, using: catalog))
                 Divider()
-                ForEach(catalog.visible(for: selection)) { row in
-                    Toggle(isOn: option(draft.id, get: { !$0.omittedFields.contains(row.id) }) {
-                        if $1 { $0.omittedFields.remove(row.id) } else { $0.omittedFields.insert(row.id) }
-                    }) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(row.label)
-                            Text(row.value).font(.caption).foregroundStyle(.secondary)
+                ForEach(BlogCatalog.Group.allCases, id: \.self) { group in
+                    let rows = catalog.visible(for: selection).filter { $0.group == group }
+                    if !rows.isEmpty {
+                        Text(group.label(locale: text.language.locale)).font(.subheadline.bold())
+                        ForEach(rows) { row in
+                            Toggle(isOn: option(draft.id, get: { !$0.omittedFields.contains(row.id) }) {
+                                if $1 { $0.omittedFields.remove(row.id) } else { $0.omittedFields.insert(row.id) }
+                            }) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(row.label)
+                                    Text(row.value).font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
                         }
                     }
                 }

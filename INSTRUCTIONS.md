@@ -1,6 +1,6 @@
 # Filament Lab · User guide
 
-A guide to Filament Lab 0.11.0 for archiving, importing, and writing about prints.
+A guide to Filament Lab 0.11.1 for archiving, importing, and writing about prints.
 
 [Installation](#1-installation) · [Archive](#2-archive) · [Comparison](#comparing-attempts) · [3D memory and chat](#3d-memory-and-chat) · [Import](#3-import) · [Article and PDF](#4-article-and-pdf) · [AI drafting and proofreading](#5-ai-drafting-and-proofreading) · [Blog and GitHub Pages](#6-blog-and-github-pages) · [Backup and help](#7-backup-and-help)
 
@@ -110,7 +110,7 @@ Drag the window edges or corners to adjust the width and height of **Blog**. You
 
 Open **Blog** from the archive toolbar. Check the articles to publish. The Blog offers one article per model and prefers the newest successful attempt with a saved article. If there are successful attempts, save an article on one of them to include the model. When the model has no successful attempts, the Blog offers the newest attempt with a saved article. **Year** filters by the suggested attempt’s print date. **Select all** applies to the visible articles and keeps selections from other years. Undated attempts are grouped under **Date unavailable**. Each selected article includes all the photos and captions already in its editor.
 
-For each article you can enable **Include print data**. Available fields start checked. Uncheck the fields you want to omit. **Show empty fields** and **Show other readings** do the same for the extra fields. Readings display their format, kind, and scope when available. The Blog and PDF have independent selections.
+To include the technical sheet for every article, turn on **Print data for all posts**, before or after **Select all**. This applies to newly selected posts too and does not depend on the focused post. For each article you can still enable or disable **Include print data**. The two categories, **Print attempt** (date, printer, material, maker, color, outcome) and **Manually entered settings**, show only the values available for that attempt. Missing data is never borrowed from another post. Available fields start checked. Uncheck the fields you want to omit. **Show empty fields** and **Show other readings** do the same for the extra fields. Readings display their format, kind, and scope when available. The Blog and PDF have independent selections.
 
 With a partial selection, you can turn on **Include “What you missed…”**. The site adds a page listing the title and print date of each eligible article you omit. The page shows **Date unavailable** for attempts without a recorded date. Changing which posts are selected clears the checkbox so you can enable it for the new selection.
 

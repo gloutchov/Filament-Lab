@@ -18,6 +18,17 @@ final class BlogWorkspace {
             }
         }
     }
+    var batchPrintData = false
+
+    func select(_ ids: [UUID], include: Bool) {
+        choices = BlogSelection.selecting(ids, include: include, printData: batchPrintData, in: choices)
+    }
+
+    func setBatchPrintData(_ include: Bool) {
+        batchPrintData = include
+        choices = BlogSelection.applyingPrintData(include, to: choices)
+    }
+
     var includeOmissions = false {
         didSet { if includeOmissions != oldValue { invalidate() } }
     }
@@ -95,7 +106,7 @@ final class BlogWorkspace {
                 let catalog = BlogCatalog(attempt: post.attempt, locale: text.language.locale)
                 let attemptID = post.attempt.id
                 let previous = index == 0 ? posts.dropFirst().map(\.id) : []
-                return BlogInput(post: post, catalog: catalog, selection: post.id == draft.id ? choice : .init(),
+                return BlogInput(post: post, catalog: catalog, selection: choice,
                                  previousAttempts: previous, showOnHome: index == 0) { [store] id in
                     guard let photo = try await store.blogPhoto(id: id, attemptID: attemptID)
                     else { throw BlogError.photo }

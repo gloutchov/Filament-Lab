@@ -2,7 +2,7 @@
 
 ## Italiano
 
-Filament Lab 0.11.0 gestisce dati, foto, allegati e articoli in locale. L'AI è facoltativa.
+Filament Lab 0.11.1 gestisce dati, foto, allegati e articoli in locale. L'AI è facoltativa.
 
 [Archivio](#1-archivio) · [Foto e backup](#2-foto-e-backup) · [Rete e verifiche](#3-rete-e-verifiche) · [Edizioni pubbliche](#4-edizioni-pubbliche)
 
@@ -54,6 +54,8 @@ I limiti iniziali sono 16.000 byte di testo JSON, 60 frammenti per correzione, 2
 
 ### 4. Edizioni pubbliche
 
+L’opzione collettiva per i dati di stampa parte disattivata e si applica ai post selezionati e alle nuove selezioni solo quando attivata esplicitamente. Dati del tentativo (data, stampante, materiale, produttore, colore, esito) e parametri sono selezionabili singolarmente; i tentativi precedenti usano le opzioni dell’articolo selezionato e i propri dati. I valori mancanti non vengono dedotti; note, nomi allegati e percorsi privati restano esclusi o rifiutati. Ogni cambio di selezione richiede una nuova anteprima.
+
 Blog, anteprima ed export usano soltanto titolo, testo, link web ammessi, copie delle foto e didascalie di ogni articolo scelto e parametri selezionati. Le note dell’editor, la raccolta privata delle fonti, gli originali, i nomi degli allegati e gli identificativi dell’archivio non entrano nel sito. L’HTML è escapato e il renderer rifiuta i percorsi locali comuni anche quando la formattazione divide il testo. Un controllo manuale resta necessario per ciò che è scritto nel testo o visibile nelle immagini. Le foto vengono orientate e ricodificate in JPEG da pixel sRGB. Voci EXIF/GPS, XMP, IPTC, profili originali e miniature sono scartati e i byte del derivato sono verificati.
 
 WebKit usa uno store effimero, JavaScript disattivato, uno schema locale che serve soltanto i file previsti e navigazione consentita soltanto fra le pagine del manifesto. I link esterni restano attivi sul sito esportato o pubblicato. La politica dei contenuti impedisce caricamenti esterni nell’anteprima. Il renderer legge una foto per volta e scrive i derivati in una cartella privata temporanea dell’archivio. L’app rimuove le edizioni temporanee a fine utilizzo e recupera lo staging residuo all’apertura sotto il lock dell’archivio. Il manifesto include nomi generati, byte e SHA-256. L’impronta lega l’anteprima, l’export e la conferma di pubblicazione. Cambi alla selezione e alle revisioni richiedono un’anteprima aggiornata. L’export verifica l’integrità a blocchi, rispetta spazio libero e riserva, e promuove la cartella completa senza sovrascrivere export precedenti. Il lato maggiore e la dimensione massima dei JPEG sono 720 pixel e 80 KiB per la copertina, 1200 pixel e 256 KiB per le foto dell’articolo.
@@ -68,7 +70,7 @@ Le ricevute locali registrano destinazione, impronta, commit e stato separatamen
 
 ## English
 
-Filament Lab 0.11.0 stores archive records, photos, attachments, and articles locally. AI is optional.
+Filament Lab 0.11.1 stores archive records, photos, attachments, and articles locally. AI is optional.
 
 [Archive](#5-archive) · [Photos and backups](#6-photos-and-backups) · [Network and verification](#7-network-and-verification) · [Public editions](#8-public-editions)
 
@@ -120,7 +122,7 @@ Initial limits are 16,000 bytes of JSON text, 60 fragments per proofreading requ
 
 ### 8. Public editions
 
-Blog preview and export use only the title, text, permitted web links, photo derivatives and captions for each selected article, and selected print fields. Editor notes, private source records, originals, attachment names, and archive IDs are excluded. The renderer escapes HTML and rejects common local paths even when formatting splits their text. Review what the text says and what is visible in the images before publication. Photos are oriented and re-encoded as JPEG from sRGB pixels. EXIF/GPS, XMP, IPTC, source color profiles, and thumbnails are removed, and the derivative bytes are checked.
+The batch print-data option starts off and affects the selected and newly selected posts only when explicitly enabled. Attempt fields (date, printer, material, maker, color and outcome) and print settings are separately selectable, and previous attempts use the selected article’s options and their own data. Missing values are never inferred; notes, attachment names and private paths remain excluded or rejected. A changed selection requires a new preview. Blog preview and export use only the title, text, permitted web links, photo derivatives and captions for each selected article, and selected print fields. Editor notes, private source records, originals, attachment names, and archive IDs are excluded. The renderer escapes HTML and rejects common local paths even when formatting splits their text. Review what the text says and what is visible in the images before publication. Photos are oriented and re-encoded as JPEG from sRGB pixels. EXIF/GPS, XMP, IPTC, source color profiles, and thumbnails are removed, and the derivative bytes are checked.
 
 WebKit uses an ephemeral data store, disabled JavaScript, a local scheme serving only expected resources, and navigation restricted to pages in the manifest. External links remain active on the exported or published site. The content policy blocks external loads during preview. The renderer reads one photo at a time and writes derivatives to a private temporary directory in the archive. The app removes temporary editions at the end of use and recovers abandoned staging on startup under the archive lock. The manifest contains generated names, byte lengths, and SHA-256 hashes. The fingerprint links preview, export, and publication approval. Changes to selections and revisions require a fresh preview. Export verifies data in chunks, checks free space and reserve, and moves the completed folder into place without overwriting an earlier export. Cover JPEGs are capped at 720 pixels on the longest side and 80 KiB. Article photo JPEGs are capped at 1200 pixels and 256 KiB.
 
